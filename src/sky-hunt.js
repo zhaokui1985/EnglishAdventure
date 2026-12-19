@@ -1,0 +1,262 @@
+// Each dock owns one ground patrol, two walkable decks and a shielded captain.
+const huntLog=()=>islandLog(6).hunt
+const nextHuntTarget=()=>Math.random()<.5?2:3
+const huntDue=log=>log.kills>=log.target
+const huntBuff=key=>huntLog().bonus[key]>Date.now()
+const huntXP=n=>gain(n*(huntBuff('xp')?2:1))
+function huntGuide(){
+ modal('云海猎场',`<p>每站右侧有 8 只小怪。靠近梯子或绳索，用 ↑↓、W/S 或摇杆攀爬。按住 J 攻击至多 3 只，K 最多 8 只。</p>
+  <p>每轮随机击败 2 或 3 只普通怪挑战一题。金色精英和守卫需用英语魔法破盾。暗影骑士 3 层，天空巨龙 5 层。</p>
+ <p>连对 1 题回血，3 题攻击 +20%，5 题双倍经验，8 题装备掉率翻倍，10 题全屏魔法，20 题宝箱。限时效果持续 60 秒。</p>
+  <small>靠近拾取，孵化后的宠物可扩大拾取范围。每只普通怪 5～10 秒重生。左侧传送门回主城，右侧传送门去下一站。靠近后按 E。</small>`,[['星门线索',vaultClue],['返回路线',()=>routePage(6),true]])
+}
+function skyClimbs(i){
+ const [[x,h],[u,v]]=skyTrail(6,i)
+ return [{x:x-169,lo:0,hi:h},{x:Math.round((x+u)/2)+19,lo:h,hi:v}]
+}
+function climbSky(a,dt){
+ a.grab=Math.max(0,(a.grab||0)-dt)
+ const dir=Math.sign(!!(keys.ArrowUp||keys.KeyW)-!!(keys.ArrowDown||keys.KeyS)-dy)
+ if(a.grab||Math.abs(dx)>.55||keys.ArrowLeft||keys.ArrowRight||keys.KeyA||keys.KeyD){
+  a.climb=null;return false
+ }
+ if(!a.climb&&dir)a.climb=skyClimbs(a.i).find(r=>Math.abs(a.x-r.x)<32&&a.y>=r.lo&&a.y<=r.hi&&(dir>0?a.y<r.hi:a.y>r.lo))
+ const r=a.climb
+ if(!r)return false
+ a.x=r.x;a.speed=0
+ a.y=Math.max(r.lo,Math.min(r.hi,a.y+dir*dt*210))
+ if(a.y===r.lo||a.y===r.hi)a.climb=null
+ return true
+}
+function drawHuntDecks(i,t){
+ for(const r of skyClimbs(i)){
+  const top=545-r.hi,bottom=545-r.lo
+  if(!r.lo){
+   for(const side of [-16,16])line('#73436b',7,r.x+side,top,r.x+side,bottom)
+   for(let y=top+6;y<bottom;y+=19)line('#ffcd85',6,r.x-17,y,r.x+17,y)
+  }else{
+   line('#754675',9,r.x,top,r.x,bottom)
+   for(let y=top+5;y<bottom;y+=14)line('#ffda93',5,r.x-3,y,r.x+4,y+6)
+  }
+ }
+ const decks=skyTrail(6,i)
+ for(const [x,h] of decks){
+  box(x-212,545-h,424,23,9,'#533b79')
+  box(x-213,542-h,426,12,6,'#b1f2ff')
+  for(let k=-180;k<=180;k+=60)oval(x+k,561-h,3,3,'#fac67b')
+ }
+ if(i<11&&!islandLog(6).stars.includes(i)){
+  const [x,h]=decks[1]
+  text('⭐',x,437-h+Math.sin(t*3)*5,31)
+ }
+}
+const patrolSlots=[[238,0],[375,0],[510,0],[235,135],[352,135],[485,135],[405,270],[650,270]]
+function spawnScout(i,k,elite=false){
+ const [offset,layer]=patrolSlots[k]
+ const [center,base]=layer?skyTrail(6,i)[layer===135?0:1]:[dock(i,6),0]
+ const home=center+offset-(layer===135?352:layer?536:0)
+ const type=skyTypes[(i+k)%5],max=(14+i+type.armor*2)*(elite?3:1)
+ return {i,k,base,x:home,home,y:base,type,elite,hunt:true,max,hp:max,dir:k%2?-1:1,
+  dead:0,wind:0,rest:1.4,flash:0}
+}
+function startHunt(a){
+ const b=a.battle,log=huntLog()
+ b.streak=log.chain;b.effects=[]
+ b.pack=patrolSlots.map((_,k)=>spawnScout(a.i,k))
+ b.hint='右侧猎场 · J 群攻 · ↑↓ 攀爬'
+}
+function tickHunt(a,dt){
+ const b=a.battle
+ b.effects=b.effects.filter(e=>b.time-e.at<.75)
+ for(const m of b.pack){
+  if(m.dead){
+   if(m.dead<=b.time){
+    const elite=Math.random()<.12&&!b.pack.some(f=>f.i===m.i&&f.elite&&!f.dead)
+    Object.assign(m,spawnScout(m.i,m.k,elite))
+   }else continue
+  }
+  if(Math.abs(m.home-a.x)>1600)continue
+  m.flash=Math.max(0,m.flash-dt);m.rest=Math.max(0,m.rest-dt)
+  const dist=Math.abs(a.x-m.x),same=Math.abs(a.y-m.base)<65
+  const chase=same&&Math.abs(a.x-m.home)<172
+  if(m.wind>0){
+   m.wind-=dt
+   if(m.wind<=0){
+    m.rest=1.8
+    if(dist<72&&same)skyHurt(m)
+    if(!$('shade').hidden)return
+   }
+  }else if(!m.flash){
+   if(chase)m.dir=Math.sign(a.x-m.x)||m.dir
+   else if(Math.abs(m.x-m.home)>34)m.dir=Math.sign(m.home-m.x)
+   if(!chase||dist>39)m.x+=m.dir*dt*(chase?m.type.speed:34)
+   m.x=Math.max(m.home-70,Math.min(m.home+70,m.x))
+   if(chase&&dist<62&&!m.rest)m.wind=.55
+  }
+  m.y=m.base+(m.type.mode==='fly'?14+7*Math.sin(b.time*5+m.k):0)
+ }
+ if(!a.vault)collectHuntLoot(a)
+}
+function huntNumber(x,y,value,crit=false){
+ const b=voyage.battle
+ b.effects.push({x,y,at:b.time,value,crit})
+}
+function huntPoof(m){
+ const b=voyage.battle
+ b.effects.push({x:m.x,y:m.y+32,at:b.time,poof:true})
+}
+function scatterHuntLoot(m,gold,guaranteed=false){
+ const log=huntLog(),drop={x:m.x,y:m.base||0,gold,field:m.i??voyage.i}
+ if(guaranteed||Math.random()<(m.hunt ? .05 : .3))drop.gem=1
+ const chance=(m.hunt ? .06 : .2)*(huntBuff('loot')?2:1)
+ if(guaranteed||Math.random()<chance)drop.gear=rollRelic(m)
+ if(!m.hunt&&m.i>=10)drop.sigil=m.i-10
+ log.drops.push(drop)
+ // Keep old loot when a long session fills the field.
+ if(log.drops.length>80)bankHuntDrop(log.drops.shift())
+ return `金币 ×${gold}`+(drop.gem?' · 水晶':'')+(drop.gear!=null?' · '+itemName(drop.gear):'')+(drop.sigil!=null?' · '+['暗影印记','龙印'][drop.sigil]:'')
+}
+function bankHuntDrop(drop){
+ saved.gold+=drop.gold
+ saved.gems+=drop.gem||0
+ if(drop.sigil!=null)saved.sigils[drop.sigil]++
+ if(drop.gear!=null)put(drop.gear)
+}
+function collectHuntLoot(a){
+ const log=huntLog(),pet=petStage()>=2
+ let picked=0,gold=0,gear=0,gems=0
+ for(let i=log.drops.length-1;i>=0;i--){
+  const d=log.drops[i]
+  if(a.g===6&&(d.field??Math.floor((d.x-215)/1080))!==a.i)continue
+  if(Math.abs(d.x-a.x)>(pet?280+saved.growth.bond*15:78)||Math.abs(d.y-a.y)>(pet?165:65))continue
+  bankHuntDrop(d);log.drops.splice(i,1)
+  picked++;gold+=d.gold;gems+=d.gem||0;gear+=+(d.gear!=null)
+ }
+ if(picked){
+  skyHint(`${pet?'宠物拾取':'拾取'} · 金币 +${gold}${gems?' · 水晶 +'+gems:''}${gear?' · 装备 ×'+gear:''}`)
+  save();coinSound()
+ }
+}
+const huntChallenge=i=>({hunt:true,i,type:{name:'猎场试炼'}})
+function defeatScout(m,bonus=false){
+ const b=voyage.battle,log=huntLog()
+ recordMonster(m)
+ m.dead=b.time+5+Math.random()*5
+ huntPoof(m)
+ huntXP(m.elite?8:1)
+ scatterHuntLoot(m,m.elite?8:1,m.elite)
+ if(!m.elite&&!bonus&&++log.kills===log.target)log.station=m.i
+}
+function hitPack(a,targets,force,stats=gearProfile()){
+ const b=a.battle,log=huntLog()
+ let elite=null
+ for(const f of targets){
+  const crit=Math.random()<.18+stats.crit/100
+  const damage=Math.min(f.hp,Math.max(2,Math.floor(force*(crit?1.75+stats.impact/100:1))-f.type.armor))
+  f.hp-=damage;f.flash=.16
+  f.x=Math.max(f.home-70,Math.min(f.home+70,f.x+Math.sign(f.x-a.x)*20))
+  if(damage)huntNumber(f.x,f.y+66,damage,crit)
+  if(!f.hp){
+   if(f.elite){elite=f;break}
+   defeatScout(f)
+   if(huntDue(log))break
+  }
+ }
+ if(targets.some(f=>f.dead))save()
+ if(elite||huntDue(log)){
+  b.held=false
+  const source=elite||huntChallenge(log.station)
+  guardianQuiz(source)
+ }
+}
+function huntCombo(i){
+ const a=voyage,b=a.battle,log=huntLog()
+ b.streak=++log.chain
+ const n=log.chain%20
+ life=Math.min(maxHP(),life+1)
+ if(n===3||n===5||n===8){
+  const key={3:'power',5:'xp',8:'loot'}[n]
+  log.bonus[key]=Date.now()+60000
+  return {3:'攻击 +20% · 60 秒',5:'双倍经验 · 60 秒',8:'装备掉率翻倍 · 60 秒'}[n]
+ }
+ if(n===10){
+  const w=W/scale,cam=fieldCamera(a,w)
+  for(const f of b.pack)if(!f.dead&&!f.elite&&f.x>=cam&&f.x<=cam+w){
+   defeatScout(f,true)
+  }
+  b.wave=b.time+.65
+  return '星光风暴 · 清除屏内普通怪'
+ }
+ if(!n){
+  scatterHuntLoot({x:a.vault?dock(a.i):a.x,base:a.vault?0:a.y},30,true)
+  log.drops.at(-1).chest=true
+  return '神秘宝箱 · 金币、水晶与装备已掉落'
+ }
+ return '生命 +1'
+}
+function huntAnswer(m,id,ok,answer,fresh){
+ const log=huntLog(),b=voyage.battle
+ if(!ok){
+  b.streak=log.chain=0;save()
+  const feedback=skyHurt(m,true)
+  if(feedback)modal('再来一次',`<p>${feedback} · 已加入错题本</p><p>正确答案：${answer}</p>`,
+   [['再试一次',()=>guardianQuiz(m),true],['返回猎场',closePanel]])
+  return
+ }
+ delete log.pending[m.i]
+ islandLog(6).guards[m.i].last=id
+ if(m.elite)defeatScout(m)
+ else{log.kills=0;log.target=nextHuntTarget();delete log.station}
+ const reward=huntCombo(m.i)
+ b.grace=2;save();coinSound()
+ modal(m.elite?'★ 击败精英':'英语魔法成功',`<p>连对 ${log.chain} 题 · ${reward}</p><small>${fresh?'首次答对 · 金币 +2':''}</small>`,
+  [['继续冒险',closePanel,true]])
+}
+function drawHunt(a,cam,w){
+ const b=a.battle
+ for(const m of b.pack){
+  if(m.dead||m.x<cam-60||m.x>cam+w+60)continue
+  const x=m.x,y=545-m.y,s=m.elite?69:54,frame=Math.sin(b.time*10+m.k)>0?'a':'b'
+  const image=['slime_normal_walk_'+frame,'bee_'+frame,'mushroom_red','fly_'+frame,'slime_spike_walk_'+frame][(m.i+m.k)%5]
+  oval(x,543-m.base,24,5,'#321c4f44')
+  if(m.elite)oval(x,y-30,43,45,'#ffcf5288')
+  c.save()
+  if(m.flash)c.filter='brightness(1.8)'
+  sprite(image,x,y,s,s)
+  c.restore()
+  box(x-24,y-s-8,48,6,3,'#40213e')
+  box(x-23,y-s-7,46*m.hp/m.max,4,2,m.elite?'#ffd04e':'#f57077')
+  if(m.wind>0)text('!',x,y-s-14,23,'#ff343f')
+  else if(m.elite)text('♛ 精英',x,y-s-14,15,'#ffdb46')
+ }
+ for(const d of huntLog().drops){
+  if(a.vault||(d.field??Math.floor((d.x-215)/1080))!==a.i)continue
+  if(d.x<cam-60||d.x>cam+w+60)continue
+  const y=519-d.y+5*Math.sin(b.time*5+d.x)
+  text(d.chest?'🎁':'🪙',d.x,y,d.chest?36:22)
+  if(d.gem)text('💎',d.x-23,y,20)
+  if(d.gear!=null)text(itemName(d.gear).split(' ')[0],d.x+24,y,24)
+ }
+}
+function drawHuntEffects(a){
+ const b=a.battle
+ if(b.wave>b.time)box(a.x-W/scale,0,W/scale*2,760,0,`rgba(131,239,255,${b.wave-b.time})`)
+ for(const e of b.effects){
+  const p=(b.time-e.at)/.75,y=545-e.y
+  c.save();c.globalAlpha=Math.max(0,1-p*p)
+  if(e.poof){
+   for(let j=0;j<7;j++)oval(e.x+Math.cos(j*6.28/7)*p*55,y+Math.sin(j*6.28/7)*p*48,7*(1-p),7*(1-p),'#fff1aa')
+  }else{
+   const label=(e.crit?'✦ ':'')+e.value
+   text(label,e.x+2,y-57*p+2,e.crit?31:24,'#412152')
+   text(label,e.x,y-57*p,e.crit?31:24,e.crit?'#ffda4f':'#fff')
+  }
+  c.restore()
+ }
+}
+function drawHuntStatus(a,width){
+ const log=huntLog()
+ const labels=['power','xp','loot'].map((key,i)=>huntBuff(key)?['攻击','经验','掉率'][i]+Math.ceil((log.bonus[key]-Date.now())/1000)+'s':'').filter(Boolean)
+ box(18,174,width,32,12,'#20183add')
+ text(`答题进度 ${log.kills}/${log.target} · ${labels.join(' ')||'金币 '+saved.gold+' · 水晶 '+saved.gems}`,18+width/2,196,16,'#fff1af')
+}

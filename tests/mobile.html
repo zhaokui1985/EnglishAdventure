@@ -1,0 +1,21 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Waiting for viewport checks</title>
+<script>
+const sizes=[[568,320],[667,375],[844,390],[852,393],[932,430],[390,844]]
+let finished=0,total=0
+window.onmessage=e=>{
+ if(!e.data?.mobileTest)return
+ if(e.data.error){document.title='FAIL '+e.data.error;return}
+ total+=e.data.checks
+ if(++finished===sizes.length)document.title='PASS '+total
+}
+window.onload=()=>{
+ for(const [w,h] of sizes){
+  const frame=document.createElement('iframe')
+  frame.width=w;frame.height=h;frame.src='game.html'
+  document.body.append(frame)
+ }
+}
+</script>
+<body></body>

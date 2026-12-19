@@ -79,7 +79,8 @@ function battle(i,round=0,note=''){
  casts=[];swing=0
  if(!round&&!note)skillUsed=block=cut=false
  grace=2;danger=0
- const list=questions[i]
+ const deck=i<2&&saved.enemyDecks?.[area+':'+i]
+ const list=deck?deck.map(([m,f,r])=>quizzes[m][f][r]):questions[i]
  if(round===list.length){
   defeated()[i]=true; retireEnemy(i);finishFight(i)
   collectDrop()
@@ -97,12 +98,13 @@ function battle(i,round=0,note=''){
  <p>${note||'选对答案发动攻击！'}</p><div class="spell">✦ 英语魔法 · ${round+1} / ${list.length} ✦<br><b>${prompt}</b><progress value="${round}" max="${list.length}"></progress></div>`,[
  ...options.map((_,j)=>{
   const n=(start+j)%3
-  return [options[n],()=>{recordAnswer(area,i,round,!n);
+  const source=deck?deck[round]:[area,i,round]
+  return [options[n],()=>{recordAnswer(...source,!n);
    if(!n){
     if(skillUsed&&saved.job===2)life=Math.min(maxHP(),life+1)
-    saved.wordsSeen[[area,i,round].join(":")]=true;save();cut=false;coinSound();if(advanceBoss(i,round))return;battle(i,round+1,'✨ 命中！敌方 −1');return
+    saved.wordsSeen[source.join(":")]=true;save();cut=false;coinSound();if(advanceBoss(i,round))return;battle(i,round+1,'✨ 命中！敌方 −1');return
    }
-   recordMiss(i,round);if(block){block=false;battle(i,round,'技能挡住了反击！');return}
+   recordMiss(source[1],source[2],source[0]);if(block){block=false;battle(i,round,'技能挡住了反击！');return}
    const feedback=hit(i)
    if(!life){
     life=maxHP()
@@ -267,9 +269,10 @@ const jobs=[
 saved.job??=5
 saved.xp??=0
 saved.points??=[0,0]
+saved.growth??={ranks:[0,0,0,0,0,0],paths:{},bond:0}
 saved.treasures??={}
 const level=()=>1+Math.floor(saved.xp/30)
-const spare=()=>level()-1-saved.points[0]-saved.points[1]
+const spare=()=>level()-1-saved.points[0]-saved.points[1]-saved.growth.ranks.reduce((sum,n)=>sum+n,0)
 function gain(amount){
  const before=level()
  saved.xp+=amount
@@ -290,7 +293,7 @@ function training(selected=0){
  <div id="skillSlots"></div>
  <div class="skillMeta">Lv.${level()}　经验 ${saved.xp%30}/30　技能点 ${spare()}　体魄 +${saved.points[1]}</div>`,[
  ...[field+' 冷却 −1 秒','体魄 +1'].flatMap((s,i)=>spare()>0&&saved.points[i]<6?[[s,()=>spend(i),true]]:[]),
- ['重置加点',()=>{saved.points=[0,0];life=Math.min(life,maxHP());save();training(selected)}],['职业 / 换装',dress],['返回地图',closePanel,true]])
+  ['重置加点',()=>{saved.points=[0,0];life=Math.min(life,maxHP());save();training(selected)}],['角色成长',growthMenu],['职业 / 换装',dress],['返回地图',closePanel,true]])
  list.forEach(([title],i)=>{
   const button=document.createElement('button')
   button.textContent=title
@@ -621,7 +624,7 @@ function dress(){
   modal('我的冒险家',`<input id="nickname" maxlength="10" placeholder="输入昵称"> <select id="profession" aria-label="职业">${jobs.map((j,i)=>`<option value="${i}">${j[0]}</option>`).join('')}</select><div id="jobinfo"></div><div id="dress"><canvas id="portrait" width="232" height="288"></canvas><div id="slots"></div></div>`,[
  ['保存造型',()=>{
   saved.job=+$('profession').value;resetActions()
-  if(saved.worn[6]!=null&&!fitsJob(saved.worn[6]))wear(6,null)
+  for(const s of [2,6])if(saved.worn[s]!=null&&!fitsJob(saved.worn[s]))wear(s,null)
   saved.nickname=$('nickname').value.trim()||'小信使';saved.look=look;save();guide();closePanel();if(!saved.isles)seaChart();say(job()[0]+' · '+saved.nickname)
  },true],['取消',()=>{look=old;closePanel()}]])
  $('nickname').value=saved.nickname||''
@@ -772,8 +775,8 @@ const reviewNotes=[
  ['wind 是风，windmill 是风车。','yellow 是黄色。','can 后接动词原形，fly 是飞。','two 加 one 等于 three。','wind 是风，windy 表示有风的。','above 表示在……上方。','风吹动风车，wind 是风。'],
  ['night 是夜晚，noon 是中午。','moon 是月亮。','wing 是翅膀，两只要用复数 wings。','in the sky 表示在天空中。','cold 是冷的，hot 是热的。','五颗星用复数 stars。','yesterday 表示昨天，see 的过去式是 saw。']
 ]
-function recordMiss(i,round){
- const key=[area,i,round].join(':')
+function recordMiss(i,round,map=area){
+ const key=[map,i,round].join(':')
  saved.misses[key]=(saved.misses[key]||0)+1
  save()
 }
@@ -809,9 +812,12 @@ function refreshGear(index){
  const value=template.value+Math.ceil(grade/2)+Math.floor(plus/3)
  items[id]={...template,base,grade,plus,bonus,value,cost:0,
   name:`${template.name} · ${grades[grade]}${plus?' +'+plus:''}`}
+ decorateRelic(items[id],saved.gearRecords[index])
  return id
 }
 saved.gearRecords.forEach((_,i)=>refreshGear(i))
+saved.dust??=0
+saved.sigils??=[0,0]
 function makeGear(base,grade=0,plus=0,bonus=0){
  saved.gearRecords.push({base,grade,plus,bonus})
  return refreshGear(saved.gearRecords.length-1)
@@ -825,24 +831,22 @@ function attackBonus(id){
  const item=items[id]
  return item?(item.bonus||0)+(item.plus||0)+(item.grade||0):0
 }
-function power(){
- const equipped=new Set(saved.worn.filter(id=>id!=null))
- return 9+Math.min(8,level())+rank(2)+[...equipped].reduce((a,id)=>a+attackBonus(id),0)
-}
+function power(){return gearProfile().attack}
 function characterSheet(){
  const pet=petStage()
  modal('冒险家档案 · Lv.'+level(),`<p>${job()[0]}　经验 ${saved.xp%30}/30</p>
  <div class="vitals"><b>生命 ${life} / ${maxHP()}</b><b>攻击 ${power()}</b>
  <b>减伤 ${stat('guard')}</b><b>胜利回血 ${stat('heal')}</b>
  <b>移动 ${294+stat('speed')}</b><b>攻击范围 +${stat('range')}</b></div>
- <p>每 3 次连击触发暴击 · 破盾后答题</p>
+  ${profileLine()}
+  <p>经典地图每 3 次连击触发暴击 · 破盾后答题</p>
  <p>搭档：${['花芽精灵','龙蛋','幼年星龙','晨光星龙'][pet]}<br>不同战斗题答对 ${Object.keys(saved.wordsSeen).length} / 21</p>
- <small>${!pet?'击败荆棘王可获得龙蛋':pet===1?'答对 8 道不同战斗题孵化':pet===2?'累计答对 16 道不同战斗题进化':'星龙已完成进化'}</small>`,
+  <small>${petSummary()}</small>`,
  [['错题本 · '+Object.keys(saved.misses).length,reviewBook],['装备栏',()=>inventory()],['强化',forge],['装备强化',forge],['技能',()=>training()],['返回游戏',closePanel,true]])
 }
 function petStage(){
  if(!saved.egg)return 0
- const total=Object.keys(saved.wordsSeen).length
+ const total=petXP()
  return total>=16?3:total>=8?2:1
 }
 function drawDragon(t){
@@ -873,7 +877,7 @@ function forge(){
  })
  modal('星火锻造台 · 🪙 '+saved.gold,`<p>${options.length?'选择已穿戴的装备':'请先在背包穿戴装备'}</p>
  <small>强化必定成功，每级攻击 +1，每 3 级主属性 +1。最高 +10。</small>`,
- [...options,['打开背包',()=>backpack()],['退出',closePanel]])
+  [...options,['星铸工坊',()=>workshop()],['打开背包',()=>backpack()],['退出',closePanel]])
 }
 function forgeSlot(s){
  const id=saved.worn[s],it=items[id]
@@ -898,7 +902,7 @@ function forgeSlot(s){
 }
 
 const itemName=id=>items[id].name
-const effect=id=>statNames[items[id].stat]+' +'+items[id].value+(attackBonus(id)?' · 攻击 +'+attackBonus(id):'')
+const effect=id=>statNames[items[id].stat]+' +'+items[id].value+(attackBonus(id)?' · 攻击 +'+attackBonus(id):'')+relicEffect(items[id])
 const suit=id=>items[id]?.positions.includes(1)&&items[id].positions.includes(3)
 const fitsJob=id=>items[id].profession==null||items[id].profession===saved.job
 saved.worn=slots.map((_,s)=>saved.worn?.[s]??null)
@@ -921,14 +925,7 @@ function put(id){
 function refill(){
  while(saved.reserve.length&&saved.bag.includes(null))put(saved.reserve.shift())
 }
-function stat(key){
- let total=0
- saved.worn.forEach((id,s)=>{
-  if(s===3&&suit(id))return
-  if(items[id]?.stat===key)total+=items[id].value
- })
- return total
-}
+function stat(key){return gearProfile()[key]||0}
 const rank=s=>saved.worn[s]==null?0:suit(saved.worn[s])?3:Math.floor((items[saved.worn[s]].base??saved.worn[s])/3)+1
 const maxHP=()=>6+stat('hp')+saved.points[1]
 function requirement(s){
@@ -938,7 +935,7 @@ function requirement(s){
 }
 function wear(s,id,index=saved.bag.indexOf(id)){
  if(id!=null){
-  if(saved.bag[index]!==id||!items[id].positions.includes(s)||!fitsJob(id)||requirement(s))return false
+  if(saved.bag[index]!==id||!items[id].positions.includes(s)||!fitsJob(id)||levelLocked(id)||requirement(s))return false
   saved.bag[index]=null
  }
  const targets=suit(id)?[1,3]:[s]
@@ -964,27 +961,36 @@ function backpack(index=-1){
  let detail='点击物品查看属性与穿戴位置'
  if(it){
   detail=it.name+' · '+effect(id)+(suit(id)?' · 占上下装':'')
+  detail+=compareRelic(id)
   if(!fitsJob(id))detail+=' · 仅限'+jobs[it.profession][0]
+  else if(levelLocked(id))detail+=` · 需要 Lv.${it.required}`
   else for(const s of suit(id)?[1]:it.positions){
    if(requirement(s)){detail+=' · '+slots[s]+requirement(s);continue}
    actions.push([(saved.worn[s]==null?'穿戴':'替换')+slots[s],()=>{wear(s,id,index);backpack()},true])
   }
+  if(it.setId!=null)actions.push(['重铸潜能',()=>rerollRelic(index)])
+  if(it.base!=null)actions.push(['分解',()=>salvageRelic(index)])
   actions.push(['出售',()=>modal('出售 '+it.name+'？','<p>此件装备换回 2 金币。</p>',[
    ['取消',()=>backpack(index)],['确认出售',()=>{
     if(saved.bag[index]===id){saved.bag[index]=null;saved.gold+=2;refill();save()}
     backpack()
    }]])])
  }
- modal(`🎒 背包 ${used()}/${capacity}　🪙 ${saved.gold}`,`
+  modal(`🎒 背包 ${used()}/${capacity}　🪙 ${saved.gold}　✦ ${saved.dust}`,`
   ${pending?`<div>暂存 ${pending} 件 · 腾出空格后自动补收</div>`:''}
   <div id="packGrid"></div><div id="itemDetail">${detail}</div>`,
-  [...actions,['整理',sortBag],['快速穿戴',quickGear],['装备栏',()=>inventory()],['强化',forge],['返回游戏',closePanel]])
+   [...actions,['整理',sortBag],['快速穿戴',quickGear],['装备栏',()=>inventory()],['角色成长',growthMenu],['星铸工坊',()=>workshop()],['强化',forge],['返回游戏',closePanel]])
  saved.bag.forEach((value,i)=>{
   const b=document.createElement('button')
   b.disabled=value==null;if(items[value]?.grade!=null)b.style.borderColor=gradeColors[items[value].grade]
   b.title=(i+1)+' · '+(b.disabled?'空格':itemName(value))
   b.setAttribute('aria-label',b.title)
-  b.textContent=b.disabled?i+1:itemName(value).split(' ')[0]
+   b.textContent=b.disabled?i+1:itemName(value).split(' ')[0]
+   if(items[value]?.setId!=null){
+    b.style.backgroundColor=relicSets[items[value].setId].color
+    b.classList.add('relicSlot')
+    b.dataset.quality=grades[items[value].grade][0]
+   }
   b.classList.toggle('chosen',i===index)
   b.onclick=()=>backpack(i)
   $('packGrid').append(b)
@@ -1002,8 +1008,9 @@ function inventory(page='常用',selected=null,shop=false){
  modal(`装备栏 · ${life}/${maxHP()} HP · 🪙 ${saved.gold}`,
  `<nav id="gearTabs"></nav><div id="gearBody"><canvas id="portrait" width="232" height="288"></canvas><div id="loadout"></div></div>
  <div id="gearStats">减伤 ${stat('guard')}（最低受 1 点） · 胜利回血 ${stat('heal')} · 移速 +${stat('speed')} · 互动 +${stat('range')}</div>
+  ${profileLine()}
  <div id="hintGear"></div><div id="bag"></div>`,
-  [[shop?'穿戴':'装备店',()=>inventory(page,selected,!shop)],['背包 '+used()+'/'+capacity,()=>backpack()],['返回游戏',closePanel,true]])
+  [[shop?'穿戴':'装备店',()=>inventory(page,selected,!shop)],['背包 '+used()+'/'+capacity,()=>backpack()],['星铸工坊',()=>workshop()],['返回游戏',closePanel,true]])
  function button(parent,label,fn,chosen=false){
   const b=document.createElement('button')
   b.textContent=label;b.onclick=fn;b.classList.toggle('chosen',chosen);$(parent).append(b)
@@ -1023,7 +1030,7 @@ function inventory(page='常用',selected=null,shop=false){
   const choices=it.positions.filter(s=>selected==null?visible.includes(s):s===selected)
   if(!choices.length)return
   const s=choices.find(n=>!requirement(n)&&saved.worn[n]==null)??choices[0]
-  const hint=requirement(s)
+  const hint=levelLocked(id)?'需要 Lv.'+it.required:requirement(s)
   const label=it.name+' · '+effect(id)+(suit(id)?' · 占上下装':'')+(hint?' · '+hint:shop?' · 🪙 '+it.cost:'')
   const b=button('bag',label,()=>{
    if(shop){
@@ -1044,11 +1051,11 @@ function inventory(page='常用',selected=null,shop=false){
 function extraArt(){
  const on=s=>saved.worn[s]!=null
  if(on(3))box(-15,-19,31,9,3,suit(saved.worn[3])?'#8256ba':'#4773ae')
- if(on(4))for(const a of [-1,1])egg(a*11,-7,12,6,'#47af87',plum,2)
+ if(on(4))for(const a of [-1,1])egg(a*11,-7,12,6,relicColor(4,'#47af87'),plum,2)
  if(on(5)||on(10))sparkle(23,-25,.56)
  if(on(11)||on(12))egg(1,-31,4,5,'#85efff',plum,1)
  if(on(6))text(itemName(saved.worn[6]).split(' ')[0],-28,-18,24)
- if(on(7))oval(20,-25,6,6,'#fff6b3')
+ if(on(7))oval(20,-25,6,6,relicColor(7,'#fff6b3'))
  if(on(8))cape(clock)
  if(on(9))egg(-17,-38,8,6,'#f9b857',plum,2)
  if(on(13))oval(-25,-54,3,4,'#91faff')
@@ -1076,18 +1083,19 @@ if(location.protocol.startsWith('http')){
 function wornArt(){
  const colors=['','#91db70','#ffd667','#75e6ff']
  if(rank(1)){
-  path('M-17 -43 L0 -35 L17 -43 L19 -18 L0 -12 L-19 -18Z',colors[rank(1)],plum,2)
+  path('M-17 -43 L0 -35 L17 -43 L19 -18 L0 -12 L-19 -18Z',relicColor(1,colors[rank(1)]),plum,2)
   path('M-9 -32 L0 -29 L9 -32 L7 -23 L0 -19 L-7 -23Z',plum)
   sparkle(0,-26,.42)
  }
  extraArt()
  if(rank(0))at(-21,-99,.85,()=>{
-  if(rank(0)===1)for(const a of [-1,1])egg(a*9,-5,13,6,colors[1],plum,2,-a*.62)
+  if(rank(0)===1)for(const a of [-1,1])egg(a*9,-5,13,6,relicColor(0,colors[1]),plum,2,-a*.62)
   if(rank(0)===2)for(let i=0;i<3;i++)egg(-6,-6-i*5,16,5,milk,plum,2,.2+i*.3)
   if(rank(0)===3)path('M-16 0 L-20 -22 L-7 -14 L0 -30 L8 -14 L20 -22 L16 0Z',colors[3],plum,3)
   egg(0,0,6,6,'#ff678b',plum,2)
  })
- if(rank(2))at(22,-26,1,()=>{
+ if(items[saved.worn[2]]?.setId!=null)drawRelicWeapon()
+ else if(rank(2))at(22,-26,1,()=>{
   c.rotate(.76)
   line(plum,7,0,11,0,-52)
   if(rank(2)===2){
@@ -1490,6 +1498,17 @@ function resetScouts(){
  scouts=fields[area].spawns.map(({x},i)=>({x,dir:i?-1:1,chasing:false}));resetField()
 }
 const alive=i=>!defeated()[i]||(i<2&&!(saved.respawns[area+':'+i]>0))
+function rerollEnemy(i){
+ const key=area+':'+i
+ const history=saved.enemyHistory??={}
+ const recent=history[key]??questions[i].map((_,r)=>[area,i,r].join(':'))
+ const pool=quizzes.flatMap((group,m)=>group.flatMap((rows,f)=>
+  rows.map((_,r)=>[m,f,r]))).filter(id=>!recent.includes(id.join(':')))
+ const deck=questions[i].map(()=>pool.splice(Math.floor(Math.random()*pool.length),1)[0])
+ saved.enemyDecks??={}
+ saved.enemyDecks[key]=deck
+ history[key]=recent.concat(deck.map(id=>id.join(':'))).slice(-10)
+}
 function retireEnemy(i){rememberFoe(i)
  if(i<2)saved.respawns[area+':'+i]=Date.now()+45000
 }
@@ -1499,7 +1518,7 @@ function tickEnemies(dt){
   const home=fields[area].spawns[i].x, key=area+':'+i
   if(!alive(i)){
    if(Date.now()>=saved.respawns[key]&&Math.abs(px-home)>145){
-    delete saved.respawns[key];resetFoe(i);m.x=home;m.chasing=false;save()
+    delete saved.respawns[key];rerollEnemy(i);resetFoe(i);m.x=home;m.chasing=false;save()
    }
    continue
   }
@@ -1616,7 +1635,7 @@ function sortBag(){
 function quickGear(){
  const empty=new Set(saved.worn.map((id,i)=>id==null?i:-1))
  const plan=[]
- saved.bag.map((id,index)=>({id,index})).filter(({id})=>id!=null&&fitsJob(id))
+ saved.bag.map((id,index)=>({id,index})).filter(({id})=>id!=null&&fitsJob(id)&&!levelLocked(id))
  .sort((a,b)=>items[b.id].value-items[a.id].value).forEach(({id,index})=>{
   const s=items[id].positions.find(p=>empty.has(p)&&!requirement(p))
   if(s==null||suit(id)&&(s!==1||!empty.has(3)||requirement(3)))return
@@ -1805,7 +1824,7 @@ function drawExits(){
 }
 function cape(t){
  const tail=-49+5*Math.sin(8*t),y=-13+4*Math.cos(8*t)
- path(`M-18 -43 Q-32 -25 ${tail} ${y} L-34 ${y-1} L-29 ${y+5} Q-17 -16 -18 -43Z`,'#7248ae',plum,2)
+ path(`M-18 -43 Q-32 -25 ${tail} ${y} L-34 ${y-1} L-29 ${y+5} Q-17 -16 -18 -43Z`,relicColor(8,'#7248ae'),plum,2)
  line('#ffdb80',2,tail+6,y-3,-31,y-5)
 }
 function drift(t,w){
@@ -2130,8 +2149,8 @@ function dealBlow(i,id){
  if(f.hp>0){
   chain=chainTime>0&&lastFoe===i?Math.min(12,chain+1):1
   chainTime=1.65;lastFoe=i
-  const crit=chain%3===0
-  const amount=Math.round(power()*(id===3?2.5:id===1?1.75:1)*(crit?1.65:1))
+  const stats=gearProfile(),crit=chain%3===0||Math.random()*100<stats.crit
+  const amount=Math.round((id<0?stats.attack:stats.magic)*(id===3?2.5:id===1?1.75:1)*(crit?1.65+stats.impact/100:1)*(i===2?1+stats.boss/100:1))
   f.hp=Math.max(0,f.hp-amount)
   numbers.push({target:i,x:enemyX(i,clock),y:(i===2?304:365)-enemyAltitude(i),amount,crit,age:0})
   if(i!==2)scouts[i].dir=Math.sign(enemyX(i,clock)-px)||1

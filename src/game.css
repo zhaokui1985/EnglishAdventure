@@ -34,6 +34,12 @@ small{color:#be5142}
 #stick i:nth-child(4){top:45%;left:9%;transform:rotate(225deg)}
 #nub{position:relative;pointer-events:none;transition:transform .1s ease-out}
 #stick:active #nub{transition:none}
+@media (pointer:coarse),(max-height:540px),(max-width:600px){
+ #stick{--pad:clamp(116px,34vmin,168px);width:var(--pad);height:var(--pad);left:max(4%,calc(env(safe-area-inset-left,0px) + 10px));bottom:max(5%,calc(env(safe-area-inset-bottom,0px) + 8px));background:#39234da8;z-index:1}
+ #stick i{width:12%;height:12%;border-width:3px 3px 0 0;border-color:white}
+ #nub{width:46%;height:46%}
+ #tip{max-width:42vw}
+}
 #jump{bottom:4%;height:13vmin;width:13vmin}
 #act{bottom:6%;right:calc(5% + 15vmin);background:#3bac99;box-shadow:0 5px #245456}
 #tip{bottom:16%;max-width:83vw;white-space:normal;text-align:center;background:#503044dc;border:1px solid #fff5cc88;pointer-events:none}
@@ -96,6 +102,9 @@ main #act{bottom:calc(var(--base) + var(--size)*2.84);right:var(--edge);font-siz
 #panel #packGrid button{border:1px solid #efc28b;background:#ffefc9;border-radius:7px;padding:0;margin:0;min-width:0;height:clamp(30px,9vh,48px);font-size:1.35em;box-shadow:inset 0 -3px #edc17d}
 #panel #packGrid button:disabled{background:#e8c69c;color:#765046;font-size:.74em;cursor:default}
 #panel #packGrid button.chosen{background:#8de4cf;outline:2px solid white}
+#panel #packGrid .relicSlot{position:relative;border-width:2px;box-shadow:inset 0 -3px #33173333}
+#packGrid .relicSlot::after{position:absolute;bottom:0;right:0;content:attr(data-quality);font-size:10px;line-height:1.25;padding:0 2px;color:#fff;background:#2b2047d9;border-radius:4px 0}
+#panel #packGrid .relicSlot.chosen{outline:3px solid #ffffff;z-index:1}
 #itemDetail{margin:.45em 0}
 @media(max-height:510px){
  #panel:has(#gearTabs){font-size:13px}
@@ -119,10 +128,52 @@ main #act{bottom:calc(var(--base) + var(--size)*2.84);right:var(--edge);font-siz
 #bag button,#loadout button{border-radius:12px;box-shadow:inset 0 2px #fff8,0 3px #572e5426}
 #panel button:focus-visible{outline:3px solid #137986}
 #port,#visit{display:none;position:absolute}
-main.sailing>:not(#port,#visit,#jump,#stick){display:none!important}
+main.sailing>:not(#port,#visit,#jump,#stick,#skyPad){display:none!important}
+#skyPad{display:none}
+main.skyBattle #skyPad{display:block}
+#skyPad button{position:absolute;pointer-events:auto;touch-action:none;right:calc(var(--edge) + var(--size)*1.16);bottom:var(--base);width:var(--size);height:var(--size);border-radius:50%;background:linear-gradient(#ff9059,#bf3456);color:white;border:3px solid #fff9db;padding:0;font-size:calc(var(--size)*.21);white-space:nowrap}
+#skyPad #skySkill{bottom:calc(var(--base) + var(--size)*1.14);background:linear-gradient(#9a76fa,#60379e)}
+#skySkill:disabled{filter:grayscale(.65)}
+#skyPad #skyBag{top:4%;bottom:auto;right:calc(3% + 9em);height:auto;width:auto;font:inherit;padding:.6em .8em;border-radius:1.2em;background:#fff1ba;color:#42355f}
+.relicStats,.atelier .setPanel{border-radius:12px;margin:.55em 0;padding:.65em;background:#e2f3ed;color:#21545b;font-size:.85em;line-height:1.65}
+#panel:has(.atelier){width:min(95%,42em);padding:1em}
+.atelier strong{display:block;font-size:.85em;color:#6b4365}
+.atelier .setPanel{background:#30274b;color:#fff1d5;border-left:6px solid var(--set-color);font-size:.93em}
+.setPanel b{color:var(--set-color);font-size:1.12em}
+.tierRow,.setTabs,.recipes{display:grid;gap:.45em;margin:.6em 0;grid-template-columns:repeat(3,minmax(0,1fr))}
+.setTabs{grid-template-columns:repeat(4,minmax(0,1fr))}
+.tierRow span{font-size:.84em;background:#ffffff16;color:#e2d8f1;border-radius:9px;padding:.3em}
+.tierRow .activeTier{background:#185c59;color:#bcffdb}
+#panel .atelier button{margin:0;font-size:.85em;padding:.68em .22em;white-space:normal}
+#panel .atelier .selectedSet{background:#614592;color:#fff}
+#panel .recipes button{background:#ffe9ac;color:#62402e}
+.cityShops,.bestiary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.55em;background:linear-gradient(135deg,#224b76,#237a89);border-radius:18px;padding:.75em;margin:.6em 0}
+#panel .cityShops button,#panel .bestiary button{margin:0;padding:.6em .3em;background:#fff4d7;white-space:normal;line-height:1.5}
+#panel .bestiary button{font-size:.84em;text-align:left;padding-left:1em}
+#panel .bestiary b{color:#693b79}
+#panel .bestiary button:last-child,#panel .cityShops button:last-child{grid-column:1/-1;background:#ffd575;text-align:center}
+@media(max-width:650px){.recipes{grid-template-columns:repeat(2,minmax(0,1fr))}.tierRow{grid-template-columns:1fr}}
 main.sailing #port,main.sailing #visit{display:block}
 #port{top:4%;right:3%;background:#ffdc85}
 #visit{bottom:8%;left:50%;transform:translateX(-50%);background:#ffdc85;white-space:nowrap}
+@media(max-height:420px){
+ main #openSkills{top:calc(4% + 8.1em)}
+ main #packButton,main #openSkills,main #atlas{font-size:11px}
+ main #openSkills{left:calc(max(3%,env(safe-area-inset-left)) + 8.7em)}
+}
+@media(max-width:540px) and (orientation:portrait){
+ main #visit{bottom:calc(34vmin + 12%);font-size:12px}
+}
+@media(pointer:coarse),(max-height:540px){
+ main #port{right:max(3%,env(safe-area-inset-right))}
+ #skyPad #skyBag{right:calc(max(3%,env(safe-area-inset-right)) + 8em)}
+ #panel,#panel *:not(input){touch-action:pan-y}
+}
+.growthTree .talents{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:.8em 0}
+#panel .talents button{margin:0;padding:.6em .2em;line-height:1.55;font-size:.82em;white-space:normal;background:#e1f3ff}
+#panel .talents button.learned{background:#c2eed3;box-shadow:0 3px #177865}
+#panel .talents button:disabled:not(.learned){background:#eadfcf;color:#715866}
+.petStatus{font-size:3em;line-height:1.4}
 #panel .sea{display:grid;grid-template-columns:repeat(2,1fr);gap:7px;background:linear-gradient(145deg,#175280,#299baf);padding:12px;border-radius:18px}
 #panel .sea button{margin:0;white-space:normal;font-size:.91em;padding:.65em;background:#fff4d5;color:#293856}
 #panel .sea button:first-child{grid-column:1/-1;background:#ffd373}

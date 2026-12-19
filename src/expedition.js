@@ -1,0 +1,241 @@
+// Coordinates remain compatible with V8/V9 saves; each dock now loads its own field.
+const skyFields=[
+ ['#18639c','#7ce7f3',352,135,536,270],
+ ['#30246b','#998deb',312,120,480,255],
+ ['#126484','#56cfb7',398,145,525,260],
+ ['#e66b59','#ffd668',345,115,475,260],
+ ['#514377','#e39aca',371,140,548,275],
+ ['#218995','#a2e9cc',297,130,447,245],
+ ['#855074','#ffad68',395,136,500,281],
+ ['#293278','#ab84dd',315,148,491,267],
+ ['#1b2355','#527ac3',376,120,520,265],
+ ['#4c277e','#ee90ac',350,148,462,290],
+ ['#232567','#7c8ad5',290,115,466,243],
+ ['#171332','#b55a86',403,142,548,287]
+]
+function fieldDecks(i){
+ const [,,x,h,u,v]=skyFields[i],left=dock(i,6)
+ return [[left+x,h],[left+u,v]]
+}
+function fieldCamera(a,w){
+ const left=dock(a.i,6)-280,span=1350
+ return w>=span?left+(span-w)/2:Math.max(left,Math.min(left+span-w,a.x-w*.43))
+}
+function drawFieldSky(a,w,t){
+ const [top,bottom]=a.vault?['#160c35','#67319f']:skyFields[a.i]
+ box(0,0,w,550,0,grad(0,540,top,bottom,a.vault?'#eb87cf':'#ffe2bc'))
+ const base=w*.65
+ for(let j=0;j<8;j++){
+  const x=base+(j-4)*158-(a.x-dock(a.i))*.12
+  const h=154+76*Math.sin(j*7+a.i)+8*Math.sin(t+j)
+  if(a.vault||a.i%3===2){
+   box(x,440-h,62,h+60,6,'#2714554d')
+   for(let k=0;k<3;k++)box(x+11+k*16,458-h,7,31,3,'#ffeda761')
+   oval(x+31,420-h,22,22,'#ffe9a943')
+  }else if(a.i%3===1){
+   oval(x,388-h,72,14,'#fff6ce55')
+   oval(x,383-h,50,23,'#fff6ce55')
+   line('#ffffff42',3,x-10,390-h,x-38,480,x+21,480,x+12,390-h)
+  }else{
+   oval(x,466,130,h,top+'54')
+   oval(x,468-h,37,11,'#fff4ce66')
+  }
+ }
+}
+function fieldGate(x,y,label,color,t){
+ oval(x,y-47,37+Math.sin(t*3)*3,56,color)
+ oval(x,y-47,28,47,'#281c63')
+ for(let j=0;j<8;j++)oval(x+Math.cos(t+j)*21,y-47+Math.sin(t+j)*37,3,3,'#fff1ab')
+ box(x-54,y-135,108,29,11,'#302158ea')
+ text(label,x,y-115,15,'#fff4ca')
+}
+function drawFieldGates(a,t){
+ const x=dock(a.i,6)
+ if(a.vault){
+  fieldGate(x,545,'退出秘境','#9bebff',t)
+  return
+ }
+ fieldGate(x-176,545,'回主城','#71eae7',t)
+ fieldGate(x+946,545,a.i===11?'回云端港':'下一站','#ffcf76',t)
+ const [u,v]=fieldDecks(a.i)[1]
+ if(vaultUnlocked())fieldGate(u+163,545-v,'星门秘境','#fc93ef',t)
+ else text('✧',u+163,510-v,25+4*Math.sin(t*2),'#fffdc4')
+}
+function skyInteraction(a,activate){
+ const [u,v]=fieldDecks(a.i)[1],x=a.x-dock(a.i,6)
+ let label,action
+ if(a.vault){
+  label='退出秘境';action=()=>modal('离开星门？','<p>下次将从第一关重新挑战。</p>',[['退出秘境',exitVault],['继续战斗',closePanel,true]])
+ }else if(x<-108){label='回主城';action=()=>embark(0,dock(5,0))}
+ else if(x>=886){label=a.i===11?'回云端港':'下一站';action=()=>embark(6,dock((a.i+1)%12,6))}
+ else if(Math.abs(a.x-u-163)<57&&Math.abs(a.y-v)<47){label='星门';action=vaultClue}
+ else return ''
+ if(activate)action()
+ return label+' · E'
+}
+const marketNames=['武器店','防具店','药水店','铁匠铺','冒险公会']
+const marketX=i=>dock(i,0)+270
+const marketAt=x=>marketNames.findIndex((_,i)=>Math.abs(x-marketX(i))<105)
+function drawMarket(t){
+ marketNames.forEach((name,i)=>{
+  const x=marketX(i)
+  cottage(x,545,.72,i%2===0)
+  box(x-70,283,140,39,12,'#5b304aee')
+  text(name,x,310,20,'#fff1a6')
+  text(['⚔️','🛡️','🧪','🔨','📖'][i],x,381+Math.sin(t*2)*4,33)
+ })
+}
+function cityMarket(){
+ modal('创世冒险城 · 商街',`<p>安全区 · 金币 ${saved.gold} · 生命 ${life}/${maxHP()}</p><div class="cityShops"></div><small>选择店铺直接抵达。沿街有六座年级码头，按 E 登船。</small>`,
+  [['前往六年级码头',()=>embark(0,dock(5,0))],['返回航海图',seaChart]])
+ marketNames.forEach((name,i)=>{
+  const button=document.createElement('button')
+  button.textContent=name
+  button.onclick=()=>{embark(0,marketX(i));cityShop(i)}
+  $('panel').querySelector('.cityShops').append(button)
+ })
+}
+function cityShop(i){
+ if(i===3)return workshop()
+ if(i===4)return expeditionBoard()
+ const actions=[]
+ if(i===2){
+  if(life<maxHP()&&saved.gold>=4)actions.push(['恢复生命 · 4 金币',()=>{
+   if(saved.gold>=4&&life<maxHP()){saved.gold-=4;life=maxHP();save();coinSound()}
+   cityShop(i)
+  }])
+  if(!saved.shield&&saved.gold>=10)actions.push(['购买护盾 · 10 金币',()=>{
+   if(saved.gold>=10&&!saved.shield){saved.gold-=10;saved.shield=true;save();coinSound()}
+   cityShop(i)
+  }])
+ }else{
+  for(const id of (i===0?[2,5,8]:[0,1,3,4,6,7])){
+   const fee=6+Math.floor(id/3)*7
+   actions.push([`${itemName(id)} · ${fee} 金币`,()=>{
+    const canBuy=()=>used()<capacity&&saved.gold>=fee
+    modal(itemName(id),`<p>${effect(id)} · 通用装备</p><p>价格 ${fee} 金币 · 持有 ${saved.gold}</p>
+     <small>${used()===capacity?'背包已满':saved.gold<fee?'金币不足':'购买后可在背包穿戴'}</small>`,
+     [...(canBuy()?[['确认购买',()=>{
+      if(!canBuy())return cityShop(i)
+      const piece=makeGear(id)
+      saved.gold-=fee;put(piece);save();coinSound();backpack(saved.bag.indexOf(piece))
+     },true]]:[]),['返回店铺',()=>cityShop(i)]])
+   }])
+  }
+ }
+ modal(marketNames[i],`<p>金币 ${saved.gold} · 生命 ${life}/${maxHP()}${saved.shield?' · 护盾已生效':''}</p>
+  <small>${i===2?'花 4 金币立即回满生命，10 金币购买一次性护盾。仅显示当前可购买的服务。':'基础装备无职业限制。套装可在猎场获得或到铁匠铺制作。'}</small>`,
+  [...actions,['打开背包',()=>backpack()],['逛商街',cityMarket],['返回主城',closePanel]])
+}
+function expeditionLog(){
+ saved.isles??={}
+ const log=islandLog(6)
+ if(!log.expedition){
+  const counts=skyTypes.map(()=>0)
+  for(let i=0;i<12;i++)counts[skyTypes.indexOf(skyType(i))]+=log.guards[i]?.kills||0
+  log.expedition={counts,elites:0,clears:0,title:''}
+ }
+ return log.expedition
+}
+function expeditionDay(){
+ const book=expeditionLog(),date=dayKey()
+ if(book.daily?.date!==date)book.daily={date,kills:0,correct:0,claimed:false,vault:false}
+ return book.daily
+}
+function recordMonster(m){
+ const book=expeditionLog()
+ book.counts[skyTypes.indexOf(m.type)]++
+ if(m.elite)book.elites++
+ expeditionDay().kills++
+}
+function monsterBook(){
+ const book=expeditionLog(),n=book.counts.filter(Boolean).length
+ const moves=['跳跃近战','空中追击','弹跳近战','远程电球','重甲近战','蓄力冲锋','远程龙焰']
+ const rows=skyTypes.map((type,k)=>{
+  const sites=districts[6].filter((_,i)=>skyType(i)===type).join('、')
+  return `<button data-monster="${k}"><b>${book.counts[k]?'★':'◇'} ${type.name} · Lv.${type.lv}</b><br>${moves[k]} · 击败 ${book.counts[k]} 次<br>${relicSets[k].name}套装 · ${sites}</button>`
+ }).join('')
+ modal(`怪物图鉴 · ${n}/7`,`<div class="bestiary">${rows}</div><small>选择怪物前往它驻守的第一处猎场。击败次数包含同种小怪。</small>`,
+  [['每日委托',expeditionBoard],['返回航海图',seaChart],['关闭',closePanel]])
+ for(const btn of $('panel').querySelectorAll('[data-monster]')){
+  const index=skyTopics.findIndex((_,i)=>skyType(i)===skyTypes[+btn.dataset.monster])
+  btn.onclick=()=>embark(6,dock(index,6))
+ }
+}
+function expeditionBoard(){
+ const book=expeditionLog(),d=expeditionDay()
+ const titles=[['初露锋芒',book.counts.some(Boolean),'首次击败怪物'],['百战猎手',book.counts.reduce((a,b)=>a+b,0)>=100,'累计击败 100 只'],['巡岛学者',book.counts.every(Boolean),'图鉴集齐 7 种'],['星门旅者',book.clears>0,'通过星门秘境']]
+ const ready=d.kills>=5&&d.correct>=3&&!d.claimed
+ const actions=ready?[['领取委托奖励',()=>{
+  if(d===expeditionDay()&&!d.claimed){d.claimed=true;saved.gold+=20;saved.dust+=4;save();coinSound()}
+  expeditionBoard()
+ },true]]:[]
+ for(const [title,earned] of titles)if(earned)actions.push([book.title===title?'卸下 '+title:'佩戴 '+title,()=>{
+  book.title=book.title===title?'':title;save();expeditionBoard()
+ }])
+ modal('冒险公会 · 每日委托',`<p>六年级猎场击败 ${Math.min(5,d.kills)}/5 只怪物 · 答对 ${Math.min(3,d.correct)}/3 题</p>
+  <div class="relicStats">20 金币 + 4 星尘 · ${d.claimed?'今天已领取':ready?'可以领取':'当地时间午夜重置'}</div>
+  <p>击败精英 ${book.elites} 次 · 秘境通关 ${book.clears} 次</p>
+  <small>${titles.map(([name,yes,rule])=>`${yes?'★':'◇'} ${name} · ${rule}`).join('<br>')}</small>`,
+  [...actions,['怪物图鉴',monsterBook],['星门线索',vaultClue],['关闭',closePanel]])
+}
+function vaultUnlocked(){return islandLog(6).stars.length>=3}
+function vaultClue(){
+ const d=expeditionDay(),ready=vaultUnlocked()
+ const atGate=voyage?.g===6&&!voyage.vault&&skyInteraction(voyage,false)==='星门 · E'
+ modal('星门秘境',`<p>收集 3 颗不同猎场的浮台星星，点亮上层平台右端的星门。</p>
+  <p>已收集 ${islandLog(6).stars.length}/11 · ${ready?'星门已开启':'继续收集星星'}</p>
+  <small>连续挑战三只幻影，每关击破一次英语护盾。每日首次通关奖励 30 金币、8 星尘和 3 水晶。${d.vault?'今天已领取。':''}</small>`,
+  [...(ready&&atGate?[['进入秘境',enterVault,true]]:[]),['选择猎场',()=>routePage(6)],['关闭',closePanel]])
+}
+function enterVault(){
+ const a=voyage
+ if(!a||a.g!==6||a.vault||!vaultUnlocked()||skyInteraction(a,false)!=='星门 · E')return
+ if(huntDue(huntLog()))return guardianQuiz(huntChallenge(huntLog().station))
+ a.vault={stage:0}
+ nextVaultStage()
+}
+function nextVaultStage(){
+ const a=voyage,b=a.battle
+ stop();closePanel()
+ a.x=guardianX(a.i)-165;a.y=a.speed=0;a.climb=null
+ const m=newSkyEnemy(a.i),type=skyTypes[[3,5,6][a.vault.stage]]
+ const hp=46+a.vault.stage*15
+ Object.assign(m,{type:{...type,name:'幻影·'+type.name},segment:hp,hp,phases:1,vault:true})
+ Object.assign(b,{pack:[],foes:[m],shots:[],effects:[],grace:2,held:false,delay:0,skill:0,fx:0})
+ skyHint('幻影出现 · 先攻击再施法')
+}
+function exitVault(){embark(6,dock(voyage.i,6))}
+function vaultQuiz(m){
+ const book=expeditionLog(),stage=voyage.vault.stage
+ book.trial??={}
+ if(!book.trial[stage]){
+  const theme=stage*4+Math.floor(Math.random()*4)
+  book.trial[stage]=theme+12*(1+Math.floor(Math.random()*(skySets[theme].length-1)))
+  save()
+ }
+ lesson(6,book.trial[stage],false,m)
+}
+function vaultAnswer(m,id,ok,answer,fresh){
+ const a=voyage,book=expeditionLog()
+ if(!a?.vault||a.battle.foes[0]!==m||book.trial[a.vault.stage]!==id)return
+ if(!ok){
+  a.battle.streak=huntLog().chain=0;save()
+  const feedback=skyHurt(m,true)
+  if(feedback)modal('幻影反击',`<p>${feedback} · 正确答案：${answer}</p>`,[['再试一次',()=>vaultQuiz(m),true],['退出秘境',exitVault]])
+  return
+ }
+ delete book.trial[a.vault.stage]
+ const reward=huntCombo(a.i)+(fresh?' · 新题 +2 金币':'')
+ a.battle.foes=[];a.battle.shots=[]
+ if(a.vault.stage<2){
+  a.vault.stage++;save()
+  modal('幻影消散',`<p>${reward}</p>`,[['进入下一关',nextVaultStage,true],['退出秘境',exitVault]])
+  return
+ }
+ book.clears++
+ const d=expeditionDay(),first=!d.vault
+ if(first){d.vault=true;saved.gold+=30;saved.dust+=8;saved.gems+=3}
+ save();coinSound()
+ modal('星门秘境通关',`<p>${reward}</p><p>${first?'首次通关奖励：30 金币 · 8 星尘 · 3 水晶':'今日首通奖励已领取'}</p><small>可在每日委托佩戴「星门旅者」称号。</small>`,[['返回猎场',exitVault,true]])
+}

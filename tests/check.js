@@ -165,10 +165,341 @@ function verify(){
    check(saved.gold===before+5,'reward')
    click('返回岛屿');visitPort();click(q[1])
    check(saved.gold===before+5,'no farm')
+   if(i===1){
+    lesson(g,0);click(lessons[g][0][1]);click('下一站')
+    check(voyage.i===2,'skip completed')
+   }
   }
   check(JSON.parse(localStorage[profileKey(profile)]).isles[g].won.length===12,'saved grade')
+  const gold=saved.gold
+  for(const id of [0,0,1]){lesson(g,id);click(lessons[g][id][2])}
+  check(JSON.parse(localStorage[profileKey(profile)]).isles[g].review.length===2,'saved unique errors')
+  routePage(g);click('复习错题（2）');click(lessons[g][0][1]);click('下一题')
+  click(lessons[g][1][1]);click('完成复习')
+  check(!islandLog(g).review.length&&gold===saved.gold,'review cleared without extra reward')
  }
- leaveSea();draw(clock);check(!voyage,'classic')
- document.title='PASS '+count
+  const sky=islandLog(6),startGold=saved.gold,startXP=saved.xp
+  check(new Set(skySets.flat().map(row=>row[0])).size===132,'unique prompts')
+  for(let i=0;i<12;i++){
+   embark(6,guardianX(i))
+   const seen=new Set()
+   visitPort();check(!!$('panel').querySelector('.route'),'no quiz shortcut');closePanel()
+   const battle=voyage.battle
+   battle.pack=[] // Isolate the captain's question rotation from ordinary combat.
+   let count=0
+   while(count<11){
+    const foe=battle.foes[0]
+    islandFrame(.02)
+    for(let phase=0;phase<foe.phases;phase++){
+     const hp=foe.hp
+     for(let n=0;n<15&&$('shade').hidden;n++){
+      battle.delay=0;skyAttack(!n&&!battle.skill)
+     }
+     check(foe.hp<hp&&!$('shade').hidden,'hit to cast')
+     const state=sky.guards[i],id=state.id,q=skySets[i][Math.floor(id/12)]
+     check(id%12===i&&q.length===4&&new Set(q.slice(1)).size===3,'guardian choices')
+     check(count>=10?id!==state.last:!seen.has(id),'rotation')
+     seen.add(id)
+     if(!count){
+      click('离开');battle.delay=0;skyAttack(false)
+      check(id===state.id,'same encounter')
+      life=maxHP();saved.shield=false
+      click(q[2]);check(life<maxHP(),'counter')
+      click('回到战场');routePage(6);click('复习错题（1）')
+      check($('panel').textContent.includes(q[0]),'exact review')
+      click(q[1]);check(!cooldown(i)&&state.id===id,'review cannot kill')
+      closePanel();battle.delay=0;skyAttack(false)
+     }
+     click(q[1]);count++
+     check(!state.id&&!sky.review.length,'cleared phase')
+     if(phase+1<foe.phases){check(!cooldown(i),'boss alive');click('继续战斗')}
+     else click('继续冒险')
+    }
+    check(cooldown(i)>0,'cooldown')
+    battle.delay=0;skyAttack(false)
+    check($('shade').hidden,'no cooldown attack')
+    sky.guards[i].until=0
+   }
+  }
+  check(sky.mastered.length===132&&saved.gold>startGold+240&&saved.xp>startXP,'rewards')
+  embark(6,guardianX(0)-120)
+  const enemy=voyage.battle.foes[0],home=enemy.x
+  for(let n=0;n<25;n++)tickSkyCombat(voyage,.02)
+  check(enemy.x<home,'chase')
+  life=1;voyage.battle.grace=0;enemy.wind=.01;voyage.x=enemy.x
+  tickSkyCombat(voyage,.02);click('重返本站')
+  check(life===maxHP()&&voyage.x===dock(0),'recover')
+  embark(6,guardianX(5)-130)
+  const ranged=voyage.battle.foes[0]
+  ranged.wind=.01;ranged.dir=-1;voyage.battle.grace=0
+  tickSkyCombat(voyage,.02)
+  check(voyage.battle.shots.length===1,'bolt launched')
+  hop()
+  for(let n=0;n<30;n++)islandFrame(.02)
+  check(life===maxHP()&&voyage.y>80,'jump over bolt')
+  embark(6,guardianX(1))
+  document.body.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyK',bubbles:true}))
+  check(voyage.battle.skill>0,`keyboard skill ${saved.job} ${keys.KeyK} ${voyage.battle.delay} ${cooldown(1)} ${$('shade').hidden}`)
+  document.body.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyJ',bubbles:true}))
+  for(let n=0;n<120&&$('shade').hidden;n++)islandFrame(.02)
+  check(!$('shade').hidden&&$('panel').textContent.includes('英语魔法'),'hold attack')
+  click('离开')
+  embark(6,dock(0,6))
+  {
+  const hunt=huntLog(),b=voyage.battle
+  check(b.pack.length===8&&b.foes.length===1&&newSkyEnemy(10).phases===3&&newSkyEnemy(11).phases===5,'hunt layout')
+  routePage(6);click('猎场指南');click('返回路线');closePanel()
+  for(const r of skyClimbs(0)){
+   voyage.x=r.x;keys.ArrowUp=true
+   for(let j=0;j<36;j++)trailStep(voyage,.02)
+   check(voyage.y===r.hi,'climb')
+  }
+  keys.ArrowUp=false;keys.ArrowDown=true
+  for(let j=0;j<36;j++)trailStep(voyage,.02)
+  check(voyage.y===135,'descend')
+  stop()
+  hunt.kills=0;hunt.target=3;hunt.chain=0;hunt.drops=[]
+  const group=b.pack.slice(0,5)
+  voyage.x=dock(0)+375;voyage.y=0
+  for(const m of group)m.hp=1
+  skyAttack(false)
+  check(group.filter(m=>m.dead).length===2&&hunt.kills===2&&$('shade').hidden,'ordinary cleave')
+  check(hunt.drops.length===2&&group[1].dead>=5&&group[1].dead<=10,'ground loot and respawn')
+  const beforePickup=saved.gold
+  collectHuntLoot(voyage)
+  check(!hunt.drops.length&&saved.gold===beforePickup+2,'pet pickup')
+  b.delay=0;skyAttack(true)
+  check(hunt.kills===3&&$('panel').textContent.includes('猎场挑战'),'third kill quiz')
+  const challenge=hunt.pending[0].id
+  click('离开');b.delay=0;skyAttack(false)
+  check(hunt.pending[0].id===challenge,'cannot reroll')
+  click(skySets[0][challenge/12][1]);click('继续冒险')
+  check(hunt.kills===0&&hunt.chain===1&&[2,3].includes(hunt.target),'hunt answered')
+  hunt.target=2
+  hitPack(voyage,b.pack.filter(m=>!m.dead),100)
+  check(hunt.kills===2&&$('panel').textContent.includes('猎场挑战'),'second kill quiz')
+  const second=hunt.pending[0].id
+  click(skySets[0][second/12][2]);click('再试一次')
+  check(hunt.kills===2&&hunt.pending[0].id===second,'retry keeps quota')
+  click(skySets[0][second/12][1]);click('继续冒险')
+  check(hunt.kills===0&&[2,3].includes(hunt.target),'reset quota')
+  const fallen=b.pack.filter(m=>m.dead)
+  const random=Math.random
+  try{
+   Math.random=()=>.01
+   b.time+=11;tickSkyCombat(voyage,.02)
+  }finally{Math.random=random}
+  const elite=fallen.find(m=>m.elite)
+  check(fallen.length===5&&elite&&!elite.dead&&fallen.every(m=>m.hp===m.max),'elite respawn')
+  elite.hp=1;hitPack(voyage,[elite],100)
+  check(!elite.dead&&$('panel').textContent.includes('精英破盾'),'elite shields')
+  click(skySets[0][hunt.pending[0].id/12][1]);click('继续冒险')
+  check(elite.dead&&hunt.drops.some(d=>d.gear!=null),'elite reward')
+  for(let n=3;n<=20;n++)huntCombo(0)
+  check(huntBuff('power')&&huntBuff('xp')&&huntBuff('loot')&&b.wave>b.time&&hunt.drops.some(d=>d.chest),'chain milestones')
+  islandFrame(.02)
+  }
+  leaveSea();draw(clock);check(!voyage,'classic')
+  const key=area+':0'
+  px=fields[area].spawns[0].x+500;defeated()[0]=true;saved.respawns[key]=1;tickEnemies(.02)
+  check(saved.enemyDecks[key].length===2&&alive(0),'respawn deck')
+  for(let j=0;j<15;j++){
+   const previous=saved.enemyHistory[key]
+   rerollEnemy(0)
+   check(saved.enemyDecks[key].every(id=>!previous.includes(id.join(':'))),'recent exclusion')
+  }
+  {
+   const oldGear=JSON.parse(JSON.stringify(saved.gearRecords[0]))
+   check(oldGear.setId==null&&refreshGear(0)===gearStart,'unchanged V8 gear id')
+   saved.bag=Array(capacity).fill(null);saved.worn.fill(null);saved.reserve=[]
+   saved.xp=0;saved.job=0;saved.gold=500;saved.dust=100;saved.sigils=[2,2]
+   const locked=makeRelic(6,2,4)
+   put(locked)
+   check(!wear(2,locked)&&saved.bag[0]===locked,'level required')
+   quickGear();check(!$('panel').textContent.includes('确认穿戴'),'quick equip respects level')
+   saved.xp=600;saved.job=1
+   check(!wear(2,locked),'profession required')
+   saved.job=0
+   for(let j=0;j<6;j++){
+    saved.job=j
+    const weapon=makeRelic(0,2,2)
+    put(weapon)
+    check(wear(2,weapon)&&items[weapon].profession===j,'class weapon')
+    inventory();renderPortrait();closePanel()
+    wear(2,null)
+   }
+   saved.job=0
+   check(wear(2,locked),'equip matching class')
+   dress();$('profession').value='1';click('保存造型')
+   check(saved.worn[2]==null&&saved.bag.includes(locked),'changing job returns weapon')
+   saved.job=0;saved.bag.fill(null)
+   embark(6)
+   for(let n=0;n<7;n++){
+    const source={type:skyTypes[n],i:n===6?11:n===5?10:0,x:dock(0,6)}
+    const loot=items[rollRelic(source)]
+    check(loot.setId===n&&loot.required===skyTypes[n].lv,'source set')
+    if(n>=5){
+     embark(6,dock(0,6))
+     huntLog().drops=[]
+     const seals=saved.sigils[n-5]
+     scatterHuntLoot(source,4,true)
+     check(items[huntLog().drops[0].gear].grade>=n-2,'boss quality')
+     collectHuntLoot(voyage)
+     check(saved.sigils[n-5]===seals&&huntLog().drops.length===1,'loot isolated by field')
+     embark(6,dock(source.i,6))
+     huntLog().drops[0].x=voyage.x
+     collectHuntLoot(voyage)
+     check(saved.sigils[n-5]===seals+1,'boss sigil')
+    }
+    saved.worn.fill(null);saved.bag.fill(null)
+    for(let part=0;part<6;part++){
+     const id=makeRelic(n,part,3),it=items[id]
+     put(id)
+     const p=gearProfile()
+     check(wear(it.positions[0],id)&&gearProfile().counts[n]===part+1,'wear set piece')
+     if(part%2){
+      const [key,v]=relicSets[n].tiers[(part-1)/2]
+      check(gearProfile()[key]>=p[key]+v,'activate set tier')
+     }
+     check(refreshGear(id-gearStart)===id&&items[id].name===it.name,'restore set')
+    }
+    inventory();renderPortrait();closePanel()
+   }
+   const wornWeapon=saved.worn[2],beforePotential=items[wornWeapon].potential.join(':')
+   forgeSlot(2);click('确认强化')
+   check(items[wornWeapon].setId===6&&items[wornWeapon].potential.join(':')===beforePotential,'forge preserves potential')
+   wear(2,null)
+   check(gearProfile().counts[6]===5&&gearProfile().boss<50,'lose six-piece effect')
+   embark(6);$('skyBag').click()
+   check(!!$('packGrid'),'island bag')
+   click('星铸工坊');click('天空龙王')
+   const dust=saved.dust,gold=saved.gold,seals=saved.sigils[1]
+   $('panel').querySelectorAll('.recipes button')[2].click();click('确认制作')
+   check(saved.dust===dust-18&&saved.gold===gold-23&&saved.sigils[1]===seals-1,'recipe cost')
+   const index=saved.bag.findIndex(id=>id!=null&&id!==wornWeapon),id=saved.bag[index]
+   check(items[id]?.setId===6&&items[id].profession===0&&$('itemDetail').textContent.includes('空位'),'crafted weapon comparison')
+   const oldKey=items[id].potential[0]
+   click('重铸潜能');click('确认重铸')
+   check(items[id].potential[0]!==oldKey&&saved.dust===dust-21,'reroll')
+   click('分解');click('取消')
+   check(saved.bag[index]===id,'salvage canceled')
+   click('分解');click('确认分解')
+   check(saved.bag[index]==null&&saved.dust===dust-21+dustValue(items[id]),'salvage')
+   saved.bag.fill(1);craftMenu(6,2)
+   check(!$('panel').textContent.includes('确认制作')&&saved.sigils[1]===seals-1,'full bag blocks crafting')
+   saved.bag.fill(null);saved.dust=0;craftMenu(0,0)
+   check(!$('panel').textContent.includes('确认制作'),'insufficient dust')
+   const disk=JSON.parse(localStorage[profileKey(profile)])
+   check(disk.gearRecords[wornWeapon-gearStart].plus===1&&disk.gearRecords[wornWeapon-gearStart].setId===6,'saved set record')
+   check(JSON.stringify(disk.gearRecords[0])===JSON.stringify(oldGear),'legacy record intact')
+  }
+  {
+   saved.gold=100;saved.dust=0;saved.bag.fill(null)
+   seaChart();click('主城商街');click('武器店')
+   check(voyage.g===0&&marketAt(voyage.x)===0&&!voyage.battle,'safe town')
+   click(itemName(2)+' · 6 金币');click('确认购买')
+   check(saved.gold===94&&items[saved.bag[0]].base===2,'market purchase')
+   closePanel();islandFrame(.02);visitPort()
+   click('逛商街');click('防具店')
+   click(itemName(0)+' · 6 金币');click('返回店铺')
+   check(saved.gold===94,'cancel market purchase')
+   life=1;saved.shield=false
+   click('逛商街');click('药水店');click('恢复生命 · 4 金币');click('购买护盾 · 10 金币')
+   check(life===maxHP()&&saved.shield&&saved.gold===80,'potion shop')
+   click('逛商街');click('铁匠铺')
+   check(!!$('panel').querySelector('.atelier'),'town workshop')
+   for(let i=0;i<12;i++){
+    embark(6,dock(i,6))
+    check(voyage.battle.pack.length===8&&voyage.battle.pack.every(m=>m.i===i)&&voyage.battle.foes[0].i===i,'local population')
+    for(const r of skyClimbs(i)){
+     voyage.x=r.x;keys.KeyW=true
+     for(let n=0;n<39;n++)trailStep(voyage,.02)
+     check(voyage.y===r.hi,'reachable deck '+i)
+    }
+    stop();voyage.x=dock(i,6)+990;voyage.y=0;keys.KeyD=true
+    islandFrame(.02)
+    check(voyage.i===i&&voyage.x===dock(i,6)+990,'map boundary')
+    visitPort()
+    check(voyage.i===(i+1)%12,'right portal')
+   }
+   voyage.x=dock(0,6)-170;visitPort()
+   check(voyage.g===0,'return to town')
+   monsterBook()
+   check($('panel').querySelectorAll('[data-monster]').length===7&&expeditionLog().counts.every(n=>n>0),'seven species')
+   $('panel').querySelector('[data-monster="6"]').click()
+   check(voyage.g===6&&voyage.i===11,'book travel')
+   const book=expeditionLog(),daily=expeditionDay()
+   check(daily.kills>=5&&daily.correct>=3,'daily progress')
+   const coins=saved.gold
+   expeditionBoard();click('领取委托奖励')
+   check(saved.gold===coins+20&&saved.dust===4&&!$('panel').textContent.includes('领取委托奖励'),'claim once')
+   click('佩戴 巡岛学者');click('关闭')
+   check(book.title==='巡岛学者','title')
+   const log=islandLog(6),stars=log.stars
+   log.stars=[0,1]
+   const atGate=()=>{
+    const [x,y]=fieldDecks(voyage.i)[1]
+    voyage.x=x+163;voyage.y=y;voyage.speed=0;visitPort()
+   }
+   atGate()
+   check(!$('panel').textContent.includes('进入秘境'),'vault locked')
+   click('关闭');log.stars=stars
+   const original=JSON.stringify(log.guards[11])
+   for(let run=0;run<2;run++){
+    atGate();click('进入秘境')
+    check(voyage.vault.stage===0&&!voyage.battle.pack.length,'vault isolation')
+    const gems=saved.gems,dust=saved.dust
+    for(let stage=0;stage<3;stage++){
+     islandFrame(.02)
+     const b=voyage.battle
+     voyage.x=b.foes[0].x
+     for(let n=0;n<20&&$('shade').hidden;n++){b.delay=0;skyAttack(false)}
+     const id=book.trial[stage],q=skySets[id%12][Math.floor(id/12)]
+     check($('panel').textContent.includes(q[0]),'vault question')
+     if(!stage&&!run){
+      click(q[2]);click('再试一次')
+      check(book.trial[stage]===id&&log.review.includes(id),'vault retry saved')
+     }
+     click(q[1]);click(stage===2?'返回猎场':'进入下一关')
+    }
+    check(saved.gems===gems+(run?0:3)&&saved.dust===dust+(run?0:8),'vault daily reward')
+    check(!voyage.vault&&voyage.i===11&&JSON.stringify(log.guards[11])===original,'guardian preserved')
+   }
+   check(book.clears===2,'vault clears')
+   daily.date=dayKey(-1)
+   check(!expeditionDay().claimed&&!expeditionDay().vault&&!expeditionDay().kills,'new day')
+  }
+  {
+   saved.xp=0;saved.points=[0,0];saved.egg=false;saved.gems=4
+   saved.growth={ranks:[0,0,0,0,0,0],paths:{},bond:0}
+   seaChart();click('角色成长')
+   check([...document.querySelectorAll('.talents button')].every(b=>b.disabled),'level one talents')
+   click('职业进阶');check(!$('panel').textContent.includes('转职为'),'promotion locked')
+   saved.xp=360;growthMenu()
+   const start=gearProfile().attack
+   const node=i=>document.querySelectorAll('.talents button')[i]
+   node(0).click()
+   check(node(3).disabled&&gearProfile().attack===start+2,'talent gate')
+   node(0).click();node(3).click()
+   check(saved.growth.ranks[3]===1&&spare()===9,'talent cost')
+   node(1).click();node(1).click();node(4).click()
+   check(skySkillTime()===4.6,'talent cooldown')
+   click('重置天赋');check(spare()===12&&gearProfile().attack===start,'talent refund')
+   for(let j=0;j<6;j++){
+    saved.job=j
+    const before=gearProfile()
+    promotionMenu()
+    for(const [name,key,value] of pathsByJob[j]){
+     click('转职为'+name)
+     check(className()===name&&gearProfile()[key]===before[key]+value,'career path '+name)
+    }
+    closePanel();voyage.battle.cast=true;voyage.battle.fx=.18;voyage.battle.end=voyage.x+88;islandFrame(.01)
+   }
+   growthMenu();click('宠物培养');click('领养龙蛋')
+   const magic=gearProfile().magic
+   click('喂食 1 水晶');click('喂食 1 水晶')
+   check(saved.growth.bond===2&&saved.gems===2&&petStage()===3&&gearProfile().magic===magic+1,'feed companion')
+  }
+  document.title='PASS '+count
 }
 window.onload=()=>{try{if(Object.values(art).filter(i=>i.naturalWidth).length!==21)throw Error("sprites");verify()}catch(e){document.title='FAIL '+e.message+' '+e.stack.slice(0,260)}}
