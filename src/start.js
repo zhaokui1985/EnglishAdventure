@@ -1,0 +1,5 @@
+resetScouts();if(saved.area&&places[saved.area]&&accessible(saved.area))travel(saved.area)
+guide()
+if(!saved.look)dress();else if(saved.sailing)embark(saved.sailing.g,saved.sailing.x)
+say(step?$('goal').textContent:'J 连击破盾 · ↑ 攀爬 · C 角色属性')
+requestAnimationFrame(animate)
