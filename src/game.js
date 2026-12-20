@@ -1581,49 +1581,16 @@ function cottage(x,y,s,post){
  })
 }
 function courier(t){
- const skin=['#ffdab8','#d99668','#945743'][look[0]],hair=['#884345','#6682bc','#b83f74'][look[1]]
- let run=moving&&grounded?Math.sin(15*t):0
- at(px,545-py-Math.abs(run)*4,1.05,()=>{
- c.scale(facing,1);pose(t)
- for(let a of [-1,1])egg(a*11,-9+a*run*6,11,8,'#a85145',plum,3,a*run*.3)
- egg(-21,-31,12,15,'#ba6442',plum)
- path('M-15 -46 Q-25 -31 -20 -16 Q2 -9 21 -16 L16 -45Z',['#31acaa','#9858cb','#ffab39'][look[3]],plum)
- line('#ffdb64',5,-14,-40,13,-19)
- if(look[4]&&!rank(2))at(22,-27,1,()=>{
-  c.rotate(.65+run*.1);line(plum,6,0,14,0,-44)
-  if(look[4]===1){egg(0,-48,13,13,'#ffab25',plum,3);sparkle(0,-48,.9)}
-  else{path('M-7 -13 L-6 -48 L0 -61 L7 -48 L7 -13Z','#70edff',plum,3);line('#ffc642',6,-12,-13,12,-13)}
- })
- for(let a of [-1,1])egg(a*20,-27-run*a*4,6,8,skin,plum,2)
- path('M-10 -41 Q-40 -53 -51 -31 L-36 -31 L-38 -23 Q-23 -21 -10 -41','#ff6068',plum)
- box(-21,-46,43,10,5,'#eb455a')
- c.translate(0,Math.sin(t*3)*1.7)
- if(!look[2])for(let a of [-1,1]){
- let angle=a*.32+.1*Math.sin(t*4)
- egg(a*22,-104,12,29,milk,plum,3,angle)
- egg(a*22,-105,6,20,'#ffaba9',null,0,angle)
- }
- egg(0,-73,43,37,grad(-106,-39,'#fffff2','#ffedc7','#edbb99'),plum,3.5)
- egg(4,-69,35,28,'#87454a',plum,2)
- egg(6,-63,31,22,skin)
- path('M-27 -62 Q-33 -94 3 -93 Q32 -95 36 -67 Q22 -68 17 -78 Q11 -68 3 -69 L4 -78 Q-10 -65 -27 -62',hair)
- egg(-8,-84,11,3,'#bd6e5f',null,0,-.22)
- for(let a of [-1,1]){
- let x=7+a*14
- if(t%4<.14)line(plum,3,x-4,-62,x+4,-62)
- else{oval(x,-62,4.5,6.8,plum);oval(x-1,-65,1.9,2,'white')}
- oval(7+a*22,-56,5.6,3,'#ff9895')
- }
- path('M3 -55 Q7 -50 11 -55',null,plum,2)
- flower(-29,-94,1.13,'#ff6981')
- if(look[2]===1){
-  path('M-41 -94 Q-26 -135 23 -146 L37 -132 L17 -132 L39 -94Z','#704bbc',plum,3)
-  egg(0,-94,52,9,'#9568d1',plum);sparkle(0,-113,.8)
- }else if(look[2]===2)for(const a of [-1,1])at(24*a,-98,1,()=>{
-  path('M-14 0 L0 -25 L14 0',milk,plum,3);path('M-8 0 L0 -16 L8 0','#ff8a9b')
- })
- wornArt()
- })
+ const name=jobOutfits[saved.job][saved.outfits[saved.job]||0]
+ const img=art[name]
+ if(!img?.naturalWidth)return
+ const bob=moving&&grounded?Math.abs(Math.sin(15*t))*4:Math.sin(t*3)*1.5
+ const h=148,w=img.naturalWidth*h/img.naturalHeight
+ c.save()
+ c.translate(px,545-py-bob)
+ c.scale(facing||1,1)
+ c.drawImage(img,-w/2,-h,w,h)
+ c.restore()
 }
 function friend(t){if(drawDragon(t))return
  at(px-facing*72,478-py+6*Math.sin(4*t),1,()=>{
