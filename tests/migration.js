@@ -3,7 +3,7 @@ if(!localStorage.groveV5){
  const bag=Array(50).fill(null)
  bag[0]=36
  localStorage.groveV5=JSON.stringify({
-  job:2,look:[0,1,0,0,0],gold:42,gems:8,xp:600,packVersion:1,bag,
+  job:2,look:[0,1,0,0,0],gold:42,gems:8,xp:600,packVersion:1,bag,starReady:true,
   worn:[null,null,35],gearRecords:[
    {base:2,grade:3,plus:4,bonus:2},{base:0,grade:1,plus:0,bonus:1}
   ],
@@ -20,7 +20,10 @@ window.onload=()=>{
   check(gearStart===35&&items[35].plus===4&&items[36].grade===1,'old gear')
   check(voyage.i===3&&voyage.g===6&&voyage.x===3560,'dock')
   check(saved.gold===42&&saved.xp===600&&saved.gems===8,'balances')
-  check(islandLog(6).review[0]===27&&islandLog(6).guards[3].id===27,'review')
+  check(saved.starEnergy===100&&saved.starReady,'preserve charged starfall')
+  const sky=islandLog(6)
+  check(sky.previousBank.review[0]===27&&sky.previousBank.mastered.length===2,'archive old questions')
+  check(!sky.review.length&&!sky.mastered.length&&!sky.guards[3].id&&sky.won.includes(3),'new bank keeps dock progress')
   check(huntLog().kills===2&&huntLog().chain===3,'hunt')
   check(huntLog().target===3,'old hunt keeps two kills')
   check(saved.worn[2]===35&&saved.bag[0]===36,'legacy slots')
@@ -45,7 +48,7 @@ window.onload=()=>{
   check(expeditionDay().claimed,'persistent daily claim')
   check(className()==='鹰眼游侠'&&saved.growth.ranks[0]===2&&saved.growth.bond===3,'persistent growth')
   check(voyage.battle.foes.length===1&&voyage.battle.pack.every(f=>f.i===3),'restored field')
-  islandFrame(.02);inventory();workshop(6)
+  islandFrame(.02);equippedView();workshop(6)
   check(!!document.querySelector('.recipes'),'workshop')
   document.title='PASS '+count
  }catch(e){document.title='FAIL '+e.message}

@@ -138,7 +138,7 @@ function verify(){
  const copy=JSON.parse(localStorage.groveV5)
  check(copy.gearRecords[a-gearStart].plus===3,'saved')
  check(JSON.parse(localStorage.groveAdventure).gold===123,'preserve old save')
- characterSheet();inventory();backpack();journal();draw(clock)
+  characterSheet();equippedView();backpack();journal();draw(clock)
   restart();check(accessible(1)&&accessible(2)&&area===0,'restart')
   seaChart()
  check(document.querySelectorAll('.sea button').length===7,'chart')
@@ -163,7 +163,7 @@ function verify(){
    if(!i){click(q[2]);click('再试一次')}
    click(q[1])
    check(saved.gold===before+5,'reward')
-   click('返回岛屿');visitPort();click(q[1])
+    click('返回岛屿');visitPort();click(q[1])
    check(saved.gold===before+5,'no farm')
    if(i===1){
     lesson(g,0);click(lessons[g][0][1]);click('下一站')
@@ -176,10 +176,45 @@ function verify(){
   check(JSON.parse(localStorage[profileKey(profile)]).isles[g].review.length===2,'saved unique errors')
   routePage(g);click('复习错题（2）');click(lessons[g][0][1]);click('下一题')
   click(lessons[g][1][1]);click('完成复习')
-  check(!islandLog(g).review.length&&gold===saved.gold,'review cleared without extra reward')
+   check(!islandLog(g).review.length&&gold===saved.gold,'review cleared without extra reward')
+   if(g===5){
+    const rows=snowSets.flat()
+    check(new Set(rows.map(r=>r[0])).size===624&&rows.every(r=>r.length===4&&r.every(Boolean)&&new Set(r.slice(1)).size===3),'snow bank')
+    lesson(5,snowQuestion(0))
+    const id=snowQuestion(0)
+    click(snowSets[0][Math.floor(id/12)][2])
+    check(islandLog(5).review.includes(id),"snow error recorded")
+    routePage(5);click("复习错题（1）");click(snowSets[0][Math.floor(id/12)][1]);click("完成复习")
+    check(!islandLog(5).review.includes(id)&&islandLog(5).mastered.includes(id),"snow review")
+    routePage(5);click("新增专项练习")
+    check(islandLog(5).tries>0,"snow practice opens")
+    closePanel()
+    const beforeSnow=[saved.gold,saved.gems,saved.xp,life]
+    embark(5,guardianX(0))
+    {
+     const b=voyage.battle,foe=b.foes[0]
+     check(foe.phases===1&&b.pack.length===8&&snowNames.includes(foe.type.name),'snow hunt layout')
+     b.pack=[]
+     const hp=foe.hp
+     for(let n=0;n<20&&$('shade').hidden;n++){b.delay=0;skyAttack(!n&&!b.skill)}
+     check(foe.hp<hp&&!$('shade').hidden,'snow hit to cast')
+     const state=islandLog(5).guards[0],id=state.id
+     check(id%12===0,'snow station question')
+     click(snowSets[0][Math.floor(id/12)][1])
+     check(!state.id&&islandLog(5).cleared.includes(0)&&cooldown(0)>0,'snow victory')
+     click('继续冒险')
+    }
+    embark(5,guardianX(11))
+    check(voyage.battle.foes[0].phases===5&&snowNames.includes(voyage.battle.foes[0].type.name),'snow boss five shields')
+    leaveSea()
+    ;[saved.gold,saved.gems,saved.xp,life]=beforeSnow
+   }
  }
   const sky=islandLog(6),startGold=saved.gold,startXP=saved.xp
   check(new Set(skySets.flat().map(row=>row[0])).size===132,'unique prompts')
+  check(new Set(skySets.flat().map(row=>row.source)).size===132,'unique worksheet numbers')
+  check(skySets.flat().filter(row=>row.source.startsWith('07-')).length===96,'worksheet 07')
+  check(skySets.flat().filter(row=>row.source.startsWith('03-')).length===36,'worksheet 03')
   for(let i=0;i<12;i++){
    embark(6,guardianX(i))
    const seen=new Set()
@@ -197,7 +232,7 @@ function verify(){
      }
      check(foe.hp<hp&&!$('shade').hidden,'hit to cast')
      const state=sky.guards[i],id=state.id,q=skySets[i][Math.floor(id/12)]
-     check(id%12===i&&q.length===4&&new Set(q.slice(1)).size===3,'guardian choices')
+     check(id%12===i&&[4,5].includes(q.length)&&new Set(q.slice(1)).size===q.length-1,'guardian choices')
      check(count>=10?id!==state.last:!seen.has(id),'rotation')
      seen.add(id)
      if(!count){
@@ -238,6 +273,7 @@ function verify(){
   for(let n=0;n<30;n++)islandFrame(.02)
   check(life===maxHP()&&voyage.y>80,'jump over bolt')
   embark(6,guardianX(1))
+  saved.starReady=false // Isolate the regular K skill.
   document.body.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyK',bubbles:true}))
   check(voyage.battle.skill>0,`keyboard skill ${saved.job} ${keys.KeyK} ${voyage.battle.delay} ${cooldown(1)} ${$('shade').hidden}`)
   document.body.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyJ',bubbles:true}))
@@ -273,16 +309,16 @@ function verify(){
   const challenge=hunt.pending[0].id
   click('离开');b.delay=0;skyAttack(false)
   check(hunt.pending[0].id===challenge,'cannot reroll')
-  click(skySets[0][challenge/12][1]);click('继续冒险')
-  check(hunt.kills===0&&hunt.chain===1&&[2,3].includes(hunt.target),'hunt answered')
-  hunt.target=2
+  click(skySets[0][challenge/12][1]);check($('shade').hidden,'auto resume hunt')
+  check(hunt.kills===0&&hunt.chain===1&&[3,4,5].includes(hunt.target),'hunt answered')
+  hunt.target=5
   hitPack(voyage,b.pack.filter(m=>!m.dead),100)
-  check(hunt.kills===2&&$('panel').textContent.includes('猎场挑战'),'second kill quiz')
+  check(hunt.kills===5&&$('panel').textContent.includes('猎场挑战'),'fifth kill quiz')
   const second=hunt.pending[0].id
   click(skySets[0][second/12][2]);click('再试一次')
-  check(hunt.kills===2&&hunt.pending[0].id===second,'retry keeps quota')
-  click(skySets[0][second/12][1]);click('继续冒险')
-  check(hunt.kills===0&&[2,3].includes(hunt.target),'reset quota')
+  check(hunt.kills===5&&hunt.pending[0].id===second,'retry keeps quota')
+  click(skySets[0][second/12][1]);check($('shade').hidden,'auto resume retry')
+  check(hunt.kills===0&&[3,4,5].includes(hunt.target),'reset quota')
   const fallen=b.pack.filter(m=>m.dead)
   const random=Math.random
   try{
@@ -290,7 +326,7 @@ function verify(){
    b.time+=11;tickSkyCombat(voyage,.02)
   }finally{Math.random=random}
   const elite=fallen.find(m=>m.elite)
-  check(fallen.length===5&&elite&&!elite.dead&&fallen.every(m=>m.hp===m.max),'elite respawn')
+  check(fallen.length===8&&elite&&!elite.dead&&fallen.every(m=>m.hp===m.max),'elite respawn')
   elite.hp=1;hitPack(voyage,[elite],100)
   check(!elite.dead&&$('panel').textContent.includes('精英破盾'),'elite shields')
   click(skySets[0][hunt.pending[0].id/12][1]);click('继续冒险')
@@ -325,7 +361,7 @@ function verify(){
     const weapon=makeRelic(0,2,2)
     put(weapon)
     check(wear(2,weapon)&&items[weapon].profession===j,'class weapon')
-    inventory();renderPortrait();closePanel()
+    equippedView();renderPortrait();closePanel()
     wear(2,null)
    }
    saved.job=0
@@ -363,7 +399,7 @@ function verify(){
      }
      check(refreshGear(id-gearStart)===id&&items[id].name===it.name,'restore set')
     }
-    inventory();renderPortrait();closePanel()
+    equippedView();renderPortrait();closePanel()
    }
    const wornWeapon=saved.worn[2],beforePotential=items[wornWeapon].potential.join(':')
    forgeSlot(2);click('确认强化')
@@ -377,7 +413,12 @@ function verify(){
    $('panel').querySelectorAll('.recipes button')[2].click();click('确认制作')
    check(saved.dust===dust-18&&saved.gold===gold-23&&saved.sigils[1]===seals-1,'recipe cost')
    const index=saved.bag.findIndex(id=>id!=null&&id!==wornWeapon),id=saved.bag[index]
-   check(items[id]?.setId===6&&items[id].profession===0&&$('itemDetail').textContent.includes('空位'),'crafted weapon comparison')
+    check(items[id]?.setId===6&&items[id].profession===0&&$('itemDetail').textContent.includes('空位'),'crafted weapon comparison')
+    check($('itemDetail').textContent.includes('参考战力')&&$('itemDetail').querySelector('.gearGain'),'equipment delta')
+    click('锁定装备')
+    check(gearLocked(id)&&![...$('panel').querySelectorAll('button')].some(el=>['出售','分解','重铸潜能'].includes(el.textContent)),'locked actions')
+    click('锁定');check($('packGrid').children.length===1,'filter protected')
+    $('packGrid').firstChild.click();click('解除锁定');click('全部');$('packGrid').children[index].click()
    const oldKey=items[id].potential[0]
    click('重铸潜能');click('确认重铸')
    check(items[id].potential[0]!==oldKey&&saved.dust===dust-21,'reroll')
@@ -499,6 +540,253 @@ function verify(){
    const magic=gearProfile().magic
    click('喂食 1 水晶');click('喂食 1 水晶')
    check(saved.growth.bond===2&&saved.gems===2&&petStage()===3&&gearProfile().magic===magic+1,'feed companion')
+  }
+  for(let i=0;i<132;i++)check(!studyHint(i).includes('undefined'),'worksheet notes '+i)
+  check(unitKeys.flat().length===967,'eight unit bank')
+  for(const k of unitKeys.flat()){
+   const c=studyCard(k)
+   check(c.answer&&c.prompt&&c.hint&&(k[0]==='s'||new Set([c.answer,...c.others]).size===3),'card '+k)
+  }
+  delete islandLog(6).study
+  const practice=studyLog()
+  routePage(6);click('单元营地')
+  check($('panel').querySelectorAll('[data-unit]').length===8,'eight units')
+  $('panel').querySelector('[data-unit="0"]').click()
+  click('本单元打怪')
+  check(practice.unit===0&&voyage.i===0,'hunt unit')
+  const trial=huntChallenge(0)
+  huntLog().pending={}
+  practice.recent=[0,0,0,0,0]
+  saved.starEnergy=0;saved.starReady=false;huntLog().chain=0
+  guardianQuiz(trial)
+  const selected=huntLog().pending[0].word
+  check(selected.startsWith('w0:'),'low score vocabulary')
+  click('离开');guardianQuiz(trial)
+  click(studyCard(selected).answer);check($('shade').hidden,'word hunt resumes')
+  check(practice.done[selected]&&!huntLog().pending[0],'unit battle clears')
+  check(saved.starEnergy===25&&!saved.starReady,'word answer charges starfall')
+  chargeNova('elite-test',{elite:true,hunt:true})
+  check(saved.starEnergy===70,'elite and streak charge')
+  chargeNova('boss-test',{vault:true})
+  check(saved.starReady&&saved.starEnergy===100,'energy capped')
+  {
+   const b=voyage.battle
+   b.skill=4;b.delay=0
+   const target=b.pack[0],boss=b.foes[0]
+   voyage.x=target.x-250
+   check(!castStarfall(voyage)&&saved.starReady,'out of range keeps charge')
+   voyage.x=target.x
+   const distant={x:target.x+241,y:0,dx:0,ttl:1}
+   b.shots.push({x:target.x,y:20},distant)
+   skyAttack(true)
+   check(saved.starReady&&!target.dead,'skill does not use nova')
+   $('skyNova').click()
+   check(!saved.starReady&&target.dead&&b.grace===3&&b.shots.length===1&&b.shots[0]===distant,'starfall clears nearby shots only')
+   check(!b.pack[2].dead&&!b.pack[6].dead&&boss.hp===boss.segment*boss.phases,'starfall respects horizontal and vertical distance')
+   check(boss.hp>=20&&!huntDue(huntLog()),'starfall preserves shield and quota')
+   islandFrame(.02)
+   check(b.starfall.bolts.length>0,'lightning visible')
+   lesson(6,0)
+   check($('panel').textContent.includes('星陨天罚')&&!/年级|专题|第\d+题/.test($('panel').textContent),'skill replaces question number')
+   click(lessons[6][0][2])
+   check(!saved.starReady,'wrong answer does not charge')
+   delete practice.due.q0 // Keep the spelling review below isolated.
+   closePanel()
+  }
+  const spelling='s0:0',oldXP=petXP()
+  presentStudy(spelling,'拼写',()=>{},closePanel)
+  $('studyInput').value='wrong';click('提交拼写')
+  recordStudy(spelling,true,studyClock())
+  check(!studyDay().first[spelling]&&!dueKeys().length,'first answer only')
+  for(let i=1;i<=3;i++)recordStudy('w1:'+i,true,studyClock())
+  check(dueKeys().includes(spelling),'delayed review')
+  studyReview();$('studyInput').value=' ACT ';click('提交拼写')
+  check(practice.due[spelling].step===1&&petXP()===oldXP+1,'spelling mastery once')
+  for(let i=0;i<3;i++){
+   practice.due[spelling].at=0
+   recordStudy(spelling,true,studyClock())
+  }
+  check(!practice.due[spelling],'spaced review completed')
+  for(let i=0;i<20;i++)recordStudy('w2:'+i,true,studyClock())
+  const beforeStudy=saved.gems
+  studyCamp();click('领取学习奖励')
+  check(saved.gems===beforeStudy+2&&studyDay().claimed,'daily study reward')
+  click('家长报告');check($('panel').textContent.includes('U1 拼写'),'weak topic')
+  const originalNext=nextWord
+  try{
+   let key
+   nextWord=(...args)=>key=originalNext(...args)
+   unitRun(3,'boss')
+   for(let i=0;i<5;i++){
+    const card=studyCard(key)
+    if(key.startsWith('s')){$('studyInput').value=card.answer.split('/')[0];click('提交拼写')}
+    else click(card.answer)
+    click('继续练习')
+   }
+   check(practice.badges.includes(3)&&saved.gems===beforeStudy+5,'unit boss reward')
+  }finally{nextWord=originalNext}
+  closePanel()
+  const press=code=>window.dispatchEvent(new KeyboardEvent('keydown',{code,bubbles:true}))
+  press('KeyI')
+  check(!$('shade').hidden&&$('paperDoll').querySelectorAll('button').length===slots.length,`equipped key hidden=${$('shade').hidden} slots=${$('paperDoll')?.querySelectorAll('button').length} ${document.title}`)
+  for(let i=0;i<slots.length;i++){
+   $('paperDoll').querySelector(`[data-slot="${i}"]`).click()
+   check($('wornDetail').textContent.startsWith(slots[i]),'slot details '+i)
+  }
+  press('Escape');check($('shade').hidden,'escape equipment')
+  press('Escape');check($('panel').querySelector('.skyGrid'),'shortcut menu')
+  press('Escape')
+  lesson(6,0)
+  const choice=[...$('panel').querySelectorAll('[data-choice]')].find(btn=>btn.textContent===lessons[6][0][1])
+  press('Digit'+choice.dataset.choice)
+  check($('panel').textContent.includes('回答正确'),'numeric answer')
+  closePanel()
+  {
+   const original={bag:saved.bag,worn:saved.worn,reserve:saved.reserve}
+   saved.bag=Array(capacity).fill(null);saved.worn=slots.map(()=>null);saved.reserve=[]
+   saved.bag[0]=11;saved.bag[1]=0;saved.bag[2]=12;saved.bag[3]=15
+   saved.worn[5]=makeGear(11);saved.worn[1]=1;saved.worn[3]=9
+   const firstRing=saved.worn[5]
+   const slotBtn=s=>$('paperDoll').querySelector(`[data-slot="${s}"]`)
+   $('skyGear').click()
+   slotBtn(10).click();click('选择装备')
+   check($('packGrid').children.length===2&&!$('loadout'),'filtered ring bag')
+   $('packGrid').children[0].click()
+   check(saved.worn[10]==null&&$('itemDetail').textContent.includes('戒指 2')&&!$('itemDetail').textContent.includes('戒指 1'),'preview target only')
+   click('穿上 · 戒指 2')
+   check(saved.worn[10]===11&&saved.worn[5]===firstRing&&slotBtn(10).getAttribute('aria-pressed')==='true','equip selected ring')
+   click('更换装备');$('packGrid').children[0].click();press('Escape')
+   check(saved.worn[10]===11&&$('wornDetail').textContent.includes('蜜桃戒'),'cancel without moving ring')
+   click('更换装备');$('packGrid').children[0].click();click('替换 · 戒指 2')
+   check(saved.worn[10]===12&&saved.bag.includes(11)&&saved.worn[5]===firstRing,'swap exact slot')
+   click('强化');click('返回身上装备')
+   check($('wornDetail').textContent.includes('流星戒'),'return from forge')
+   click('卸下');check(saved.worn[10]==null&&saved.bag.includes(12),'unequip to bag')
+   slotBtn(4).click();click('选择装备')
+   check(!$('packGrid').children.length&&$('itemDetail').textContent.includes('没有鞋子'),'empty filtered bag')
+   saved.gold=100
+   click('装备店');$('bag').firstChild.click();click('买入背包')
+   check($('itemDetail').textContent.includes('轻步靴')&&saved.worn[4]==null,'shop opens selected item')
+   click('穿上 · 鞋子')
+   check(saved.worn[4]===10,'equip purchase')
+   for(let i=0;i<capacity;i++)saved.bag[i]??=2
+   slotBtn(3).click();click('更换装备');$('packGrid').children[0].click()
+   check($('itemDetail').textContent.includes('桃花甲')&&$('itemDetail').textContent.includes('信使短裤'),'show both displaced items')
+   click('替换 · 下装')
+   check(saved.worn[1]===15&&saved.worn[3]===15&&saved.bag.includes(1)&&saved.reserve.includes(9),'full bag suit preserves displaced items')
+   press('KeyB');check($('packGrid')&&!$('paperDoll'),'equipment to bag')
+   press('KeyI');check($('paperDoll')&&!$('packGrid'),'bag to equipment')
+   press('KeyI');check($('shade').hidden,'close via same shortcut')
+   Object.assign(saved,original);save()
+  }
+  playerHits.length=0
+  life=maxHP();saved.shield=true
+  hit(0)
+  check(!playerHits.length&&life===maxHP(),'block suppresses damage text')
+  skyHurt(voyage.battle.foes[0],true)
+  check(playerHits[0].amount===maxHP()-life,'show actual player loss')
+  islandFrame(.016)
+  playerHits[0].age=1
+  islandFrame(.016)
+  check(!playerHits.length,'damage text expires')
+  leaveSea();life=1;hit(2);draw(clock)
+  check(playerHits[0].amount===1&&life===0,'classic lethal hit only shows remaining HP')
+  embark(0);$('skyMore').click();click('存档备份');click('备份当前角色')
+  check(JSON.parse(localStorage[profileKey(profile)+'.manual']).data.gold===saved.gold,'manual backup')
+  click('恢复备份');click('取消');click('返回')
+  $('skyMore').click();click('关卡管理')
+  check($('parentAgain')&&$('parentPin').type==='password','city parent setup')
+  family={locks:[]}
+  lockEditor(1,new Set())
+  $('lockList').children[1].click();click('6年级');click('锁定本年级');click('保存并退出')
+  check(readFamily().locks.length===14&&islandLocked(6),'save shared locks')
+  embark(6);check(voyage.g===0&&$('panel').textContent.includes('已锁定'),'locked travel')
+  embark(1);voyage.x=589;keys.KeyD=true;islandFrame(.02)
+  check(voyage.x===589&&!$('shade').hidden,'locked walking')
+  leaveSea();embark(1,dock(1,1));check(voyage.g===0,'locked checkpoint')
+  parentGate();check(!$('parentAgain'),'requires verification')
+  {
+   // Skill library: every job ships 8 skills, four loadout slots, level gates.
+   const kinds=['dash','strike','aoe','buff','guard','heal','control','ulti']
+   const oldJob=saved.job,oldXP=saved.xp
+   for(let j=0;j<6;j++){
+    saved.job=j
+    const kit=abilities()
+    check(kit.length===8&&kit.every(s=>kinds.includes(s[4])&&s[2]>0&&s[3]>=1),'skill kit '+j)
+    check(loadout().length===4&&loadout().every(id=>id>=0&&id<8),'four slots '+j)
+   }
+   saved.job=oldJob;saved.xp=30*3
+   training(0)
+   check($('panel').querySelectorAll('#skillList button').length===8,'eight skill choices')
+   check([...$('panel').querySelectorAll('#skillList button')].some(b=>b.classList.contains('locked')&&b.textContent.includes('Lv.')),'locked skills shown')
+   check($('skillSlots').children.length===4,'four loadout slots')
+   click('自动装配')
+   const auto=loadout()
+   check(auto.length===4&&new Set(auto).size===4&&auto.every(id=>level()>=abilities()[id][3]),'auto load unlocked')
+   closePanel()
+   saved.xp=oldXP
+  }
+  {
+   // Adaptive difficulty: first-attempt window drives tier, enemy HP and damage.
+   saved.adaptive={recent:[],mode:'auto'}
+   check(adaptiveTier()===2&&adaptiveScale()===1&&adaptiveHurt()===1,'default standard tier')
+   for(let i=0;i<6;i++)adaptiveFirst('t'+i,false)
+   check(adaptiveTier()===0&&adaptiveScale()===.78&&adaptiveHurt()===.55,'assist tier')
+   check(newSkyEnemy(0).segment===Math.round((48+skyType(0).lv)*.78),'adaptive enemy hp')
+   saved.adaptive={recent:Array(20).fill(1),mode:'auto'}
+   check(adaptiveTier()===3&&adaptiveScale()===1.12,'challenge tier')
+   saved.adaptive={recent:[],mode:2}
+   check(adaptiveTier()===2&&adaptiveHurt()===1,'manual override')
+   saved.adaptive={recent:[],mode:'auto'}
+  }
+  {
+   // Snow combat (unified): four slots map to skills with independent cooldowns.
+   const oldJob=saved.job,oldXP=saved.xp
+   saved.job=1;saved.xp=30*8
+   saved.bars[1]=[6,4,6,7]
+   embark(5,guardianX(0))
+   const b=voyage.battle
+   b.delay=0
+   skyAttack(2)
+   check(b.cd[2]>0,'guard snow slot cooldown')
+   b.cd[2]=0;b.delay=0
+   skyAttack(1)
+   check(b.skill>0,'slot one skill cooldown')
+   b.skill=0;b.delay=0
+   skyAttack(0)
+   check(b.cd[0]>0,'first slot fires')
+   leaveSea()
+   saved.job=oldJob;saved.xp=oldXP
+  }
+  {
+   // Wrong-question monster (shared hunt mechanism).
+   const oldGold=saved.gold
+   embark(6,dock(0,6))
+   const sky=islandLog(6)
+   sky.review=[0]
+   sky.mastered.push(0)
+   if(!sky.won.includes(0))sky.won.push(0)
+   guardianQuiz({hunt:true,miss:true,i:0,type:{name:'错题怪'}})
+   check($('panel').textContent.includes('错题怪'),'wrong-question monster quiz')
+   click(skySets[0][0][1])
+   check(!sky.review.includes(0)&&saved.gold===oldGold+5,'miss monster clears review + gold')
+   sky.review=[]
+   closePanel()
+  }
+  {
+   // Home achievements compute from existing progress and grant one crystal each.
+   saved.home={earned:{}}
+   const book=expeditionLog(),gems=saved.gems
+   book.counts[0]=100
+   homeMenu()
+   check(saved.home.earned['初出茅庐']&&saved.home.earned['百战猎手'],'home badges earned')
+   const after=saved.gems
+   check(after>gems,'home grants crystals')
+   homeMenu()
+   check(saved.gems===after,'home does not double grant')
+   book.counts[0]=0
+   saved.home={earned:{}}
+   closePanel()
   }
   document.title='PASS '+count
 }

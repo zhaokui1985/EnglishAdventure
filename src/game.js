@@ -26,7 +26,31 @@ let saved={}
 try{saved=JSON.parse(localStorage[profileKey(profile)]||localStorage[profileKey(profile).replace("V5","V4")]||localStorage[profileKey(profile).replace("V5","V3")]||(profile===1&&(localStorage.groveAdventure||localStorage.grove1))||'{}')}catch{}
 let step=saved.step||0,px=[290,470,602,984][step],py=step===3?311:446,qx=px-48,qy=py+18,z=0,v=0,moving=false,build=-10,near='',keys={},dx=0,dy=0,stickId=null,clock=0
 const day=()=>new Date().toDateString()
-function save(){Object.assign(saved,{step});try{localStorage[profileKey(profile)]=JSON.stringify(saved)}catch{say('当前浏览器无法保存进度')}}
+function save(){
+ Object.assign(saved,{step})
+ try{localStorage[profileKey(profile)]=JSON.stringify(saved)}
+ catch{say('当前浏览器无法保存进度')}
+}
+function backupMenu(message=''){
+ const key=profileKey(profile),backup=key+'.manual'
+ let record
+ try{record=JSON.parse(localStorage.getItem(backup))}catch{}
+ const error=()=>backupMenu('操作失败，请检查浏览器存储空间。')
+ const create=()=>{
+  try{localStorage.setItem(backup,JSON.stringify({time:Date.now(),data:{...saved,step}}))}
+  catch{return error()}
+  backupMenu('已保存当前进度。')
+ }
+ const actions=[['备份当前角色',()=>record?modal('替换备份？','<p>会覆盖上一次手动备份。</p>',[['确认替换',create],['取消',()=>backupMenu()]]):create(),true]]
+ if(record)actions.push(['恢复备份',()=>modal('恢复角色？','<p>当前进度会被此备份覆盖，确认后重新载入游戏。关卡锁保持不变。</p>',[
+  ['确认恢复',()=>{
+   try{localStorage.setItem(key,JSON.stringify(record.data))}catch{return error()}
+   location.reload()
+  }],['取消',()=>backupMenu()]])])
+ modal('本地存档备份',`<p>角色 ${profile} · 当前 Lv.${level()} · ${saved.gold} 金币</p>
+ <p>${record?`${new Date(record.time).toLocaleString()} · Lv.${1+Math.floor(record.data.xp/30)} · ${Number(record.data.gold)} 金币`:'尚无备份'}</p>
+ <small>每个角色保留一份手动备份。清除浏览器数据会同时清除备份。${message}</small>`,[...actions,['返回',closePanel]])
+}
 function update(){
  $('stage').textContent='蜜桃邮局  /  '+['01 找药箱','02 修断桥','03 送药','任务完成 · 获得星章 ★'][step]
  $('goal').textContent=['听线索，找到药箱','前往河边的断桥','听指路，送到小屋','Thank you!'][step]
@@ -41,11 +65,21 @@ function speak(s=lines[step]){
 $('sound').onclick=()=>step===0?playClue():speak()
 function stop(){dx=dy=0;stickId=null;keys={};$('nub').style.transform=''}
 onblur=stop
-function modal(title,body,actions){
+function modal(title,body,actions,choiceCount=0){
  stop();$('shade').hidden=false
  $('panel').innerHTML=`<h2>${title}</h2>${body}`
+ $('panel').scrollTop=0
+ const sky=document.querySelector('main').classList.contains('skyBattle')
+ const answers=sky?choiceCount:0
+ const choices=answers>=2&&answers<=4?document.createElement('div'):null
+ if(choices){choices.className='skyAnswers';$('panel').append(choices)}
+ let index=0
  for(let [label,fn,primary] of actions){
- let el=document.createElement('button');el.textContent=label;el.onclick=fn;if(primary)el.className='primary';$('panel').append(el)
+ let el=document.createElement('button');el.textContent=label;el.onclick=fn;if(primary)el.className='primary'
+ if(choices&&index<answers){el.dataset.choice=String(index+1);choices.append(el)}
+ else $('panel').append(el)
+ if(fn===closePanel||label==='离开'||label==='取消'||String(label).startsWith('返回'))el.dataset.return=''
+ index++
  }
 }
 function closePanel(){$('shade').hidden=true}
@@ -95,12 +129,13 @@ function battle(i,round=0,note=''){
  }
  const [prompt,...options]=list[round],start=Math.floor(Math.random()*3)
  modal(monsters[i],`<p>❤️ ${life}/${maxHP()}${saved.shield?' 🛡️':''}　敌方 ${'🟣'.repeat(list.length-round)} · 攻击 ${balance[+(i===2)][2]}</p>
- <p>${note||'选对答案发动攻击！'}</p><div class="spell">✦ 英语魔法 · ${round+1} / ${list.length} ✦<br><b>${prompt}</b><progress value="${round}" max="${list.length}"></progress></div>`,[
- ...options.map((_,j)=>{
-  const n=(start+j)%3
-  const source=deck?deck[round]:[area,i,round]
-  return [options[n],()=>{recordAnswer(...source,!n);
-   if(!n){
+ <p>${note||'选对答案发动攻击！'}</p><div class="spell">${starPrompt()}<b>${prompt}</b><progress value="${round}" max="${list.length}"></progress></div>`,[
+  ...options.map((_,j)=>{
+   const n=(start+j)%3
+   const source=deck?deck[round]:[area,i,round]
+   return [options[n],()=>{recordAnswer(...source,!n);
+    if(!n){
+     chargeNova('classic')
     if(skillUsed&&saved.job===2)life=Math.min(maxHP(),life+1)
     saved.wordsSeen[source.join(":")]=true;save();cut=false;coinSound();if(advanceBoss(i,round))return;battle(i,round+1,'✨ 命中！敌方 −1');return
    }
@@ -146,7 +181,7 @@ $('menu').onclick=()=>modal(places[area]+' · 信使背包',`<p>🪙 ${saved.gol
  <p>${$('goal').textContent}<br>A/D 移动 · 空格跳跃 · E 互动 · J 普攻<br>K 技能页 · Q/W/R 主动槽</p>
  <p>宝箱拼写：${saved.spelling||'待挑战'}　隔日复习：${saved.result||'待挑战'}</p>
  <p>击败怪物 ${defeated().filter(Boolean).length}/3 ${saved.core?' · 龙蛋 ×1 · 龙之核心 ×1':''}</p>`,
- [['继续',closePanel,true],['学习记录',learningReport],['切换角色',profiles],['技能点 '+spare(),training],['装备栏',inventory],['补给店',equipment],...(!area&&due()?[['复习',()=>spell(true)]]:[]),
+  [['继续',closePanel,true],['学习记录',learningReport],['切换角色',profiles],['技能点 '+spare(),training],['身上装备',equippedView],['补给店',equipment],...(!area&&due()?[['复习',()=>spell(true)]]:[]),
  ...(area&&cleared(area)?[['重挑战本图',()=>{saved.zones[area]=[];life=maxHP();save();travel(area)}]]:[]),
  ['重新送药',()=>modal('重置送药路线？','<p>测试版可随时切换地图。保留装备和奖励，同一怪物每日结算一次。</p>',[['取消',closePanel],['确定',restart]])]])
 function puzzle(words=[]){
@@ -276,38 +311,61 @@ const spare=()=>level()-1-saved.points[0]-saved.points[1]-saved.growth.ranks.red
 function gain(amount){
  const before=level()
  saved.xp+=amount
- if(before!==level())life=maxHP()
- return `经验 +${amount}`+(before!==level()?' · 升级！获得 1 技能点':'')
+ const after=level()
+ if(before!==after)life=maxHP()
+ let unlocked=''
+ if(after>before){
+  const names=abilities().filter(s=>s[3]>before&&s[3]<=after).map(s=>s[0])
+  if(names.length)unlocked=' · 解锁技能 '+names.join('、')
+ }
+ return `经验 +${amount}`+(before!==after?' · 升级！获得 1 技能点'+unlocked:'')
 }
 function training(selected=0){
- const [name,field,fdesc,combat,cdesc]=job()
+ const [name,field]=job()
+ const list=abilities(),lv=level()
+ if(!Number.isInteger(selected)||selected<0||selected>=list.length)selected=0
+ const chosen=list[selected],locked=lv<chosen[3]
  function spend(i){
   if(spare()>0&&saved.points[i]<6){saved.points[i]++;save();training(selected)}
  }
- if(!Number.isInteger(selected))selected=0
- const list=abilities(),chosen=list[selected]
- modal(`${name} · 技能`,`
+ function autoLoad(){
+  const unlocked=list.map((_,i)=>i).filter(i=>lv>=list[i][3])
+  const pick=[1]
+  for(const i of unlocked.sort((a,b)=>list[b][3]-list[a][3])){
+   if(pick.length>=4)break
+   if(!pick.includes(i))pick.push(i)
+  }
+  while(pick.length<4){const i=unlocked.find(n=>!pick.includes(n));if(i==null)break;pick.push(i)}
+  saved.bars[saved.job]=pick.slice(0,4).sort((a,b)=>a-b)
+  save();skillTick(0);training(selected)
+ }
+ modal(`${name} · 技能库`,`
  <div id="skillList"></div>
- <div id="skillInfo">${chosen[0]} · 冷却 ${chosen[2]} 秒 · ${chosen[1]}</div>
- <div>先点技能，再点下方主动槽装入或交换</div>
+ <div id="skillInfo">${kindIcon[chosen[4]]||'✦'} ${chosen[0]} · Lv.${chosen[3]}${locked?' <b>未解锁</b>':' 已解锁'} · 冷却 ${chosen[2]} 秒 · ${chosen[1]}</div>
+ <div>点选技能，再点下方 4 个技能槽装配。经典战斗按 Q W R F，天空与冰雪战斗按 1 2 3 4 或点右侧圆钮释放。</div>
  <div id="skillSlots"></div>
- <div class="skillMeta">Lv.${level()}　经验 ${saved.xp%30}/30　技能点 ${spare()}　体魄 +${saved.points[1]}</div>`,[
- ...[field+' 冷却 −1 秒','体魄 +1'].flatMap((s,i)=>spare()>0&&saved.points[i]<6?[[s,()=>spend(i),true]]:[]),
-  ['重置加点',()=>{saved.points=[0,0];life=Math.min(life,maxHP());save();training(selected)}],['角色成长',growthMenu],['职业 / 换装',dress],['返回地图',closePanel,true]])
+ <div class="skillMeta">Lv.${lv}　经验 ${saved.xp%30}/30　技能点 ${spare()}　体魄 +${saved.points[1]}</div>`,[
+  ...[field+' 冷却 −1 秒','体魄 +1'].flatMap((s,i)=>spare()>0&&saved.points[i]<6?[[s,()=>spend(i),true]]:[]),
+  ['自动装配',autoLoad],['重置加点',()=>{saved.points=[0,0];life=Math.min(life,maxHP());save();training(selected)}],
+  ['学习难度',adaptiveReport],['角色成长',growthMenu],['职业 / 换装',dress],['返回地图',closePanel,true]])
  list.forEach(([title],i)=>{
   const button=document.createElement('button')
-  button.textContent=title
+  const l=lv<list[i][3]
+  button.innerHTML=`${kindIcon[list[i][4]]||'✦'} ${title}${l?`<small>Lv.${list[i][3]} 解锁</small>`:''}`
+  button.classList.toggle('locked',l)
   button.setAttribute('aria-pressed',i===selected)
   button.onclick=()=>training(i)
   $('skillList').append(button)
  })
  loadout().forEach((id,s)=>{
-  const button=document.createElement('button')
-  button.textContent=`${hotkeys[s]} · ${list[id][0]}`
-  button.classList.toggle('assigned',id===selected)
+  const button=document.createElement('button'),sk=list[id],l=lv<sk[3]
+  button.innerHTML=`<small>${hotkeys[s]} · ${s+1}</small>${l?'🔒 ':''}${sk[0]}`
+  button.classList.toggle('assigned',id===selected&&!l)
+  button.classList.toggle('locked',l)
   button.onclick=()=>{
+   if(l)return training(selected)
    const slots=loadout(),old=slots.indexOf(selected)
-   if(old>=0)slots[old]=slots[s]
+   if(old>=0&&old!==s)slots[old]=slots[s]
    slots[s]=selected;save();skillTick(0);training(selected)
   }
   $('skillSlots').append(button)
@@ -391,28 +449,35 @@ function riverPiece(x,y,i){
  }
 }
 
-const hotkeys=['Q','W','R']
-const moves=[
- ['跃斩','向前跃起，短暂免伤','旋风斩','卷起剑风'],
- ['瞬移','向前闪现一段距离','雷降','落雷锁定前方目标'],
- ['后跃','向后跳开，拉开距离','穿云箭','射出穿云箭'],
- ['影步','闪到前方并留下残影','飞镖','投出旋转飞镖'],
- ['圣跃','腾空并获得短暂保护','光锤','召唤光锤'],
- ['喷射','喷射升空，可在空中使用','电弧','释放电弧']
+const hotkeys=['Q','W','R','F']
+const kindIcon={dash:'💨',strike:'⚔️',aoe:'💥',buff:'✨',guard:'🛡️',heal:'💚',control:'❄️',ulti:'🌟'}
+// 每个职业 8 个技能：[名称, 说明, 冷却秒, 解锁等级, 类型, 倍率, 是否魔攻]
+const skillKits=[
+ [['冲锋','向前突进，短暂无敌',12,1,'dash',0,0],['重击','击退敌人，抵挡一次反击',9,1,'strike',1.6,0],['跃斩','向前跃起，短暂免伤',5,1,'dash',0,0],['旋风斩','卷起剑风，范围伤害',14,1,'aoe',2.0,0],
+  ['战吼','恢复 2 生命，攻击提升',16,3,'buff',0,0],['裂地斩','震击周围敌人，打断蓄力',11,5,'aoe',2.4,0],['铁壁','3 秒内抵挡所有伤害',18,7,'guard',0,0],['狂龙斩','召唤龙魂横扫全场',26,9,'ulti',3.6,0]],
+ [['冰冻','冻结巡逻怪 5 秒',12,1,'control',0,1],['火球','烧掉一个干扰项，重击敌人',9,1,'strike',2.2,1],['瞬移','向前闪现一段距离',5,1,'dash',0,1],['雷降','落雷锁定前方目标',14,1,'aoe',2.4,1],
+  ['魔力涌动','恢复 3 生命，魔攻提升',16,3,'buff',0,1],['冰霜新星','冻结并震击周围敌人',11,5,'aoe',2.0,1],['奥术护盾','3 秒内抵挡所有伤害',18,7,'guard',0,1],['流星火雨','召唤流星轰击全场',26,9,'ulti',4.0,1]],
+ [['鹰眼','8 秒内远距离挑战怪物',12,1,'buff',0,0],['多重箭','命中并恢复 1 生命',9,1,'strike',1.8,0],['后跃','向后跳开，拉开距离',5,1,'dash',0,0],['穿云箭','射出穿云箭，破甲重击',14,1,'strike',2.6,0],
+  ['疾风步','短暂免伤并提升移速',16,3,'guard',0,0],['箭雨','覆盖前方大片区域',11,5,'aoe',2.2,0],['猎手印记','暴击与首领伤害提升',18,7,'buff',0,0],['贯星箭','贯穿全场的一箭',26,9,'ulti',3.8,0]],
+ [['隐身','6 秒内避开巡逻攻击',12,1,'guard',0,0],['分身','分身抵挡一次反击',9,1,'strike',1.6,0],['影步','闪到前方并留下残影',5,1,'dash',0,0],['飞镖','投出旋转飞镖',14,1,'aoe',2.2,0],
+  ['毒刃','附加中毒持续伤害',16,3,'strike',1.4,0],['影袭','瞬移到敌群中爆发',11,5,'aoe',2.4,0],['暗影护体','3 秒内抵挡伤害',18,7,'guard',0,0],['千影乱舞','召唤影分身连续斩击',26,9,'ulti',4.2,0]],
+ [['护盾','5 秒内抵挡地图伤害',12,1,'guard',0,0],['治疗','立即恢复 4 点生命',9,1,'heal',4,0],['圣跃','腾空并获得短暂保护',5,1,'dash',0,0],['光锤','召唤光锤，范围伤害',14,1,'aoe',2.2,1],
+  ['祝福','恢复 3 生命并提升防御',16,3,'buff',0,0],['圣光审判','净化周围敌人',11,5,'aoe',2.4,1],['神圣壁垒','4 秒内抵挡所有伤害',18,7,'guard',0,0],['天堂之怒','降下光柱并恢复生命',26,9,'ulti',3.6,1]],
+ [['无人机','8 秒内吸取附近金币',12,1,'buff',0,0],['炮台','自动排除一个干扰项',9,1,'strike',1.8,0],['喷射','喷射升空，可在空中使用',5,1,'dash',0,0],['电弧','释放电弧，连锁伤害',14,1,'aoe',2.2,0],
+  ['维修','修复机甲，恢复 3 生命',16,3,'heal',3,0],['电磁脉冲','震停周围敌人',11,5,'aoe',2.0,0],['力场','3 秒内抵挡所有伤害',18,7,'guard',0,0],['轨道炮','呼叫轨道炮轰击',26,9,'ulti',4.0,0]]
 ]
 const tint=['#ffac45','#9deaff','#b7ff71','#d8a3ff','#ffea77','#55f6ff']
-function abilities(){
- const [,field,desc,attack,bonus]=job(),[move,how,finisher,what]=moves[saved.job]
- return [
-  [field,desc,12-saved.points[0]],
-  [attack,saved.job===4?'立即恢复 4 点生命':'命中开战：'+bonus,9],
-  [move,how,5],
-  [finisher,what+'，命中开战并挡一次反击',14]
- ]
-}
-saved.bars??=jobs.map(()=>[0,1,2])
+function abilities(){return skillKits[saved.job]}
+function skillOf(slot){return abilities()[loadout()[slot]]}
+saved.bars??=[]
+jobs.forEach((_,j)=>{
+ const old=Array.isArray(saved.bars[j])?saved.bars[j]:[]
+ const bar=old.slice(0,4).map(id=>Number.isInteger(id)&&id>=0&&id<8?id:0)
+ while(bar.length<4)bar.push(bar.length)
+ saved.bars[j]=bar
+})
 const loadout=()=>saved.bars[saved.job]
-const timers=jobs.map(()=>[0,0,0,0])
+const timers=jobs.map(()=>[0,0,0,0,0,0,0,0])
 let swing=0,casts=[]
 const controls=document.createElement('div')
 controls.id='controls'
@@ -448,27 +513,47 @@ function resetActions(){
 function skillTick(dt){
  active=Math.max(0,active-dt);swing=Math.max(0,swing-dt)
  for(const bar of timers)for(let i=0;i<bar.length;i++)bar[i]=Math.max(0,bar[i]-dt)
- const skills=abilities()
+ const skills=abilities(),lv=level()
  loadout().forEach((id,i)=>{
-  const button=$('slot'+i),left=timers[saved.job][id]
-  const label=left?Math.ceil(left)+'s':skills[id][0]
-  if(button.lastChild.textContent!==label){
-   button.firstChild.textContent=left?skills[id][0]:hotkeys[i]
+  const button=$('slot'+i),sk=skills[id],left=timers[saved.job][id],locked=lv<sk[3]
+  const label=locked?'Lv.'+sk[3]:left?Math.ceil(left)+'s':sk[0]
+  if(button.dataset.label!==label){
+   button.dataset.label=label
+   button.firstChild.textContent=locked?'🔒':left?sk[0]:hotkeys[i]
    button.lastChild.textContent=label
-   button.setAttribute('aria-label',hotkeys[i]+' '+skills[id][0]+' '+label)
+   button.setAttribute('aria-label',hotkeys[i]+' '+sk[0]+' '+label)
   }
-  button.disabled=left>0
+  button.disabled=left>0||locked
  })
  $('attack').disabled=swing>0
  for(const fx of casts)fx.age+=dt
  casts=casts.filter(fx=>fx.age<fx.duration)
 }
+function syncSkySkills(b){
+ const skills=abilities(),lv=level(),slots=loadout()
+ for(let s=0;s<4;s++){
+  const btn=$(s===1?'skySkill':'skySkill'+s)
+  if(!btn)continue
+  const sk=skills[slots[s]],left=s===1?(b.skill||0):((b.cd&&b.cd[s])||0),locked=lv<sk[3]
+  const name=locked?'Lv.'+sk[3]:left?Math.ceil(left)+'s':sk[0]
+  const label=btn.querySelector('b'),tag=btn.querySelector('small')
+  if(label&&label.textContent!==name)label.textContent=name
+  if(tag&&tag.textContent!==String(s+1))tag.textContent=String(s+1)
+  btn.disabled=left>0||locked
+  btn.classList.toggle('cool',left>0)
+  btn.classList.toggle('locked',locked)
+  btn.setAttribute('aria-label',`${s+1} ${sk[0]} ${locked?'未解锁':'就绪'}`)
+ }
+}
+function skillNotice(s){say(s)}
 function cast(slot=0){
- const id=loadout()[slot],j=saved.job
- if(!$('shade').hidden||timers[j][id])return
- const offensive=id===3||(id===1&&j!==4)
- if(offensive&&swing)return;if(id===2||id===0&&j===0){climbing=null;grabDelay=.3}
- timers[j][id]=abilities()[id][2]
+ const id=loadout()[slot],j=saved.job,sk=abilities()[id]
+ if(!$('shade').hidden||!sk||level()<sk[3]||timers[j][id])return
+ const kind=sk[4]
+ const offensive=kind==='strike'||kind==='aoe'||kind==='ulti'
+ if(offensive&&swing)return
+ if(id===2||id===0&&j===0){climbing=null;grabDelay=.3}
+ timers[j][id]=id===0?sk[2]-saved.points[0]:sk[2]
  if(offensive)strike(id)
  else{
   casts.push({id,x:px,y:py,dir:facing,age:0,duration:.65})
@@ -478,13 +563,22 @@ function cast(slot=0){
    if(j!==2&&j!==5)danger=0
   }else if(id===1){
    life=Math.min(maxHP(),life+4)
-  }else{
+  }else if(id===2){
    grace=Math.max(grace,.9);danger=0
    shiftPlayer([100,210,-156,185,0,0][j]*facing)
    if(j!==1&&j!==3){
     v=Math.min(j===5?960:845,Math.sqrt(3640*Math.max(0,1080-py)))
     grounded=false
    }
+  }else if(kind==='guard'){
+   grace=Math.max(grace,2.6);danger=0;skillNotice('🛡️ 防护就绪')
+  }else if(kind==='heal'||kind==='buff'){
+   const add=kind==='heal'?3:2
+   life=Math.min(maxHP(),life+add);grace=Math.max(grace,1.1);danger=0;skillNotice(`✨ 恢复 ${add} 生命`)
+  }else if(kind==='control'){
+   active=[1,5,8,6,5,8][j];freezeTime=clock;danger=0;grace=Math.max(grace,1);skillNotice('❄️ 控场发动')
+  }else if(kind==='dash'){
+   grace=Math.max(grace,1.2);danger=0;shiftPlayer(facing*220)
   }
  }
  skillTick(0)
@@ -495,7 +589,8 @@ function shiftPlayer(distance){
 function strike(id=-1){
  if(!$('shade').hidden||swing)return
  const j=saved.job
- const distance=(id<0?[136,225,275,146,142,220]:id===1?[192,370,430,280,0,365]:[240,405,490,365,335,410])[j]+stat('range')
+ const kind=id>=0?abilities()[id][4]:''
+ const distance=(id<0?[136,225,275,146,142,220]:id===1?[192,370,430,280,0,365]:id>=4?(kind==='ulti'?520:400):[240,405,490,365,335,410])[j]+stat('range')
  const reach=active&&j===2?Math.max(330,distance):distance
  const target=findTarget(reach)
  const x=target<0?px+facing*reach:enemyX(target,clock)
@@ -605,7 +700,7 @@ function travel(n){
  guide();say(places[n]+' · '+$('goal').textContent)
 }
 $('atlas').onclick=()=>{
-  modal('测试版 · 自由选关 · '+job()[0],'<div id="routes"></div>',[['角色属性',characterSheet,true],['任务日志',journal],['学习记录',learningReport],['职业 / 换装',()=>dress()],['装备栏',inventory],['继续',closePanel]])
+  modal('测试版 · 自由选关 · '+job()[0],'<div id="routes"></div>',[['角色属性',characterSheet,true],['任务日志',journal],['学习记录',learningReport],['职业 / 换装',()=>dress()],['身上装备',equippedView],['继续',closePanel]])
  places.forEach((name,i)=>{
   const b=document.createElement('button')
   b.className='place'
@@ -842,7 +937,7 @@ function characterSheet(){
   <p>经典地图每 3 次连击触发暴击 · 破盾后答题</p>
  <p>搭档：${['花芽精灵','龙蛋','幼年星龙','晨光星龙'][pet]}<br>不同战斗题答对 ${Object.keys(saved.wordsSeen).length} / 21</p>
   <small>${petSummary()}</small>`,
- [['错题本 · '+Object.keys(saved.misses).length,reviewBook],['装备栏',()=>inventory()],['强化',forge],['装备强化',forge],['技能',()=>training()],['返回游戏',closePanel,true]])
+ [['错题本 · '+Object.keys(saved.misses).length,reviewBook],['身上装备',equippedView],['背包',()=>backpack()],['装备强化',forge],['技能',()=>training()],['返回游戏',closePanel,true]])
 }
 function petStage(){
  if(!saved.egg)return 0
@@ -879,7 +974,7 @@ function forge(){
  <small>强化必定成功，每级攻击 +1，每 3 级主属性 +1。最高 +10。</small>`,
   [...options,['星铸工坊',()=>workshop()],['打开背包',()=>backpack()],['退出',closePanel]])
 }
-function forgeSlot(s){
+function forgeSlot(s,fromGear=false){
  const id=saved.worn[s],it=items[id]
  if(!it)return forge()
  const plus=it.plus||0,grade=it.grade||0,fee=5+plus*3
@@ -889,7 +984,8 @@ function forgeSlot(s){
  [...(allowed?[['确认强化',()=>{
    if(saved.worn[s]!==id||saved.gold<fee||(items[id].plus||0)!==plus)return
    if(it.base==null){
-    const next=makeGear(id,0,1)
+     const next=makeGear(id,0,1)
+     if(gearLocked(id)){saved.lockedGear[next]=true;delete saved.lockedGear[id]}
     saved.worn[s]=next
     if(suit(id))saved.worn[1]=saved.worn[3]=next
    }else{
@@ -897,8 +993,8 @@ function forgeSlot(s){
     saved.gearRecords[index].plus++
     refreshGear(index)
    }
-   saved.gold-=fee;save();coinSound();forgeSlot(s)
-  },true]]:[]),['返回',forge],['完成',closePanel]])
+   saved.gold-=fee;save();coinSound();forgeSlot(s,fromGear)
+  },true]]:[]),...(fromGear?[['返回身上装备',()=>equippedView(s)]]:[['返回',forge],['完成',closePanel]])])
 }
 
 const itemName=id=>items[id].name
@@ -953,100 +1049,198 @@ function wear(s,id,index=saved.bag.indexOf(id)){
  life=Math.min(life,maxHP());save()
  return true
 }
-function backpack(index=-1){
+saved.lockedGear??={}
+const gearLocked=id=>!!saved.lockedGear[id]
+function backpack(index=-1,slot=null,filter='全部'){
  collectDrop()
+ const picking=slot!=null
+ const categories=['全部','武器','防具','饰品','特殊','锁定']
+ const include=v=>filter==='全部'||(v!=null&&(filter==='锁定'?gearLocked(v):items[v].positions.some(s=>pages[filter].includes(s))))
+ if(!picking&&!include(saved.bag[index]))index=-1
+ const matches=value=>value!=null&&items[value].positions.includes(slot)
+ const candidates=picking?saved.bag.filter(matches):[]
+ if(picking&&!matches(saved.bag[index]))index=-1
  const id=saved.bag[index],it=items[id]
  const pending=saved.reserve.length
  const actions=[]
- let detail='点击物品查看属性与穿戴位置'
+ let detail=picking?(candidates.length?'选中一件装备，查看穿戴前后的属性变化。':`背包里没有${slots[slot]}装备。`):'点击物品查看属性与穿戴位置'
  if(it){
-  detail=it.name+' · '+effect(id)+(suit(id)?' · 占上下装':'')
-  detail+=compareRelic(id)
+  detail=it.name+' · '+grades[it.grade||0]+' · '+effect(id)+(suit(id)?' · 占上下装':'')
+  detail+=compareRelic(id,slot)
+  if(suit(id)&&saved.worn[1]!=null&&saved.worn[3]!=null&&!suit(saved.worn[1])&&used()===capacity)detail+='<small>背包已满，换下的第二件装备将放入暂存。</small>'
   if(!fitsJob(id))detail+=' · 仅限'+jobs[it.profession][0]
   else if(levelLocked(id))detail+=` · 需要 Lv.${it.required}`
-  else for(const s of suit(id)?[1]:it.positions){
+  else for(const s of picking?[slot]:suit(id)?[1]:it.positions){
    if(requirement(s)){detail+=' · '+slots[s]+requirement(s);continue}
-   actions.push([(saved.worn[s]==null?'穿戴':'替换')+slots[s],()=>{wear(s,id,index);backpack()},true])
+   const replacing=saved.worn[s]!=null||suit(id)&&(saved.worn[1]!=null||saved.worn[3]!=null)
+   actions.push([(replacing?'替换':'穿上')+' · '+slots[s],()=>{
+    if(!wear(s,id,index))return backpack(-1,slot)
+    if(picking)equippedView(s)
+    else backpack(-1,null,filter)
+   },true])
   }
+ }
+ if(it&&!picking){
+  actions.push([gearLocked(id)?'解除锁定':'锁定装备',()=>{
+   if(gearLocked(id))delete saved.lockedGear[id]
+   else saved.lockedGear[id]=true
+   save();backpack(index,null,filter)
+  }])
+  if(gearLocked(id))detail+='<small>🔒 已保护，无法出售、分解或重铸。</small>'
+ }
+ if(it&&!picking&&!gearLocked(id)){
   if(it.setId!=null)actions.push(['重铸潜能',()=>rerollRelic(index)])
   if(it.base!=null)actions.push(['分解',()=>salvageRelic(index)])
   actions.push(['出售',()=>modal('出售 '+it.name+'？','<p>此件装备换回 2 金币。</p>',[
    ['取消',()=>backpack(index)],['确认出售',()=>{
-    if(saved.bag[index]===id){saved.bag[index]=null;saved.gold+=2;refill();save()}
+    if(saved.bag[index]===id&&!gearLocked(id)){saved.bag[index]=null;saved.gold+=2;refill();save()}
     backpack()
    }]])])
  }
-  modal(`🎒 背包 ${used()}/${capacity}　🪙 ${saved.gold}　✦ ${saved.dust}`,`
+ const back=()=>equippedView(slot)
+ const controls=picking?
+  [['返回身上装备',back],['装备店',()=>gearShop('常用',slot)]]:
+  [['整理',sortBag],['快速穿戴',quickGear],['身上装备',equippedView],['星铸工坊',()=>workshop()],['强化',forge],['返回游戏',closePanel]]
+ modal(picking?`🎒 背包 · ${slots[slot]}（${candidates.length}）`:`🎒 背包 ${used()}/${capacity}　🪙 ${saved.gold}　✦ ${saved.dust}`,`
   ${pending?`<div>暂存 ${pending} 件 · 腾出空格后自动补收</div>`:''}
-  <div id="packGrid"></div><div id="itemDetail">${detail}</div>`,
-   [...actions,['整理',sortBag],['快速穿戴',quickGear],['装备栏',()=>inventory()],['角色成长',growthMenu],['星铸工坊',()=>workshop()],['强化',forge],['返回游戏',closePanel]])
+  ${picking?'':'<nav id="bagFilters"></nav>'}
+  <div id="packGrid" class="${picking?'slotPicker':''}"></div><div id="itemDetail" aria-live="polite">${detail}</div>`,
+  [...actions,...controls])
+ if(!picking)for(const name of categories){
+  const tab=document.createElement('button')
+  tab.textContent=name;tab.setAttribute('aria-pressed',name===filter)
+  tab.onclick=()=>backpack(-1,null,name)
+  $('bagFilters').append(tab)
+ }
+ const currentScore=gearScore()
  saved.bag.forEach((value,i)=>{
+  if(picking?!matches(value):!include(value))return
   const b=document.createElement('button')
   b.disabled=value==null;if(items[value]?.grade!=null)b.style.borderColor=gradeColors[items[value].grade]
   b.title=(i+1)+' · '+(b.disabled?'空格':itemName(value))
+  if(!b.disabled&&fitsJob(value)&&!levelLocked(value)){
+   const positions=picking?[slot]:items[value].positions
+   const gain=Math.max(0,...positions.filter(s=>!requirement(s)).map(s=>gearScore(previewStats(value,s))-currentScore))
+   if(gain){b.classList.add('upgrade');b.title+=` · 可提升战力 +${gain}`}
+  }
   b.setAttribute('aria-label',b.title)
-   b.textContent=b.disabled?i+1:itemName(value).split(' ')[0]
+   b.textContent=b.disabled?i+1:picking?itemName(value):itemName(value).split(' ')[0]
+   if(picking){
+    const gear=items[value]
+    b.dataset.index=i
+    b.setAttribute('aria-pressed',String(i===index))
+    const status=document.createElement('small')
+    status.textContent=!fitsJob(value)?'职业不符':levelLocked(value)?`需要 Lv.${gear.required}`:`${grades[gear.grade||0]} · ${statNames[gear.stat]} +${gear.value}`
+    b.append(status)
+   }
    if(items[value]?.setId!=null){
     b.style.backgroundColor=relicSets[items[value].setId].color
     b.classList.add('relicSlot')
     b.dataset.quality=grades[items[value].grade][0]
    }
+  b.classList.toggle('locked',gearLocked(value))
   b.classList.toggle('chosen',i===index)
-  b.onclick=()=>backpack(i)
+  b.onclick=()=>{
+   const scroll=$('packGrid').scrollTop
+   backpack(i,slot,filter)
+   $('packGrid').scrollTop=scroll
+  }
   $('packGrid').append(b)
  })
+ if(!picking&&!$('packGrid').children.length)$('packGrid').innerHTML='<span style="grid-column:1/-1;color:white">该分类暂无装备</span>'
 }
 const packButton=document.createElement('button')
 packButton.id='packButton';packButton.textContent='🎒 背包';packButton.onclick=()=>backpack()
 document.querySelector('main').append(packButton)
 addEventListener('keydown',e=>{
- if(e.code==='KeyC'&&!e.repeat&&$('shade').hidden)characterSheet();if(e.code==='KeyT'&&!e.repeat&&$('shade').hidden)journal();if(e.code==='KeyB'&&!e.repeat&&$('shade').hidden)backpack()
+ if(e.code==='KeyC'&&!e.repeat&&$('shade').hidden)characterSheet();if(e.code==='KeyT'&&!e.repeat&&$('shade').hidden)journal()
 })
-function inventory(page='常用',selected=null,shop=false){
- if(!pages[page])page='常用'
+function equippedView(focusSlot=null){
+ if(!Number.isInteger(focusSlot))focusSlot=null
+ const count=saved.worn.filter(id=>id!=null).length
+ modal(`身上装备 · ${count}/${slots.length} 槽`,
+  `<div id="paperDoll"><div id="leftSlots"></div>
+   <div id="gearModel"><b>Lv.${level()} ${className()}</b>
+   <canvas id="portrait" width="232" height="288"></canvas>
+   <span>战力 ${gearScore()}</span><span>攻击 ${power()} · 减伤 ${stat('guard')}</span><span>生命 ${life}/${maxHP()}</span></div>
+   <div id="rightSlots"></div></div>
+   <div id="wornDetail" aria-live="polite"></div><div id="wornActions"></div>`,
+  [['背包',()=>backpack()],['快速穿戴',()=>quickGear(true)],['装备店',()=>gearShop()],['角色属性',characterSheet],['返回游戏',closePanel,true]])
+ function select(s){
+  const id=saved.worn[s],item=items[id],detail=$('wornDetail')
+  for(const slot of $('paperDoll').querySelectorAll('button'))slot.setAttribute('aria-pressed',String(+slot.dataset.slot===s))
+  detail.textContent=item?`${slots[s]} · ${item.name} · ${grades[item.grade||0]}${item.setId!=null?' · '+relicSets[item.setId].name+'套装':''}\n${effect(id)}${suit(id)?' · 占上下装':''}`:`${slots[s]} · ${requirement(s)||'未穿戴'}`
+  if(saved.reserve.length)detail.textContent+=`\n暂存 ${saved.reserve.length} 件 · 背包腾出空格后自动收取`
+  const actions=$('wornActions')
+  actions.replaceChildren()
+  function add(label,fn){
+   const btn=document.createElement('button')
+   btn.textContent=label;btn.onclick=fn;actions.append(btn)
+  }
+  if(!requirement(s)){
+   add(item?'更换装备':'选择装备',()=>backpack(-1,s))
+   actions.firstChild.className='primary'
+  }
+  if(item){
+   add('强化',()=>forgeSlot(s,true))
+   add('卸下',()=>{
+    wear(s,null)
+    equippedView(s)
+   })
+  }
+ }
+ const order=[0,15,16,13,1,8,3,9,4,7,14,20,2,6,5,10,11,12,17,18,19,21,22]
+ order.forEach((s,i)=>{
+  const item=items[saved.worn[s]],btn=document.createElement('button')
+  btn.dataset.slot=s
+  btn.title=slots[s]+' · '+(item?.name||requirement(s)||'未穿戴')
+  btn.setAttribute('aria-label',btn.title)
+  const icon=document.createElement('b')
+  icon.textContent=item?item.name.split(' ')[0]:requirement(s)?'🔒':'＋'
+  btn.append(icon,slots[s])
+  if(item){
+   btn.className='worn'
+   btn.style.setProperty('--rarity',gradeColors[item.grade||0])
+   if(item.plus)btn.dataset.plus='+'+item.plus
+  }
+  btn.onclick=()=>select(s)
+  $(i<12?'leftSlots':'rightSlots').append(btn)
+ })
+ renderPortrait()
+ select(focusSlot??(saved.worn[2]!=null?2:order.find(s=>saved.worn[s]!=null)??2))
+}
+function gearShop(page='常用',selected=null){
  const visible=pages[page]
- modal(`装备栏 · ${life}/${maxHP()} HP · 🪙 ${saved.gold}`,
- `<nav id="gearTabs"></nav><div id="gearBody"><canvas id="portrait" width="232" height="288"></canvas><div id="loadout"></div></div>
- <div id="gearStats">减伤 ${stat('guard')}（最低受 1 点） · 胜利回血 ${stat('heal')} · 移速 +${stat('speed')} · 互动 +${stat('range')}</div>
-  ${profileLine()}
- <div id="hintGear"></div><div id="bag"></div>`,
-  [[shop?'穿戴':'装备店',()=>inventory(page,selected,!shop)],['背包 '+used()+'/'+capacity,()=>backpack()],['星铸工坊',()=>workshop()],['返回游戏',closePanel,true]])
+ modal(`装备店${selected==null?'':' · '+slots[selected]} · 🪙 ${saved.gold}`,
+ `<nav id="gearTabs"></nav><p>${used()===capacity?'背包已满，请先整理背包':'购买后可在背包查看并穿上'}</p><div id="bag"></div>`,
+  selected==null?[['返回身上装备',equippedView],['背包',()=>backpack()],['返回游戏',closePanel]]:
+   [['返回背包',()=>backpack(-1,selected)],['返回身上装备',()=>equippedView(selected)]])
  function button(parent,label,fn,chosen=false){
   const b=document.createElement('button')
   b.textContent=label;b.onclick=fn;b.classList.toggle('chosen',chosen);$(parent).append(b)
   return b
  }
- for(const p of Object.keys(pages))button('gearTabs',p,()=>inventory(p,null,shop),page===p)
- for(const s of visible){
-  const id=saved.worn[s]
-  button('loadout',slots[s]+'\n'+(id!=null?itemName(id):requirement(s)||'＋'),()=>inventory(page,selected===s?null:s,shop),selected===s)
- }
- const equipped=saved.worn[selected]
- $('hintGear').textContent=(shop?'装备店':'背包')+' · '+(selected==null?'选槽位查看可用装备':slots[selected]+' '+(requirement(selected)||(equipped!=null?effect(equipped):'空')))+(used()===capacity?' · 背包已满':'')+(saved.reserve.length?' · 暂存 '+saved.reserve.length:'')
- if(equipped!=null)button('bag','强化',()=>forgeSlot(selected));if(equipped!=null)button('bag','卸下 '+itemName(equipped),()=>{wear(selected,null);inventory(page,selected,shop)})
+ if(selected==null)for(const p of Object.keys(pages))button('gearTabs',p,()=>gearShop(p),page===p)
  items.forEach((it,id)=>{
   if(!fitsJob(id))return
-  if(shop?(!it.cost||saved.bag.includes(id)||saved.worn.includes(id)):!saved.bag.includes(id))return
+  if(!it.cost||saved.bag.includes(id)||saved.worn.includes(id))return
   const choices=it.positions.filter(s=>selected==null?visible.includes(s):s===selected)
   if(!choices.length)return
   const s=choices.find(n=>!requirement(n)&&saved.worn[n]==null)??choices[0]
   const hint=levelLocked(id)?'需要 Lv.'+it.required:requirement(s)
-  const label=it.name+' · '+effect(id)+(suit(id)?' · 占上下装':'')+(hint?' · '+hint:shop?' · 🪙 '+it.cost:'')
+  const label=it.name+' · '+effect(id)+(suit(id)?' · 占上下装':'')+(hint?' · '+hint:' · 🪙 '+it.cost)
   const b=button('bag',label,()=>{
-   if(shop){
     modal('确认购买？',`<p>${it.name} · ${effect(id)}<br>花费 ${it.cost} 金币，剩余 ${saved.gold-it.cost} 金币。</p>`,[
-     ['取消',()=>inventory(page,selected,true)],['买入背包',()=>{
+     ['取消',()=>gearShop(page,selected)],['买入背包',()=>{
        if(saved.gold>=it.cost&&used()<capacity&&!saved.bag.includes(id)){
-        saved.gold-=it.cost;put(id);save()
-      }
-      inventory(page,selected)
+         saved.gold-=it.cost;put(id);save()
+       }
+      backpack(saved.bag.indexOf(id),selected)
      },true]])
-   }else{wear(s,id);inventory(page,selected)}
   })
-  b.disabled=!!hint||(shop&&(saved.gold<it.cost||used()===capacity))
+  b.disabled=!!hint||saved.gold<it.cost||used()===capacity
  })
- if(!$('bag').children.length)$('bag').textContent=shop?'暂无可购装备，主武器由首领掉落':'暂无闲置装备，可挑战怪物或去装备店'
- renderPortrait()
+ if(!$('bag').children.length)$('bag').textContent='暂无可购装备，可以去猎场打怪或在星铸工坊制作。'
 }
 function extraArt(){
  const on=s=>saved.worn[s]!=null
@@ -1062,6 +1256,10 @@ function extraArt(){
  if(on(14))box(-17,-20,34,4,2,'#fbc23e')
  if(on(15))flower(26,-53,.42)
  if(on(16))for(const a of [-1,1])egg(7+a*14,-62,11,9,'#7dc9ff33',plum,2)
+ if(on(17))egg(-10,-33,4,4,'#ffd249',plum,1)
+ if(on(18))sparkle(-39,-47,.54)
+ if(on(19)){line('#df324c',4,10,-38,12,-30);egg(12,-28,4,5,'#ffdf6f',plum,1)}
+ if(on(20))box(-21,-21,10,10,3,'#995539')
  if(on(21))text(on(22)?'💗':'🤖',-51,-66,19)
 }
 
@@ -1148,10 +1346,35 @@ function fieldEffects(){
  box(px-39,389-py,78,11,5,plum)
  box(px-37,391-py,74*life/maxHP(),7,3,'#72fa91')
 }
+// Player damage follows the character, independently of monster hit effects.
+const playerHits=[]
+function drawPlayerHits(x,feet){
+ for(let i=playerHits.length-1;i>=0;i--){
+  const hit=playerHits[i]
+  if(hit.scene!==(voyage||area)||hit.age>=.95){playerHits.splice(i,1);continue}
+  const p=hit.age/.95
+  const pop=p<.12?.75+4*p:1+.23*Math.max(0,1-(p-.12)/.16)
+  const rise=62*(1-(1-p)**2)
+  c.save()
+  c.translate(Math.max(42,Math.min(W/scale-42,x)),Math.max(34,feet-166-rise-i*38))
+  c.scale(pop,pop)
+  c.globalAlpha=Math.min(1,(1-p)*3)
+  c.font='italic 1000 44px "Arial Black",system-ui'
+  c.textAlign='center';c.textBaseline='middle';c.lineJoin='round'
+  const label='−'+hit.amount
+  c.lineWidth=10;c.strokeStyle='#511333';c.strokeText(label,0,2)
+  c.lineWidth=5;c.strokeStyle='#fff7de';c.strokeText(label,0,0)
+  c.fillStyle=grad(-18,17,'#ff8173','#ff2846','#b90038')
+  c.fillText(label,0,0)
+  c.restore()
+ }
+}
 function hit(i){
  if(saved.shield){saved.shield=false;save();return '护盾挡住了攻击！'}
- const damage=Math.max(1,balance[+(i===2)][2]-stat('guard'))
- life=Math.max(0,life-damage)
+ const base=balance[+(i===2)][2]-stat('guard')
+ const damage=Math.min(life,Math.max(1,Math.round(base*adaptiveHurt())))
+ life-=damage
+ if(damage>0)playerHits.unshift({scene:voyage||area,amount:damage,age:0})
  return '生命 −'+damage
 }
 function patrol(dt){
@@ -1632,7 +1855,8 @@ function sortBag(){
  })
  save();backpack()
 }
-function quickGear(){
+function quickGear(fromGear=false){
+ const back=fromGear===true?()=>equippedView():()=>backpack()
  const empty=new Set(saved.worn.map((id,i)=>id==null?i:-1))
  const plan=[]
  saved.bag.map((id,index)=>({id,index})).filter(({id})=>id!=null&&fitsJob(id)&&!levelLocked(id))
@@ -1644,8 +1868,8 @@ function quickGear(){
  })
  const body=plan.map(({s,id})=>`${slots[s]} · ${itemName(id)}　${effect(id)}`).join('<br>')
  modal('快速穿戴',`<p>${body||'当前没有能填入空位的装备。'}</p><small>仅填充已开放的空位，保留已穿装备。</small>`,[
- ...(plan.length?[['确认穿戴',()=>{for(const p of plan)wear(p.s,p.id,p.index);backpack()},true]]:[]),
- ['返回背包',()=>backpack()]])
+ ...(plan.length?[['确认穿戴',()=>{for(const p of plan)wear(p.s,p.id,p.index);back()},true]]:[]),
+ [fromGear===true?'返回身上装备':'返回背包',back]])
 }
 
 function monster(i,t){
@@ -1956,6 +2180,7 @@ function draw(t){
   else sparkle(x,y,.34+.24*Math.sin(t*2+i))
  }
  foreground(t,width);drift(t,width);miniMap(width);combatHUD(width);showTracked()
+ drawPlayerHits(px-scrollXGame,545-py+viewY)
 }
 function walk(dt){
  skillTick(dt)
@@ -2001,6 +2226,7 @@ function walk(dt){
 }
 function animate(ms){
  let dt=Math.min(.034,(ms-previous)/1000);previous=ms;clock=ms/1000
+ if($('shade').hidden)for(const hit of playerHits)hit.age+=dt
  if(voyage){islandFrame(dt);requestAnimationFrame(animate);return}
  if($('shade').hidden){walk(dt);if($('shade').hidden)tickCombat(dt)}
  draw(clock);requestAnimationFrame(animate)
@@ -2150,7 +2376,10 @@ function dealBlow(i,id){
   chain=chainTime>0&&lastFoe===i?Math.min(12,chain+1):1
   chainTime=1.65;lastFoe=i
   const stats=gearProfile(),crit=chain%3===0||Math.random()*100<stats.crit
-  const amount=Math.round((id<0?stats.attack:stats.magic)*(id===3?2.5:id===1?1.75:1)*(crit?1.65+stats.impact/100:1)*(i===2?1+stats.boss/100:1))
+  const def=id>=4?abilities()[id]:null
+  const base=def?(def[6]?stats.magic:stats.attack):(id<0?stats.attack:stats.magic)
+  const mult=def?def[5]:id===3?2.5:id===1?1.75:1
+  const amount=Math.round(base*mult*(crit?1.65+stats.impact/100:1)*(i===2?1+stats.boss/100:1))
   f.hp=Math.max(0,f.hp-amount)
   numbers.push({target:i,x:enemyX(i,clock),y:(i===2?304:365)-enemyAltitude(i),amount,crit,age:0})
   if(i!==2)scouts[i].dir=Math.sign(enemyX(i,clock)-px)||1
@@ -2161,7 +2390,7 @@ function dealBlow(i,id){
  skillUsed=block=cut=false
  if(id===1)useBattleSkill(i,round)
  else if(id===3){skillUsed=block=true;battle(i,round,'终结技能 · 抵挡一次反击')}
- else battle(i,round,i===2?`第 ${round+1} 阶段 · 答对击破封印`:'护盾已破！答对英语题完成击败。')
+  else battle(i,round,i===2?'答对击破封印':'护盾已破！答对英语题完成击败。')
 }
 function advanceBoss(i,round){
  if(i!==2||round+1===questions[i].length)return false
@@ -2266,6 +2495,7 @@ const letters=[
 ]
 saved.letters??=[0,0,0]
 saved.practiceDays??={}
+saved.adaptive??={recent:[],mode:'auto'}
 const lettersReady=n=>saved.letters[n]===1&&saved.skyCaches[n]
 function routeHint(n){
  const q=saved.errands[n],who=missions[n][0]
@@ -2339,11 +2569,13 @@ function dayKey(offset=0){
 }
 function recordAnswer(n,i,r,correct){
  const stats=saved.practiceDays[dayKey()]??={attempts:0,correct:0,seen:{}}
+ const key=[n,i,r].join(':'),fresh=!stats.seen[key]
  stats.attempts++
  if(correct)stats.correct++
- stats.seen[[n,i,r].join(':')]=true
+ stats.seen[key]=true
  for(const date of Object.keys(saved.practiceDays))if(date<dayKey(-29))delete saved.practiceDays[date]
  save()
+ if(fresh)adaptiveNote(correct)
 }
 function learningReport(){
  const week=Array.from({length:7},(_,i)=>dayKey(i-6))
@@ -2358,8 +2590,9 @@ function learningReport(){
  }).join('')
  modal('近七天 · 学习记录',`<p>角色 ${profile}　战斗答题 ${attempts} 次　答对 ${correct} 次</p>
   <div class="week">${cells}</div><p>练习过 ${seen.size} 道不同题目 · 错题本 ${Object.keys(saved.misses).length} 题</p>
+  <p class="studyNote">${adaptiveLabel()}</p>
   <small>每次战斗作答都计入正确率，包括重试。错题复习、任务和宝箱练习另算。数据保存在本机浏览器。</small>`,
-  [['错题复习',reviewBook,true],['角色属性',characterSheet],['返回游戏',closePanel]])
+  [['六年级家长报告',studyReport],['学习难度',adaptiveReport],['错题复习',reviewBook,true],['角色属性',characterSheet],['返回游戏',closePanel]])
 }
 function profiles(){
  const buttons=[]

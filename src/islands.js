@@ -18,11 +18,14 @@ function islandLog(g){
  const log=saved.isles[g]??={seen:[],won:[],tries:0}
  log.stars??=[]
  log.review??=[]
- if(g===6){
-  log.wide=true
-  log.guards??={}
+ if(g===5){
   log.mastered??=log.won.slice()
+  log.snowNext??={}
+  log.cleared??=[]
+  log.tried??={}
+  log.guards??={}
   log.hunt??={kills:0,chain:0,drops:[],bonus:{},pending:{}}
+  log.wide=true
   if(!log.hunt.target){
    const hunt=log.hunt
    hunt.target=hunt.kills>=2?3:nextHuntTarget()
@@ -31,60 +34,115 @@ function islandLog(g){
     hunt.station??=Math.max(0,Math.min(11,Math.round(((log.x||320)-320)/1080)))
    }
   }
+  if(log.hunt.target===2&&log.hunt.kills<2)log.hunt.target=nextHuntTarget()
+ }
+ if(g===6){
+  log.wide=true
+  log.guards??={}
+  log.mastered??=log.won.slice()
+  log.hunt??={kills:0,chain:0,drops:[],bonus:{},pending:{}}
+  // The same numeric IDs now refer to different questions. Keep world progress.
+  if(!log.bank){
+   log.previousBank={mastered:log.mastered,review:log.review,tries:log.tries}
+   log.bank='yl6-03-07'
+   log.mastered=[]
+   log.review=[]
+   log.tries=0
+   log.hunt.pending={}
+   if(log.expedition)delete log.expedition.trial
+   for(const guard of Object.values(log.guards)){
+    delete guard.id
+    delete guard.queue
+    delete guard.last
+   }
+  }
+  if(!log.hunt.target){
+   const hunt=log.hunt
+   hunt.target=hunt.kills>=2?3:nextHuntTarget()
+   if(hunt.kills>=3){
+    hunt.kills=3
+    hunt.station??=Math.max(0,Math.min(11,Math.round(((log.x||320)-320)/1080)))
+   }
+  }
+  if(log.hunt.target===2&&log.hunt.kills<2)log.hunt.target=nextHuntTarget()
  }
  return log
 }
 function seaChart(){
  saved.isles??={}
- modal('六岛远征 · 选择年级','<div class="sea"></div><small>任意年级均可直达 · 进度为已通过地点数</small>',
- [['角色成长',growthMenu],['主城商街',cityMarket],['怪物图鉴',monsterBook],['每日委托',expeditionBoard],['经典三地图',()=>{leaveSea();classicAtlas()}],['返回',closePanel]])
+ modal('六岛远征 · 选择年级','<div class="sea"></div><small>🔒 已锁定 · 进度为已通过地点数</small>',
+ [['角色成长',growthMenu],['荣耀家园',homeMenu],['主城商街',cityMarket],['怪物图鉴',monsterBook],['每日委托',expeditionBoard],['关卡管理',()=>parentGate()],['经典三地图',()=>{leaveSea();classicAtlas()}],['返回',closePanel]])
  const sea=$('panel').querySelector('.sea')
  ports.forEach((name,g)=>{
   const b=document.createElement('button')
   const log=g&&islandLog(g),n=g?log.won.length:0
   b.innerHTML=emblems[g]+' '+(g?g+'年级 · ':'')+name+(g?`<progress max="12" value="${n}"></progress>${n}/12 ${n===12?'🏅':''}`:' · 六座码头')
-  if(g&&log.review.length)b.append(` · 待复习 ${log.review.length}`)
+   if(g&&log.review.length)b.append(` · 待复习 ${log.review.length}`)
+   if(g&&islandLocked(g))b.prepend('🔒 ')
   b.onclick=()=>g?routePage(g):embark(0)
   sea.append(b)
  })
 }
 function routePage(g){
  const log=islandLog(g)
- const info=g===6?`<br>答对 ${log.mastered.length}/${skySets.flat().length} 题 · 每 2～3 只小怪一题 · ↑↓ 攀爬 · J 群攻 · K 职业技`:''
- modal(ports[g],`<p>${g} 年级 · 探索 ${log.seen.length}/12 · 通过 ${log.won.length}/12 · 作答 ${log.tries} 次<br>跳上浮台收集星星 ${log.stars.length}/11 · 每颗 +1 水晶${info}</p><div class="route"></div>`,
-  [['继续探索',()=>embark(g,log.x),true],
+ const info=g===6?`<br>专项答对 ${log.mastered.length}/${skySets.flat().length} · 每 3～5 只小怪一题 · ${huntSubject()}<br>↑↓ 攀爬 · J 群攻 · 1-4 技能`:''
+  const snow=g===5?`<br>冰雪猎场 · 已答对 ${log.mastered.length}/${snowSets.flat().length} 题 · 击败守卫通关 · ↑↓ 攀爬 · J 群攻 · 1-4 技能`:''
+  modal(ports[g],`<p>${g} 年级 · 探索 ${log.seen.length}/12 · 通过 ${log.won.length}/12 · 作答 ${log.tries} 次<br>跳上浮台收集星星 ${log.stars.length}/11 · 每颗 +1 水晶${info}${snow}</p><div class="route"></div>`,
+   [['继续探索',()=>embark(g,log.x),true],
+   ...(g===5?[['新增专项练习',startSnowPractice],[`冰雪讨伐 ${log.cleared.length}/12`,snowBook]]:[]),
    ...(log.review.length?[[`复习错题（${log.review.length}）`,()=>lesson(g,log.review[0],true)]]:[]),
-   ...(g===6?[['猎场指南',huntGuide],['怪物图鉴',monsterBook],['星门线索',vaultClue]]:[]),['返回航海图',seaChart]])
+   ...(g===6?[['单元营地',studyCamp],['家长报告',studyReport],['猎场指南',huntGuide],['怪物图鉴',monsterBook],['星门线索',vaultClue]]:[]),
+   ...(g>=5?[['学习难度',adaptiveReport]]:[]),['荣耀家园',homeMenu],['返回航海图',seaChart]])
  districts[g].forEach((name,i)=>{
   const b=document.createElement('button')
   b.textContent=(log.review.some(id=>id%12===i)?'↻ ':log.won.includes(i)?'✓ ':log.seen.includes(i)?'◆ ':'')+name
-  if(g===6){
-   const count=log.mastered.filter(id=>id%12===i).length
+   if(g===5)b.append(document.createElement('br'),`${snowTopics[i]} ${log.mastered.filter(id=>id%12===i).length}/${snowSets[i].length}`,document.createElement('br'),`${log.cleared.includes(i)?'🏆 ':i%4===3?'BOSS ':'⚔ '}${snowNames[i]}`)
+   if(g===6){
+    const count=log.mastered.filter(id=>id%12===i).length
    b.append(document.createElement('br'),`${skyTopics[i]} ${count}/${skySets[i].length}`,document.createElement('br'),`${log.guards[i]?.kills?'★ ':''}${skyType(i).name}`)
   }
+  if(stageLocked(g,i))b.prepend('🔒 ')
   b.onclick=()=>embark(g,dock(i,g))
   $('panel').querySelector('.route').append(b)
  })
 }
-const dock=(i,g=voyage?.g)=>320+(g===6?1080:540)*i
-const guardianX=i=>dock(i,6)+795
-// V7 saved the last dock in pixels on a half-width map.
-if(saved.isles?.[6]&&!saved.isles[6].wide){
- const legacy=saved.isles[6]
- if(legacy.x)legacy.x=320+(legacy.x-320)*2
- if(saved.sailing?.g===6)saved.sailing.x=320+(saved.sailing.x-320)*2
- legacy.wide=true
- save()
+const dock=(i,g=voyage?.g)=>320+(g>=5?1080:540)*i
+const guardianX=(i,g=voyage?.g)=>dock(i,g)+795
+// V7 saved the last dock in pixels on a half-width map; V15 widens grade five too.
+for(const g of [5,6]){
+ if(saved.isles?.[g]&&!saved.isles[g].wide){
+  const legacy=saved.isles[g]
+  if(legacy.x)legacy.x=320+(legacy.x-320)*2
+  if(saved.sailing?.g===g)saved.sailing.x=320+(saved.sailing.x-320)*2
+  legacy.wide=true
+  save()
+ }
 }
-const cooldown=i=>Math.max(0,Math.ceil(((islandLog(6).guards[i]?.until||0)-Date.now())/1000))
+const cooldown=i=>Math.max(0,Math.ceil(((islandLog(voyage?.g||6).guards[i]?.until||0)-Date.now())/1000))
 function guardianQuiz(enemy){
  if(enemy.vault)return vaultQuiz(enemy)
- const i=enemy.i
- const log=islandLog(6)
- if(!enemy.hunt&&cooldown(i))return routePage(6)
+ const g=voyage?.g||6,i=enemy.i
+ const log=islandLog(g)
+ if(enemy.miss){
+  const q=log.review[0]
+  if(q==null)return guardianQuiz(huntChallenge(enemy.i))
+  lesson(g,q,false,enemy)
+  return
+ }
+ if(!enemy.hunt&&cooldown(i))return routePage(g)
  const guard=log.guards[i]??={}
  const holder=enemy.hunt?(log.hunt.pending[i]??={}):guard
- if(!holder.id){
+ if(g===6&&enemy.hunt&&!holder.id&&(holder.word||studyLog().unit!=null)){
+  holder.word??=nextWord(studyLog().unit)
+  save()
+  return wordBattle(holder.word,enemy)
+ }
+ if(g===5&&!holder.id){
+  // Grade five keeps its cursor over the station's question bank.
+  holder.id=snowQuestion(i)
+  save()
+ }
+ if(g===6&&!holder.id){
   const ids=skySets[i].slice(1).map((_,j)=>i+12*(j+1))
   if(!guard.queue?.length){
    guard.queue=[]
@@ -92,29 +150,37 @@ function guardianQuiz(enemy){
    if(guard.queue[0]===guard.last)guard.queue.push(guard.queue.shift())
   }
   const other=enemy.hunt?guard.id:log.hunt.pending[i]?.id
-  const next=guard.queue.findIndex(id=>id!==other&&id!==guard.last)
+   const allowed=id=>id!==other&&id!==guard.last
+   const due=studyLog().due
+   let next=guard.queue.findIndex(id=>allowed(id)&&due['q'+id]&&dueNow(due['q'+id]))
+   if(next<0)next=guard.queue.findIndex(allowed)
   holder.id=guard.queue.splice(Math.max(0,next),1)[0]
   save()
  }
- lesson(6,holder.id,false,enemy)
+ lesson(g,holder.id,false,enemy)
 }
 function embark(g,x=320){
+ const station=g===6?Math.max(0,Math.min(11,Math.floor((x-215)/1080))):Math.round((x-320)/540)
+ if(stageLocked(g,station)){
+  if(!voyage)embark(0)
+  return blockedStage(g,station)
+ }
  saved.isles??={}
  stop();closePanel()
  voyage={g,x,y:0,speed:0,dir:1}
- document.querySelector('main').classList.toggle('skyBattle',g===6)
+  document.querySelector('main').classList.toggle('skyBattle',g>=5)
  markPort()
- if(g===6)startSkyCombat(voyage)
+ if(g>=5)startSkyCombat(voyage)
  document.querySelector('main').classList.add('sailing')
 }
 function leaveSea(){
  voyage=null;delete saved.sailing;stop();save()
- document.querySelector('main').classList.remove('sailing','skyBattle')
+  document.querySelector('main').classList.remove('sailing','skyBattle')
  closePanel();guide()
 }
-function markPort(i=voyage.g===6?Math.max(0,Math.min(11,Math.floor((voyage.x-215)/1080))):Math.round((voyage.x-320)/540)){
+function markPort(i=voyage.g>=5?Math.max(0,Math.min(11,Math.floor((voyage.x-215)/1080))):Math.round((voyage.x-320)/540)){
  const {g}=voyage
- voyage.i=i
+  voyage.i=i
  saved.sailing={g,x:dock(i)}
  if(g){
   const log=islandLog(g)
@@ -127,28 +193,41 @@ function visitPort(){
  if(!voyage||!$('shade').hidden)return
  const {g,i,x}=voyage
  if(g===0&&marketAt(x)>=0)return cityShop(marketAt(x))
- if(g===6&&skyInteraction(voyage,true))return
+ if(g>=5&&skyInteraction(voyage,true))return
  if(Math.abs(x-dock(i))>105)return g?routePage(g):seaChart()
  if(!g)return embark(i+1)
- lesson(g,i)
+  lesson(g,i)
 }
 function lesson(g,id,review=false,enemy=null){
  const log=islandLog(g)
- const i=id%12,guard=id>=12
- const [prompt,answer,...others]=g===6?skySets[i][Math.floor(id/12)]:lessons[g][i]
+  const i=id%12,guard=g===6&&id>=12
+  const row=g===6?skySets[i][Math.floor(id/12)]:g===5?snowSets[i][Math.floor(id/12)]:lessons[g][i]
+ const [prompt,answer,...others]=row
+ const started=studyClock()
  const options=[...others]
- options.splice(Math.floor(Math.random()*3),0,answer)
- const title=enemy?.vault?`星门试炼 · ${skyTopics[i]}`:enemy?.hunt?`${enemy.elite?'精英破盾':'猎场挑战'} · ${skyTopics[i]}`:enemy?`${enemy.type.name} · 英语魔法 ${enemy.phase+1}/${enemy.phases}`:districts[g][i]+(g===6?` · ${skyTopics[i]}`:'')
- modal(title,`<div class="spell">${review?`错题复习 · 剩余 ${log.review.length} 题`:`${g} 年级 · ${i+1}/12`}<b>${prompt}</b></div>`,
+ options.splice(Math.floor(Math.random()*(others.length+1)),0,answer)
+ const title=enemy?.miss?'错题怪 · 英语魔法':enemy?.vault?'星门试炼':enemy?.hunt?(enemy.elite?'精英破盾':'猎场挑战'):enemy?`${enemy.type.name} · 英语魔法`:review?'错题复习':districts[g][i]
+ const chargeKey=g===6?'q'+id:`grade${g}-${id}`
+  modal(title,`<div class="spell">${enemy?.snow?`❄️ 破盾挑战 · 第 ${enemy.phase+1}/${enemy.phases} 题<br>`:starPrompt(enemy,chargeKey)}<b>${prompt}</b></div>`,
  [...options.map(o=>[o,()=>{
-  const ok=o===answer,first=ok&&!guard&&!log.won.includes(i)
+   const ok=o===answer,first=ok&&!guard&&!log.won.includes(i)
+   if(ok)chargeNova(chargeKey,enemy)
   const fresh=ok&&g===6&&!log.mastered.includes(id)
   if(fresh)log.mastered.push(id)
   if(ok)log.review=log.review.filter(q=>q!==id)
   else if(!log.review.includes(id))log.review.push(id)
   if(guard&&fresh){saved.gold+=2;coinSound()}
   log.tries++
-  if(g===6&&ok)expeditionDay().correct++
+  if(g===5&&ok){
+   if(!log.mastered.includes(id))log.mastered.push(id)
+   if(!review)log.snowNext[i]=(Math.floor(id/12)+1)%snowSets[i].length
+  }
+  if(g===6){
+   adaptiveFirst('q'+id,ok)
+   recordStudy('q'+id,ok,started)
+   if(ok)expeditionDay().correct++
+  }
+  if(g===5)adaptiveFirst('g5-'+id,ok)
   if(first){log.won.push(i);saved.gold+=5;coinSound()}
   if(enemy?.vault)return vaultAnswer(enemy,id,ok,answer,fresh)
   if(enemy)return enemy.hunt?huntAnswer(enemy,id,ok,answer,fresh):skyAnswer(enemy,id,ok,answer,fresh)
@@ -159,31 +238,62 @@ function lesson(g,id,review=false,enemy=null){
    review?(log.review.length?['下一题',()=>lesson(g,log.review[0],true)]:['完成复习',back]):
    next===undefined?['查看岛屿进度',back]:['下一站',()=>embark(g,dock(next,g))]
   const note=!ok?'已记入错题本':(guard&&fresh?'金币 +2 · ':'')+(review?(log.review.length?`还剩 ${log.review.length} 题`:'本岛错题全部答对！'):'')
-  modal(ok?'回答正确！':'再试试吧',`<p>${prompt}<br>正确答案：${answer}</p><p>${first?'金币 +5 · ':''}通过 ${log.won.length}/12 ${log.won.length===12?'🏅 岛屿守护者':''}</p><small>${note}</small>`,
-  [[...action,true],...(review?[['返回路线',back]]:[['返回岛屿',closePanel]]),['航海图',seaChart]])
- }]),['🔊 朗读',()=>speak(prompt)],['离开',review?()=>routePage(g):closePanel]])
+  modal(ok?'回答正确！':'再试试吧',`<p>${prompt}<br>正确答案：${answer}</p>${!ok?((g===6?studyHint(id):'')+(adaptiveTier()===0?adaptiveHint(g===6?id:undefined):'')):''}<p>${first?'金币 +5 · ':''}通过 ${log.won.length}/12 ${log.won.length===12?'🏅 岛屿守护者':''}</p><small>${note}</small>`,
+  [[...action,true],...(g===5&&ok&&!review?[[`本站下一题（${log.mastered.filter(q=>q%12===i).length}/${snowSets[i].length}）`,()=>lesson(5,snowQuestion(i))]]:[]),...(review?[['返回路线',back]]:[['返回岛屿',closePanel]]),['航海图',seaChart]])
+ }]),...(g===5&&/[\u4e00-\u9fff]/.test(prompt[0])?[]:[['🔊 朗读',()=>speak(prompt)]]),['离开',enemy?.snow?()=>embark(5,dock(i,5)):review?()=>routePage(g):closePanel]],options.length)
  if(g===1)speak(prompt)
 }
 $('visit').onclick=visitPort
-$('skyBag').onclick=()=>backpack()
+ $('skyBag').onclick=()=>backpack()
+ $('skyMap').onclick=seaChart
+ $('skyGear').onclick=()=>equippedView()
+ document.querySelector('main').addEventListener('click',e=>{
+  const a=voyage
+  if(a?.g!==6||e.target.tagName!=='MAIN'||!$('shade').hidden)return
+  const x=a.x-fieldCamera(a,W/scale),y=545-a.y
+  if(Math.abs(e.clientX/scale-x)<50&&e.clientY/scale>y-144&&e.clientY/scale<y)equippedView()
+ })
+ $('skyVitals').onclick=characterSheet
+ $('skyGrow').onclick=growthMenu
+  $('skyDaily').onclick=()=>voyage?.g===5?snowBook():expeditionBoard()
+  $('skyLearn').onclick=()=>voyage?.g===5?routePage(5):studyCamp()
+ $('skyMore').onclick=skyMenu
+ function skyMenu(){
+  modal('冒险菜单',`<p>${ports[voyage.g]} · ${districts[voyage.g][voyage.i]}</p><div class="skyGrid"></div>
+  <small>方向键或 WASD 移动攀爬 · 空格跳跃 · E 互动<br>按住 J 连击 · 1-4 技能 · U 天罚 · 数字键答题 · Esc 返回</small>`,
+  [['继续冒险',closePanel,true]])
+  const entries=[['角色 C',characterSheet],['装备 I',equippedView],['工坊',()=>workshop()],['宠物',petMenu],['图鉴 N',monsterBook],['传送 R',()=>routePage(6)],['星门',vaultClue],['家长报告',studyReport],['猎场指南',huntGuide]]
+  entries.push(['学习难度',adaptiveReport],['家园',homeMenu],['关卡管理',()=>parentGate()],['存档备份',()=>backupMenu()],['切换角色',profiles])
+   if(voyage.g!==6)entries[5]=['传送 R',()=>voyage.g?routePage(voyage.g):seaChart()]
+   if(voyage.g===5){
+    entries[4]=['冰雪讨伐 N',snowBook]
+    entries.splice(6,3,['专项练习',startSnowPractice])
+    $('panel').querySelector('small').textContent='按住 J 连击 · 1-4 技能 · 空格跳跃 · U 天罚 · E 互动'
+   }
+  const grid=$('panel').querySelector('.skyGrid')
+  for(const [name,open] of entries){
+   const button=document.createElement('button')
+   button.textContent=name;button.onclick=open;grid.append(button)
+  }
+ }
 function hop(){if(voyage.speed===0){voyage.climb=null;voyage.grab=.32;voyage.speed=740}}
 function skyTrail(g,i){
- if(g===6)return fieldDecks(i)
+ if(g>=5)return fieldDecks(i)
  const h=88+((g+i)%3)*13
  return [[dock(i)+155,h],[dock(i)+318,h+96]]
 }
 function trailStep(a,dt){
- if(a.g===6&&!a.vault&&climbSky(a,dt))return
+ if(a.g>=5&&!a.vault&&climbSky(a,dt))return
  const from=a.y
  a.speed-=1700*dt
  a.y=from+a.speed*dt
  if(a.y<=0)a.y=a.speed=0
  if(!a.g||a.vault)return
- const i=Math.floor((a.x-320)/(a.g===6?1080:540))
- if(i<0||i>=(a.g===6?12:11))return
+ const i=Math.floor((a.x-320)/(a.g>=5?1080:540))
+ if(i<0||i>=(a.g>=5?12:11))return
  const log=islandLog(a.g)
  for(const [x,h] of skyTrail(a.g,i)){
-  if(Math.abs(a.x-x)<=(a.g===6?212:73)&&from>=h&&a.y<=h){a.y=h;a.speed=0}
+  if(Math.abs(a.x-x)<=(a.g>=5?212:73)&&from>=h&&a.y<=h){a.y=h;a.speed=0}
  }
  const [x,h]=skyTrail(a.g,i)[1]
  if(i<11&&Math.abs(a.x-x)<45&&Math.abs(a.y-h)<55&&!log.stars.includes(i)){
@@ -193,7 +303,26 @@ function trailStep(a,dt){
 $('jump').addEventListener('pointerdown',e=>{
  if(voyage){e.stopImmediatePropagation();hop()}
 },true)
-window.addEventListener('keydown',e=>{
+ window.addEventListener('keydown',e=>{
+ if(e.metaKey||e.ctrlKey||e.altKey||e.isComposing)return
+ if(($('shade').hidden||$('paperDoll')||$('packGrid'))&&['KeyB','KeyI'].includes(e.code)){
+  e.preventDefault();e.stopImmediatePropagation()
+  if(e.repeat)return
+  const bag=e.code==='KeyB'
+  if(!$('shade').hidden&&$(bag?'packGrid':'paperDoll'))closePanel()
+  else if(bag)backpack()
+  else equippedView()
+  return
+ }
+ if(!$('shade').hidden&&(voyage||$('paperDoll')||$('packGrid')||$('gearTabs'))){
+  if(e.repeat)return
+  const panel=$('panel')
+  const key=e.code.match(/^(?:Digit|Numpad)([1-4])$/)
+  const choice=key&&panel.querySelector(`[data-choice="${key[1]}"]`)
+  const target=e.code==='Escape'?panel.querySelector('[data-return]'):choice
+  if(target){e.preventDefault();e.stopImmediatePropagation();target.click()}
+  return
+ }
  if(!$('shade').hidden)return
  if(e.code==='KeyM'){e.stopImmediatePropagation();seaChart();return}
  if(!voyage)return
@@ -202,11 +331,20 @@ window.addEventListener('keydown',e=>{
  keys[e.code]=true
  if(e.code==='Space'){e.preventDefault();hop()}
  if(e.code==='KeyE')visitPort()
- if(voyage.g===6&&e.code==='KeyB')backpack()
- if(e.code==='KeyN')monsterBook()
+ if(e.code==='KeyC')characterSheet()
+  if(e.code==='KeyT')$('skyDaily').click()
+  if(e.code==='KeyL')$('skyLearn').click()
+ if(e.code==='KeyR')voyage.g?routePage(voyage.g):seaChart()
+ if(e.code==='Escape')skyMenu()
+  if(e.code==='KeyN')voyage.g===5?snowBook():monsterBook()
  if(e.code==='KeyG')growthMenu()
- if(voyage.g===6&&e.code==='KeyJ')skyAttack(false)
- if(voyage.g===6&&e.code==='KeyK')skyAttack(true)
+  if(voyage.g>=5&&e.code==='KeyJ')skyAttack(false)
+  if(voyage.g>=5&&e.code==='KeyK')skyAttack(true)
+  if(voyage.g>=5){
+   const digit=e.code.match(/^(?:Digit|Numpad)([1-4])$/)
+   if(digit)skyAttack(Number(digit[1])-1)
+  }
+ if(voyage.g>=5&&e.code==='KeyU')releaseNova()
 },true)
 function skyLandmark(x,i,t){
  const palette=['#67e0ed','#ffa66d','#b7a2ff'],accent=palette[Math.floor(i/4)]
@@ -220,23 +358,32 @@ function skyLandmark(x,i,t){
 }
 function islandFrame(dt){
  const a=voyage,{g}=a,w=W/scale,t=clock
- const left=g===6?dock(a.i)-215:50
- const end=g===6?dock(a.i)+990:dock(districts[g].length-1)+300
+ const left=g>=5?dock(a.i)-215:50
+ const end=g>=5?dock(a.i)+990:dock(districts[g].length-1)+300
  const dir=$('shade').hidden?Math.sign(dx+!!(keys.KeyD||keys.ArrowRight)-!!(keys.KeyA||keys.ArrowLeft)):0
  if(dir)a.dir=dir
- a.x=Math.max(left,Math.min(end,a.x+dir*dt*(345+(g===6?stat('speed'):0))))
+ const previous=a.x
+ a.x=Math.max(left,Math.min(end,a.x+dir*dt*(345+(g>=5?stat('speed'):0))))
+ if(g&&g<5&&dir){
+  const next=Math.round((a.x-320)/540)
+  if(stageLocked(g,next)){a.x=previous;blockedStage(g,next)}
+ }
  if($('shade').hidden)trailStep(a,dt)
- const station=Math.round((a.x-320)/540)
- if(g!==6&&station>=0&&station<districts[g].length&&Math.abs(a.x-dock(station))<=105&&station!==a.i)markPort()
+ const station=g>=5?Math.max(0,Math.min(11,Math.floor((a.x-215)/1080))):Math.round((a.x-320)/540)
+ if(g<5&&station>=0&&station<districts[g].length&&Math.abs(a.x-dock(station))<=105&&station!==a.i)markPort()
  const nearPort=Math.abs(a.x-dock(a.i))<=105
- $('visit').textContent=nearPort?(g?'挑战':'登船')+' · E':(g?'岛内传送':'航海图')
- if(g===6)$('visit').textContent=skyInteraction(a,false)||$('visit').textContent
- if(!g&&marketAt(a.x)>=0)$('visit').textContent=marketNames[marketAt(a.x)]+' · E'
- if(g===6&&$('shade').hidden)tickSkyCombat(a,dt)
- const cam=g===6?fieldCamera(a,w):Math.max(0,Math.min(end-w+50,a.x-w*.43))
+ let visit=nearPort?(g?'挑战':'登船')+' · E':(g?'岛内传送 · E':'航海图')
+ const gate=g>=5&&skyInteraction(a,false)
+ if(gate)visit=gate
+ if(!g&&marketAt(a.x)>=0)visit=marketNames[marketAt(a.x)]+' · E'
+ if($('visit').textContent!==visit)$('visit').textContent=visit
+ $('visit').classList.toggle('nearby',!!gate||nearPort)
+  if(g>=5&&$('shade').hidden)tickSkyCombat(a,dt)
+ const shake=a.battle?.shake>0?Math.sin(t*95)*Math.min(7,a.battle.shake*36):0
+ const cam=(g>=5?fieldCamera(a,w):Math.max(0,Math.min(end-w+50,a.x-w*.43)))+shake
  const hue=[195,163,328,202,34,215,260][g]
  box(0,0,w,760,0,grad(0,570,`hsl(${hue},63%,55%)`,`hsl(${hue},78%,87%)`,'#fff3cf'))
- if(g===6){
+ if(g>=5){
   drawFieldSky(a,w,t)
   for(let j=0;j<55;j++){
    const sx=((j*173-cam*.09)%w+w)%w,sy=22+j*79%290
@@ -245,12 +392,13 @@ function islandFrame(dt){
  }
  oval(w*.74,170,66,66,'#fff6ce')
  for(let j=0;j<25;j++){
-  const x=j*214-(g===6?(cam-dock(a.i)):cam)*.28
+  const x=j*214-(g>=5?(cam-dock(a.i)):cam)*.28
   oval(x,500,165,115+95*Math.sin(j*7),`hsla(${hue},48%,48%,.38)`)
   oval(x+25+15*Math.sin(t*.25),155+45*Math.sin(j),86,19,'#ffffff99')
  }
- box(0,465,w,295,0,g===6?'#c5b5ed':'#48b8ca')
- if(g===6)for(let j=0;j<w/110+2;j++)oval(j*110-cam*.15%110,490,95,51+14*Math.sin(j),'#fff7ed')
+  box(0,465,w,295,0,g>=5?(g===6?'#c5b5ed':'#dff1ff'):'#48b8ca')
+  if(g===5)snowLandscape(w,cam,t)
+ if(g>=5)for(let j=0;j<w/110+2;j++)oval(j*110-cam*.15%110,490,95,51+14*Math.sin(j),'#fff7ed')
  c.save();c.translate(-cam,0)
  for(let j=Math.floor(cam/80);j<(cam+w)/80+1;j++){
   const x=j*80
@@ -260,16 +408,16 @@ function islandFrame(dt){
   oval(x+28,591+j%3*28,13,7,'#ffffff29')
  }
  districts[g].forEach((name,i)=>{
-  if(g===6&&(a.vault||i!==a.i))return
+  if(g>=5&&(a.vault||i!==a.i))return
   const x=dock(i)
-  if(x<cam-(g===6?840:420)||x>cam+w+320)return
+  if(x<cam-(g>=5?840:420)||x>cam+w+320)return
   if(g===1||g===2)groveTree(x+175,545,.82,g===2)
   else if(g===4)at(x+140,545,1,()=>path('M-110 0L0 -205L110 0Z','#e7a44b','#b97644',4))
-  else if(g===5)at(x+160,545,1,()=>path('M-97 0L0 -238L97 0Z','#faffff','#98bada',5))
+   else if(g===5)snowLandmark(x+154,i)
   else if(g===6)skyLandmark(x-112,i,t)
   else if(g)text(emblems[g],x+164,485+9*Math.sin(t+i),94,milk)
-  if(g&&g!==6&&i%3===0)cottage(x-153,545,.62,false)
-  if(g===6)drawHuntDecks(i,t)
+  if(g&&g<5&&i%3===0)cottage(x-153,545,.62,false)
+  if(g>=5)drawHuntDecks(i,t)
   else if(g&&i<11){
    const trail=skyTrail(g,i)
    for(const [sx,h] of trail){
@@ -282,14 +430,14 @@ function islandFrame(dt){
     text('⭐',sx,503-h+5*Math.sin(t*4),34)
    }
   }
-  sprite('character_'+['pink','yellow','purple'][i%3]+'_idle',x+65,546,84,110+3*Math.sin(t*3))
+   if(g!==5)sprite('character_'+['pink','yellow','purple'][i%3]+'_idle',x+65,546,84,110+3*Math.sin(t*3))
   const done=g&&islandLog(g).won.includes(i)
   box(x-96,312,192,43,16,done?'#176950':'#283855ed')
-  text((done?'✓ ':'')+name,x,341,21,milk)
-  if(!done)questBadge(x+65,400,t)
+  text((stageLocked(g,i)?'🔒 ':done?'✓ ':'')+name,x,341,21,milk)
+   if(!done&&g!==5)questBadge(x+65,400,t)
  })
- if(!g)drawMarket(t)
- if(g===6){drawFieldGates(a,t);drawHunt(a,cam,w);drawSkyEnemies(a,cam,w)}
+  if(!g)drawMarket(t)
+ if(g>=5){drawFieldGates(a,t);drawHunt(a,cam,w);drawSkyEnemies(a,cam,w)}
  const old=[px,py,moving,grounded,facing]
  px=a.x;py=a.y;moving=!!dir;grounded=!a.y;facing=a.dir
  courier(t)
@@ -298,12 +446,16 @@ function islandFrame(dt){
   text(islandLog(6).expedition.title,a.x,370-a.y,16,'#fff2a7')
  }
  if(g===6)drawDragon(t)
- if(g===6)drawSkyAttack(a)
+ if(g>=5)drawSkyAttack(a)
  ;[px,py,moving,grounded,facing]=old
  c.restore()
+ drawPlayerHits(a.x-cam,545-a.y-(g===6&&islandLog(6).expedition?.title?52:0))
+  if(g>=5)return drawSkyStatus(a)
  const bw=Math.min(390,w*.65)
+ c.save()
+ if($('skyTools').getBoundingClientRect().left<(bw+30)*scale)c.translate(0,$('skyTools').getBoundingClientRect().bottom/scale)
  box(18,22,bw,80,20,'#203553e8')
  text(a.vault?`星门秘境 · 第 ${a.vault.stage+1}/3 关`:(g===6?districts[6][a.i]:ports[g])+(g?' · '+islandLog(g).won.length+'/12 · ★ '+islandLog(g).stars.length+'/11':''),18+bw/2,53,21,milk)
- text(g===6?`J 攻击 · K ${job()[3]} · N 图鉴 · 空格跳跃`:g?'← → 移动 · 空格跳跃 · E 互动':'码头间有商店 · 靠近按 E 互动',18+bw/2,81,16,'#ffdd89')
- if(g===6)drawSkyStatus(a,bw)
+  text(g===6?`J 攻击 · K ${job()[3]} · N 图鉴 · 空格跳跃`:g?'← → 移动 · 空格跳跃 · E 互动':'码头间有商店 · 靠近按 E 互动',18+bw/2,81,16,'#ffdd89')
+ c.restore()
 }

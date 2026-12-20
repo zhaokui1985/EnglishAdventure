@@ -14,16 +14,18 @@ const skyFields=[
  ['#171332','#b55a86',403,142,548,287]
 ]
 function fieldDecks(i){
- const [,,x,h,u,v]=skyFields[i],left=dock(i,6)
+ const [,,x,h,u,v]=skyFields[i],left=dock(i)
  return [[left+x,h],[left+u,v]]
 }
-function fieldCamera(a,w){
- const left=dock(a.i,6)-280,span=1350
+ function fieldCamera(a,w){
+ const left=dock(a.i)-280,span=1350
+ // Keep the player between the thumb controls, even at the ends of short screens.
+ if(H<=540&&W>H)return a.x-w*.43
  return w>=span?left+(span-w)/2:Math.max(left,Math.min(left+span-w,a.x-w*.43))
 }
 function drawFieldSky(a,w,t){
- const [top,bottom]=a.vault?['#160c35','#67319f']:skyFields[a.i]
- box(0,0,w,550,0,grad(0,540,top,bottom,a.vault?'#eb87cf':'#ffe2bc'))
+ const [top,bottom]=a.vault?['#160c35','#67319f']:a.g===5?['#5f9fd6','#eef8ff']:skyFields[a.i]
+ box(0,0,w,550,0,grad(0,540,top,bottom,a.vault?'#eb87cf':a.g===5?'#ffffff':'#ffe2bc'))
  const base=w*.65
  for(let j=0;j<8;j++){
   const x=base+(j-4)*158-(a.x-dock(a.i))*.12
@@ -50,25 +52,27 @@ function fieldGate(x,y,label,color,t){
  text(label,x,y-115,15,'#fff4ca')
 }
 function drawFieldGates(a,t){
- const x=dock(a.i,6)
+ const x=dock(a.i)
  if(a.vault){
   fieldGate(x,545,'退出秘境','#9bebff',t)
   return
  }
  fieldGate(x-176,545,'回主城','#71eae7',t)
- fieldGate(x+946,545,a.i===11?'回云端港':'下一站','#ffcf76',t)
- const [u,v]=fieldDecks(a.i)[1]
- if(vaultUnlocked())fieldGate(u+163,545-v,'星门秘境','#fc93ef',t)
- else text('✧',u+163,510-v,25+4*Math.sin(t*2),'#fffdc4')
+ fieldGate(x+946,545,a.i===11?(a.g===6?'回云端港':'回雪松镇'):'下一站','#ffcf76',t)
+ if(a.g===6){
+  const [u,v]=fieldDecks(a.i)[1]
+  if(vaultUnlocked())fieldGate(u+163,545-v,'星门秘境','#fc93ef',t)
+  else text('✧',u+163,510-v,25+4*Math.sin(t*2),'#fffdc4')
+ }
 }
 function skyInteraction(a,activate){
- const [u,v]=fieldDecks(a.i)[1],x=a.x-dock(a.i,6)
+ const g=a.g,[u,v]=fieldDecks(a.i)[1],x=a.x-dock(a.i)
  let label,action
  if(a.vault){
   label='退出秘境';action=()=>modal('离开星门？','<p>下次将从第一关重新挑战。</p>',[['退出秘境',exitVault],['继续战斗',closePanel,true]])
  }else if(x<-108){label='回主城';action=()=>embark(0,dock(5,0))}
- else if(x>=886){label=a.i===11?'回云端港':'下一站';action=()=>embark(6,dock((a.i+1)%12,6))}
- else if(Math.abs(a.x-u-163)<57&&Math.abs(a.y-v)<47){label='星门';action=vaultClue}
+ else if(x>=886){label=a.i===11?(g===6?'回云端港':'回雪松镇'):'下一站';action=()=>embark(g,dock((a.i+1)%12,g))}
+ else if(g===6&&Math.abs(a.x-u-163)<57&&Math.abs(a.y-v)<47){label='星门';action=vaultClue}
  else return ''
  if(activate)action()
  return label+' · E'
@@ -177,7 +181,7 @@ function expeditionBoard(){
   <div class="relicStats">20 金币 + 4 星尘 · ${d.claimed?'今天已领取':ready?'可以领取':'当地时间午夜重置'}</div>
   <p>击败精英 ${book.elites} 次 · 秘境通关 ${book.clears} 次</p>
   <small>${titles.map(([name,yes,rule])=>`${yes?'★':'◇'} ${name} · ${rule}`).join('<br>')}</small>`,
-  [...actions,['怪物图鉴',monsterBook],['星门线索',vaultClue],['关闭',closePanel]])
+  [...actions,['每日学习',studyCamp],['怪物图鉴',monsterBook],['星门线索',vaultClue],['关闭',closePanel]])
 }
 function vaultUnlocked(){return islandLog(6).stars.length>=3}
 function vaultClue(){
@@ -189,6 +193,7 @@ function vaultClue(){
   [...(ready&&atGate?[['进入秘境',enterVault,true]]:[]),['选择猎场',()=>routePage(6)],['关闭',closePanel]])
 }
 function enterVault(){
+ if(stageLocked(6,'vault'))return modal('🔒 星门秘境已锁定','<p>请家长在六年级关卡管理中开放秘境。</p>',[['关卡管理',()=>parentGate(6)],['返回',closePanel]])
  const a=voyage
  if(!a||a.g!==6||a.vault||!vaultUnlocked()||skyInteraction(a,false)!=='星门 · E')return
  if(huntDue(huntLog()))return guardianQuiz(huntChallenge(huntLog().station))
@@ -222,7 +227,7 @@ function vaultAnswer(m,id,ok,answer,fresh){
  if(!ok){
   a.battle.streak=huntLog().chain=0;save()
   const feedback=skyHurt(m,true)
-  if(feedback)modal('幻影反击',`<p>${feedback} · 正确答案：${answer}</p>`,[['再试一次',()=>vaultQuiz(m),true],['退出秘境',exitVault]])
+  if(feedback)modal('幻影反击',`<p>${feedback} · 正确答案：${answer}</p>${studyHint(id)}`,[['再试一次',()=>vaultQuiz(m),true],['退出秘境',exitVault]])
   return
  }
  delete book.trial[a.vault.stage]

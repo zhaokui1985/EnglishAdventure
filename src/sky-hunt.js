@@ -1,17 +1,20 @@
 // Each dock owns one ground patrol, two walkable decks and a shielded captain.
-const huntLog=()=>islandLog(6).hunt
-const nextHuntTarget=()=>Math.random()<.5?2:3
+const huntLog=(g=voyage?.g||6)=>islandLog(g).hunt
+const nextHuntTarget=()=>3+Math.floor(Math.random()*3)
 const huntDue=log=>log.kills>=log.target
 const huntBuff=key=>huntLog().bonus[key]>Date.now()
 const huntXP=n=>gain(n*(huntBuff('xp')?2:1))
 function huntGuide(){
  modal('云海猎场',`<p>每站右侧有 8 只小怪。靠近梯子或绳索，用 ↑↓、W/S 或摇杆攀爬。按住 J 攻击至多 3 只，K 最多 8 只。</p>
-  <p>每轮随机击败 2 或 3 只普通怪挑战一题。金色精英和守卫需用英语魔法破盾。暗影骑士 3 层，天空巨龙 5 层。</p>
+  <p>⚡ 普通题 +25、精英 +40、守卫 +50，战斗连对额外 +5。错题到期前重答 +5。满 100 按 U 或点天罚，雷击身边 ${starfallRadius} 范围内的敌人、清除附近飞弹、护体 3 秒。精英和守卫仍须答题破盾。</p>
+  <small>小地图：青色是自己，红色是敌人，金色是精英或星星，紫色是星门。点击打开传送路线。</small>
+  <p>每轮击败 3～5 只普通怪挑战一题。金色精英答对必掉装备，守卫需用英语魔法破盾。暗影骑士 3 层，天空巨龙 5 层。</p>
+  <p>每连对一题暴击率 +2 个百分点，上限 +10。单元营地可切换小怪题库、复习到期错题。</p>
  <p>连对 1 题回血，3 题攻击 +20%，5 题双倍经验，8 题装备掉率翻倍，10 题全屏魔法，20 题宝箱。限时效果持续 60 秒。</p>
   <small>靠近拾取，孵化后的宠物可扩大拾取范围。每只普通怪 5～10 秒重生。左侧传送门回主城，右侧传送门去下一站。靠近后按 E。</small>`,[['星门线索',vaultClue],['返回路线',()=>routePage(6),true]])
 }
 function skyClimbs(i){
- const [[x,h],[u,v]]=skyTrail(6,i)
+ const [[x,h],[u,v]]=skyTrail(voyage?.g||6,i)
  return [{x:x-169,lo:0,hi:h},{x:Math.round((x+u)/2)+19,lo:h,hi:v}]
 }
 function climbSky(a,dt){
@@ -39,21 +42,22 @@ function drawHuntDecks(i,t){
    for(let y=top+5;y<bottom;y+=14)line('#ffda93',5,r.x-3,y,r.x+4,y+6)
   }
  }
- const decks=skyTrail(6,i)
+ const decks=skyTrail(voyage?.g||6,i)
  for(const [x,h] of decks){
   box(x-212,545-h,424,23,9,'#533b79')
   box(x-213,542-h,426,12,6,'#b1f2ff')
   for(let k=-180;k<=180;k+=60)oval(x+k,561-h,3,3,'#fac67b')
  }
- if(i<11&&!islandLog(6).stars.includes(i)){
+ if(i<11&&!islandLog(voyage?.g||6).stars.includes(i)){
   const [x,h]=decks[1]
   text('⭐',x,437-h+Math.sin(t*3)*5,31)
  }
 }
 const patrolSlots=[[238,0],[375,0],[510,0],[235,135],[352,135],[485,135],[405,270],[650,270]]
 function spawnScout(i,k,elite=false){
+ const g=voyage?.g||6
  const [offset,layer]=patrolSlots[k]
- const [center,base]=layer?skyTrail(6,i)[layer===135?0:1]:[dock(i,6),0]
+ const [center,base]=layer?skyTrail(g,i)[layer===135?0:1]:[dock(i,g),0]
  const home=center+offset-(layer===135?352:layer?536:0)
  const type=skyTypes[(i+k)%5],max=(14+i+type.armor*2)*(elite?3:1)
  return {i,k,base,x:home,home,y:base,type,elite,hunt:true,max,hp:max,dir:k%2?-1:1,
@@ -127,7 +131,7 @@ function collectHuntLoot(a){
  let picked=0,gold=0,gear=0,gems=0
  for(let i=log.drops.length-1;i>=0;i--){
   const d=log.drops[i]
-  if(a.g===6&&(d.field??Math.floor((d.x-215)/1080))!==a.i)continue
+  if(a.g>=5&&(d.field??Math.floor((d.x-215)/1080))!==a.i)continue
   if(Math.abs(d.x-a.x)>(pet?280+saved.growth.bond*15:78)||Math.abs(d.y-a.y)>(pet?165:65))continue
   bankHuntDrop(d);log.drops.splice(i,1)
   picked++;gold+=d.gold;gems+=d.gem||0;gear+=+(d.gear!=null)
@@ -140,7 +144,7 @@ function collectHuntLoot(a){
 const huntChallenge=i=>({hunt:true,i,type:{name:'猎场试炼'}})
 function defeatScout(m,bonus=false){
  const b=voyage.battle,log=huntLog()
- recordMonster(m)
+ if(voyage.g===6)recordMonster(m)
  m.dead=b.time+5+Math.random()*5
  huntPoof(m)
  huntXP(m.elite?8:1)
@@ -151,7 +155,7 @@ function hitPack(a,targets,force,stats=gearProfile()){
  const b=a.battle,log=huntLog()
  let elite=null
  for(const f of targets){
-  const crit=Math.random()<.18+stats.crit/100
+  const crit=Math.random()<.18+stats.crit/100+comboCrit()
   const damage=Math.min(f.hp,Math.max(2,Math.floor(force*(crit?1.75+stats.impact/100:1))-f.type.armor))
   f.hp-=damage;f.flash=.16
   f.x=Math.max(f.home-70,Math.min(f.home+70,f.x+Math.sign(f.x-a.x)*20))
@@ -165,7 +169,8 @@ function hitPack(a,targets,force,stats=gearProfile()){
  if(targets.some(f=>f.dead))save()
  if(elite||huntDue(log)){
   b.held=false
-  const source=elite||huntChallenge(log.station)
+  const miss=!elite&&islandLog(voyage?.g||6).review.length&&Math.random()<.4
+  const source=elite||(miss?{hunt:true,miss:true,i:log.station,type:{name:'错题怪'}}:huntChallenge(log.station))
   guardianQuiz(source)
  }
 }
@@ -195,21 +200,30 @@ function huntCombo(i){
  return '生命 +1'
 }
 function huntAnswer(m,id,ok,answer,fresh){
- const log=huntLog(),b=voyage.battle
+ const log=huntLog(),b=voyage.battle,g=voyage?.g||6
  if(!ok){
   b.streak=log.chain=0;save()
   const feedback=skyHurt(m,true)
-  if(feedback)modal('再来一次',`<p>${feedback} · 已加入错题本</p><p>正确答案：${answer}</p>`,
+   if(feedback)modal('再来一次',`<p>${feedback} · 已安排复习</p><p>正确答案：${answer}</p>${g===6?studyHint(id):adaptiveHint()}`,
    [['再试一次',()=>guardianQuiz(m),true],['返回猎场',closePanel]])
   return
  }
  delete log.pending[m.i]
- islandLog(6).guards[m.i].last=id
+ if(typeof id==='number')islandLog(g).guards[m.i].last=id
  if(m.elite)defeatScout(m)
  else{log.kills=0;log.target=nextHuntTarget();delete log.station}
+ if(m.miss){
+  islandLog(g).review=islandLog(g).review.filter(q=>q!==id)
+  saved.gold+=5
+ }
  const reward=huntCombo(m.i)
- b.grace=2;save();coinSound()
- modal(m.elite?'★ 击败精英':'英语魔法成功',`<p>连对 ${log.chain} 题 · ${reward}</p><small>${fresh?'首次答对 · 金币 +2':''}</small>`,
+  b.grace=Math.max(b.grace,2);save();coinSound()
+ if(!m.elite){
+  closePanel()
+  skyHint(`答对！连对 ${log.chain} · ${reward}${m.miss?' · 错题怪 +5 金币':''}${fresh?' · 金币 +2':''}`)
+  return
+ }
+ modal('★ 击败精英',`<p>连对 ${log.chain} 题 · ${reward}</p><small>${fresh?'首次答对 · 金币 +2':''}</small>`,
   [['继续冒险',closePanel,true]])
 }
 function drawHunt(a,cam,w){
@@ -235,7 +249,18 @@ function drawHunt(a,cam,w){
   const y=519-d.y+5*Math.sin(b.time*5+d.x)
   text(d.chest?'🎁':'🪙',d.x,y,d.chest?36:22)
   if(d.gem)text('💎',d.x-23,y,20)
-  if(d.gear!=null)text(itemName(d.gear).split(' ')[0],d.x+24,y,24)
+  if(d.gear!=null){
+   const grade=items[d.gear].grade||0
+   if(grade>=2){
+    const color=['','','#6be4ff','#da91ff','#ffb334','#ff5874','#fff4a1'][grade]
+    const top=y-54-10*grade
+    const beam=c.createLinearGradient(0,top,0,y)
+    beam.addColorStop(0,color+'00');beam.addColorStop(1,color+'dd')
+    box(d.x+13,top,22,y-top,6,beam)
+    text('✦',d.x+24,top+10*Math.sin(b.time*4),19,color)
+   }
+   text(itemName(d.gear).split(' ')[0],d.x+24,y,24)
+  }
  }
 }
 function drawHuntEffects(a){
@@ -253,10 +278,4 @@ function drawHuntEffects(a){
   }
   c.restore()
  }
-}
-function drawHuntStatus(a,width){
- const log=huntLog()
- const labels=['power','xp','loot'].map((key,i)=>huntBuff(key)?['攻击','经验','掉率'][i]+Math.ceil((log.bonus[key]-Date.now())/1000)+'s':'').filter(Boolean)
- box(18,174,width,32,12,'#20183add')
- text(`答题进度 ${log.kills}/${log.target} · ${labels.join(' ')||'金币 '+saved.gold+' · 水晶 '+saved.gems}`,18+width/2,196,16,'#fff1af')
 }

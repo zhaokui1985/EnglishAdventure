@@ -83,19 +83,29 @@ function profileLine(){
  const sets=p.counts.map((n,i)=>n?`${relicSets[i].name} ${n}/6`:'').filter(Boolean)
  return `<div class="relicStats">力量 ${p.strength} · 敏捷 ${p.agility} · 智力 ${p.mind} · 幸运 ${p.luck}<br>物攻 ${p.attack} · 魔攻 ${p.magic} · 额外暴击率 ${p.crit}%<br>暴击伤害 +${p.impact}% · 首领伤害 +${p.boss}%${sets.length?'<br>'+sets.join('　'):''}</div>`
 }
-function compareRelic(id){
+// A relative equipment score, including active set and class modifiers.
+function gearScore(p=gearProfile()){
+ return Math.round(p.attack*5+p.magic*4+p.hp*3+p.guard*7+p.heal*5+p.speed*.25+p.range*.2+p.crit*2+p.impact+p.boss)
+}
+function previewStats(id,s){
+ const next=saved.worn.slice()
+ if(suit(next[s]))next[1]=next[3]=null
+ if(suit(id))next[1]=next[3]=id
+ else next[s]=id
+ return gearProfile(next)
+}
+function compareRelic(id,slot=null){
  const it=items[id],now=gearProfile(),lines=[]
- const positions=suit(id)?[1]:it.positions
+ const positions=slot!=null?[slot]:suit(id)?[1]:it.positions
  for(const s of positions){
-  const next=saved.worn.slice()
-  if(suit(next[s]))next[1]=next[3]=null
-  if(suit(id))next[1]=next[3]=id
-  else next[s]=id
-  const after=gearProfile(next)
+  const after=previewStats(id,s)
+  const change=(v,label)=>`<b class="${v>0?'gearGain':v<0?'gearLoss':''}">${label}</b>`
   const diff=['attack','magic','hp','crit','impact','boss','speed','range','guard','heal']
-   .filter(k=>after[k]!==now[k]).map(k=>relicLine([k,after[k]-now[k]]))
-  const previous=saved.worn[s]
-  lines.push(`${slots[s]} · ${previous==null?'空位':itemName(previous)} → ${diff.join('，')||'战斗属性不变'}`)
+   .filter(k=>after[k]!==now[k]).map(k=>change(after[k]-now[k],relicLine([k,after[k]-now[k]])))
+  const replacingBoth=suit(id)||suit(saved.worn[s])
+  const previous=[...new Set((replacingBoth?[1,3]:[s]).map(pos=>saved.worn[pos]).filter(n=>n!=null))]
+  lines.push(`${replacingBoth?'上下装':slots[s]} · ${previous.map(itemName).join('、')||'空位'} → ${diff.join('，')||'战斗属性不变'}`)
+  lines.push(change(gearScore(after)-gearScore(now),`参考战力 ${gearScore(now)} → ${gearScore(after)}`))
  }
  if(it.setId!=null){
   const set=relicSets[it.setId]
@@ -106,20 +116,20 @@ function compareRelic(id){
 const dustValue=it=>2+(it.grade||0)*2+(it.plus||0)
 function salvageRelic(index){
  const id=saved.bag[index],it=items[id]
- if(it?.base==null)return backpack()
+ if(it?.base==null||gearLocked(id))return backpack()
  const dust=dustValue(it)
  modal('确认分解？',`<p>${it.name}</p><p>${effect(id)}</p><p>获得星尘 ×${dust}。分解后无法找回。</p>`,[
   ['取消',()=>backpack(index)],['确认分解',()=>{
-   if(saved.bag[index]!==id)return backpack()
+   if(saved.bag[index]!==id||gearLocked(id))return backpack()
    saved.bag[index]=null;saved.dust+=dust;refill();save();coinSound();backpack()
   }]])
 }
 function rerollRelic(index){
  const id=saved.bag[index],it=items[id]
- if(it?.setId==null)return backpack()
+ if(it?.setId==null||gearLocked(id))return backpack()
  modal('潜能重铸',`<p>${it.name}</p><p>当前：${relicLine(it.potential)}</p><p>消耗 3 星尘，随机换成另一种潜能。套装、品质和强化等级不变。</p><small>持有 ${saved.dust} 星尘</small>`,[
   ...(saved.dust>=3?[['确认重铸',()=>{
-   if(saved.bag[index]!==id||saved.dust<3||items[id]!==it)return backpack()
+   if(saved.bag[index]!==id||saved.dust<3||items[id]!==it||gearLocked(id))return backpack()
    saved.dust-=3
    const record=saved.gearRecords[id-gearStart]
    record.potential=rollPotential(record.grade,it.potential[0])

@@ -1,6 +1,8 @@
-# EnglishAdventure V11
+# EnglishAdventure V15
 
-On an island, press G for talents, class promotion and dragon training. In grade six, each round of two or three ordinary monsters triggers a quiz. Mobile controls use a larger directional pad.
+On an island, press G for talents, class promotion, the skill library and dragon training. In grade five and six, each round of three to five ordinary monsters triggers a quiz. Press U at full energy for Starfall. Press I for equipment and B for the bag. Build the standalone game with `pwsh -File build.ps1`.
+
+Each class has eight skills; equip four into the side buttons and unlock more by level (Q/W/R/F on classic maps, 1-4 in sky and snow battles). Adaptive difficulty tunes enemy health and damage from each day's first-attempt accuracy, and parents can pin a fixed tier. The home screen shows eight progress badges, and wrong answers can summon retryable "wrong-question monsters". Grade five now shares grade six's hunt-field and guardian combat, themed for snow.
 
 Visit the market from the sea chart, press N on an island to open the bestiary, and collect three platform stars to unlock the three-stage Star Gate challenge in the grade-six hunting grounds.
 

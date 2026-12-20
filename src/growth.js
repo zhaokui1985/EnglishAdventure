@@ -36,6 +36,7 @@ function growthMenu(){
    ${profileLine()}
   </div>`,[
   ['职业进阶',promotionMenu,true],['宠物培养',petMenu],['经典技能',()=>training()],
+  ['学习难度',adaptiveReport],['荣耀家园',homeMenu],
   ['重置天赋',()=>{
    g.ranks.fill(0);life=Math.min(life,maxHP());save();growthMenu()
   }],['返回游戏',closePanel]])
@@ -68,7 +69,8 @@ function promotionMenu(){
  [...actions,['切换基础职业',dress],['返回成长',growthMenu]])
 }
 function petXP(){
- return Object.keys(saved.wordsSeen).length+(saved.isles?.[6]?.mastered?.length||0)+saved.growth.bond
+ const sky=saved.isles?.[6]
+ return Object.keys(saved.wordsSeen).length+(sky?.previousBank?.mastered.length||0)+(sky?.mastered?.length||0)+(sky?.study?.spellCount||0)+saved.growth.bond
 }
 function petSummary(){
  if(!saved.egg)return '达到 Lv.3 后可在宠物培养中领养龙蛋，或击败荆棘王获得。'

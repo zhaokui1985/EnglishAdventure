@@ -2,7 +2,7 @@
 <html lang="zh">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>英语创世大陆 V11 · 星龙觉醒</title>
+<title>英语创世大陆 V15 · 冰雪猎场</title>
 <link rel="stylesheet" href="src/game.css">
 <canvas id="world"></canvas>
 <main><button id="port">航海图 M</button><button id="visit">互动 E</button><button id="tracker" hidden></button><button id="atlas">地图 · 任务</button>
@@ -12,15 +12,50 @@
 <div id="stick" role="group" aria-label="方向摇杆：左右移动，上下攀爬"><i></i><i></i><i></i><i></i><div id="nub"></div></div>
 <button id="jump" aria-label="跳跃"><svg viewBox="0 0 32 32"><path stroke-width="5" d="M7 15l9-9 9 9M16 7v18"/></svg></button>
 <button id="act" hidden></button><div id="tip">拖动摇杆移动 · 点喇叭听线索</div>
-<div id="skyPad"><button id="skyBag">🎒 背包 B</button><button id="skyStrike">攻击 J</button><button id="skySkill">技能 K</button></div>
+<div id="skyPad">
+ <div id="skyTop">
+  <button id="skyVitals" aria-label="角色属性 C">
+   <span id="skyName"></span>
+   <span class="meter"><i id="hpFill"></i><b id="hpValue"></b></span>
+   <span class="meter"><i id="xpFill"></i><b id="xpValue"></b></span>
+  </button>
+  <nav id="skyTools" aria-label="冒险快捷栏">
+   <button id="skyMap">🗺️<span>地图</span><kbd>M</kbd></button>
+   <button id="skyBag">🎒<span>背包</span><kbd>B</kbd></button>
+   <button id="skyGear">🛡️<span>装备</span><kbd>I</kbd></button>
+   <button id="skyGrow">🌱<span>成长</span><kbd>G</kbd></button>
+   <button id="skyDaily">📜<span>任务</span><kbd>T</kbd></button>
+   <button id="skyLearn">📖<span>练习</span><kbd>L</kbd></button>
+   <button id="skyMore">☰<span>更多</span><kbd>Esc</kbd></button>
+  </nav>
+ </div>
+ <div id="skyInfo"><b id="skyPlace"></b><span id="skyProgress"></span><span id="skyWallet"></span><span id="skyDifficulty"></span></div>
+ <div id="skyMessage"></div>
+ <button id="skyNova" aria-label="星陨天罚 U"><span>⚡ 天罚</span><b id="novaMeter"></b></button>
+ <button id="skyRadar" aria-label="猎场小地图 · 点击传送"><canvas id="radarCanvas" width="400" height="132"></canvas></button>
+ <button id="skyStrike" aria-label="按住连续攻击 J">攻击 J</button>
+ <div id="skySkills" role="group" aria-label="技能栏">
+  <button id="skySkill0" aria-label="技能 1"><b></b><small>1</small></button>
+  <button id="skySkill" aria-label="技能 2"><b></b><small>2</small></button>
+  <button id="skySkill2" aria-label="技能 3"><b></b><small>3</small></button>
+  <button id="skySkill3" aria-label="技能 4"><b></b><small>4</small></button>
+ </div>
+</div>
 </main>
 <div id="shade" hidden><section class="card" id="panel"></section></div>
 <script src="src/relics.js"></script>
 <script src="src/growth.js"></script>
 <script src="src/game.js"></script>
-<script src="src/lessons.js"></script>
+<script src="src/adaptive.js"></script>
+ <script src="src/lessons.js"></script>
+  <script src="src/words.js"></script>
+  <script src="src/snow.js"></script>
+  <script src="src/snow-combat.js"></script>
+ <script src="src/study.js"></script>
 <script src="src/islands.js"></script>
 <script src="src/sky-combat.js"></script>
 <script src="src/sky-hunt.js"></script>
 <script src="src/expedition.js"></script>
+<script src="src/home.js"></script>
+<script src="src/parents.js"></script>
 <script src="src/start.js"></script></html>
