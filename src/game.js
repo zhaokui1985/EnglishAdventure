@@ -1584,11 +1584,34 @@ function courier(t){
  const name=jobOutfits[saved.job][saved.outfits[saved.job]||0]
  const img=art[name]
  if(!img?.naturalWidth)return
- const bob=moving&&grounded?Math.abs(Math.sin(15*t))*4:Math.sin(t*3)*1.5
  const h=148,w=img.naturalWidth*h/img.naturalHeight
+ let bounce=0,lean=0,sx=1,sy=1
+ if(grounded){
+  if(moving){
+   const r=Math.sin(13*t)
+   bounce=Math.abs(r)*5
+   lean=r*.055
+   const s=Math.sin(26*t)
+   sx=1+s*.04;sy=1-s*.04
+  }else{
+   bounce=Math.sin(2.4*t)*2
+   const s=Math.sin(4.8*t)
+   sx=1+s*.015;sy=1-s*.015
+  }
+ }else{
+  lean=(moving?.04:0)+.035
+  sx=.94;sy=1.07
+ }
+ // Ground shadow shrinks and fades with height.
+ const sh=Math.max(.3,1-py/300)
+ c.save();c.globalAlpha=.2*(1-py/600)
+ c.translate(px,545);c.scale(sh,sh)
+ oval(0,0,w*.3,11,'#171026')
+ c.restore()
  c.save()
- c.translate(px,545-py-bob)
- c.scale(facing||1,1)
+ c.translate(px,545-py-bounce)
+ c.rotate(lean*facing)
+ c.scale(facing*sx,sy)
  c.drawImage(img,-w/2,-h,w,h)
  c.restore()
 }
