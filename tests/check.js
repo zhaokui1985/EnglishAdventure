@@ -808,6 +808,18 @@ function verify(){
    saved.home={earned:{}}
    closePanel()
   }
+  let submittedWord=false
+  modal('查词测试','<div class="spell"><b>Apple, hello!</b></div>',[['blue',()=>submittedWord=true]],1)
+  $('panel').querySelector('.dictTerm').click()
+  check(wordCard.open&&wordCard.textContent.includes('苹果'),'dictionary case and punctuation')
+  wordCard.close()
+  $('panel').querySelector('.dictOption').click()
+  check(!submittedWord&&wordCard.open&&wordCard.textContent.includes('蓝色'),'lookup without answering')
+  wordCard.close()
+  $('panel').querySelector('[data-answer]').click()
+  check(submittedWord,'answer after lookup')
+  check(schoolMeaning('went').includes('去')&&schoolMeaning('don’t').includes('不'),'word forms')
+  closePanel()
   document.title='PASS '+count
 }
 window.onload=()=>{try{if(Object.values(art).filter(i=>i.naturalWidth).length!==spriteNames.length)throw Error("sprites");verify()}catch(e){document.title='FAIL '+e.message+' '+e.stack.slice(0,260)}}

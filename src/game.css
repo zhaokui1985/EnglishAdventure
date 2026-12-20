@@ -317,3 +317,14 @@ main.skyBattle #visit.nearby{background:#ffd368;box-shadow:0 0 0 2px #8b4f42,0 0
  #wornDetail{margin:5px 0 0;padding:4px}
  #panel:has(#paperDoll)>button,#panel #wornActions button{padding:5px 9px}
 }
+.dictTerm{cursor:help;text-decoration:underline dotted;text-underline-offset:.19em;touch-action:manipulation}
+.dictTerm:hover,.dictTerm:focus{background:#ffc85255;border-radius:4px}
+.dictOption{display:inline-grid;place-items:center;width:30px;min-height:28px;margin-left:4px;background:#fff8;border-radius:10px;cursor:help;vertical-align:middle}
+.dictOption:before{content:'📖';font-size:16px}
+#wordCard{margin:auto;padding:0;max-width:88vw;max-height:84dvh;border:3px solid #855338;border-radius:22px;color:#472b47;background:#fff8df;text-align:center;box-shadow:0 10px 34px #21102755}
+#wordCard::backdrop{background:#21143477}
+#wordCard section{padding:20px;min-width:min(260px,72vw);overflow-wrap:anywhere}
+#wordCard strong{font-size:24px;color:#295e83}
+#wordCard p{white-space:pre-line;font-size:19px;line-height:1.55;margin:12px 0}
+#wordCard button{margin:4px;padding:9px 16px}
+#wordCard,#wordCard *{touch-action:pan-y}

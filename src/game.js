@@ -76,13 +76,15 @@ function modal(title,body,actions,choiceCount=0){
  let index=0
  for(let [label,fn,primary] of actions){
  let el=document.createElement('button');el.textContent=label;el.onclick=fn;if(primary)el.className='primary'
+ if(index<choiceCount)el.dataset.answer=''
  if(choices&&index<answers){el.dataset.choice=String(index+1);choices.append(el)}
  else $('panel').append(el)
  if(fn===closePanel||label==='离开'||label==='取消'||String(label).startsWith('返回'))el.dataset.return=''
  index++
  }
+ if(typeof enableDictionary==='function')enableDictionary()
 }
-function closePanel(){$('shade').hidden=true}
+function closePanel(){$('shade').hidden=true;$('wordCard')?.close()}
 saved.gold??=0
 saved.gems??=0
 saved.paid??={}
@@ -148,7 +150,7 @@ function battle(i,round=0,note=''){
    battle(i,round,'敌人反击！'+feedback)
   },true]
  }).filter(([label])=>!cut||label!==options[2]),
- ...skillUsed?[]:[['✦ '+job()[3],()=>useBattleSkill(i,round)]],['撤退',closePanel]])
+ ...skillUsed?[]:[['✦ '+job()[3],()=>useBattleSkill(i,round)]],['撤退',closePanel]],cut?2:3)
 }
 function reward(key,gold,gems=0){
  if(saved.paid[key]===day())return '今日已领奖'

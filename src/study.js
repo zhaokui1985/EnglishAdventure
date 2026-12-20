@@ -228,7 +228,7 @@ function presentStudy(k,title,finish,exit,enemy=null){
   answer(input.value)
  }
  const choices=spell?[['提交拼写',submit,true],['暂时不会',()=>answer('')]]:shuffledStudy([card.answer,...card.others]).map(o=>[o,()=>answer(o)])
- const reveal=()=>{$('panel').querySelector('.spell b').textContent=card.audio}
+ const reveal=()=>{$('panel').querySelector('.spell b').textContent=card.audio;enableDictionary()}
  const read=()=>listen&&!window.speechSynthesis?reveal():speak(card.audio)
  modal(title,`<div class="spell">${starPrompt(enemy,k)}<b>${card.prompt}</b>
  ${spell?'<input id="studyInput" aria-label="英文拼写" placeholder="输入英文" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off"><br>按百词表拼写，某人用 sb.，某事用 sth.':''}</div>`,
