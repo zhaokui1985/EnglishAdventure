@@ -193,7 +193,7 @@ function verify(){
     embark(5,guardianX(0))
     {
      const b=voyage.battle,foe=b.foes[0]
-     check(foe.phases===1&&b.pack.length===20&&snowNames.includes(foe.type.name),'snow hunt layout '+foe.phases+'/'+b.pack.length+'/'+foe.type.name)
+     check(foe.phases===1&&b.pack.length===25&&snowNames.includes(foe.type.name),'snow hunt layout '+foe.phases+'/'+b.pack.length+'/'+foe.type.name)
      b.pack=[]
      const hp=foe.hp
      for(let n=0;n<20&&$('shade').hidden;n++){b.delay=0;skyAttack(!n&&!b.skill)}
@@ -287,7 +287,7 @@ function verify(){
   embark(6,dock(0,6))
   {
   const hunt=huntLog(),b=voyage.battle
-  check(b.pack.length===20&&b.foes.length===1&&newSkyEnemy(10).phases===3&&newSkyEnemy(11).phases===5,'hunt layout')
+  check(b.pack.length===25&&b.foes.length===1&&newSkyEnemy(10).phases===3&&newSkyEnemy(11).phases===5,'hunt layout')
   routePage(6);click('猎场指南');click('返回路线');closePanel()
   for(const r of skyClimbs(0)){
    voyage.x=r.x;keys.ArrowUp=true
@@ -455,7 +455,7 @@ function verify(){
    check(!!$('panel').querySelector('.atelier'),'town workshop')
    for(let i=0;i<12;i++){
     embark(6,dock(i,6))
-    check(voyage.battle.pack.length===20&&voyage.battle.pack.every(m=>m.i===i)&&voyage.battle.foes[0].i===i,'local population')
+    check(voyage.battle.pack.length===25&&voyage.battle.pack.every(m=>m.i===i)&&voyage.battle.foes[0].i===i,'local population')
     for(const r of skyClimbs(i)){
      voyage.x=r.x;keys.KeyW=true
      for(let n=0;n<39;n++)trailStep(voyage,.02)

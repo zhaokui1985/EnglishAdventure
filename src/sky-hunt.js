@@ -61,12 +61,36 @@ function drawHuntDecks(i,t){
   text('⭐',x,437-h+Math.sin(t*3)*5,31)
  }
 }
+// Scattered ledges with crystals, pines and flowers, styled per grade.
+function drawFieldDecor(a,cam,w,t){
+ const snow=a.g===5
+ for(const [ox,h] of decorDecks){
+  const x=dock(a.i)+ox
+  if(x<cam-240||x>cam+w+240)continue
+  if(snow){
+   box(x-150,545-h,300,22,10,'#bfe4f7')
+   box(x-152,542-h,304,11,5,'#ffffff')
+  }else{
+   box(x-150,545-h,300,22,10,'#3f2f66')
+   box(x-152,542-h,304,11,5,'#b1f2ff')
+  }
+  const d=Math.abs(Math.floor((ox+h)/131))%3
+  if(d===0)crystal(x-60,h+4,.38)
+  else if(d===1){
+   if(snow)at(x+30,545-h+2,.3,()=>{path('M-20 0 L0 -64 L20 0Z','#4f8f72','#357055',3);path('M-11 -20 L0 -64 L11 -20 L6 -33 L0 -26 L-6 -33Z','#ffffff')})
+   else groveTree(x+30,545-h+2,.3,false)
+  }else flower(x+70,545-h+4,.4,snow?'#ffffff':'#ffcf40')
+  for(let k=-110;k<=110;k+=110)oval(x+k,561-h,3,3,snow?'#cfe9ff':'#fac67b')
+ }
+}
 const patrolBase=[[238,0],[375,0],[510,0]]
-const patrolDeck=[[235,135],[352,135],[485,135],[405,270],[650,270]]
+const patrolDeck=[[235,135],[352,135],[485,135],[405,270],[650,270],[940,235],[1640,115],[2320,270],[3020,155],[3760,225]]
 const patrolSlots=[
  ...Array.from({length:5}).flatMap((_,seg)=>patrolBase.map(([x,y])=>[x+seg*1080,y])),
  ...patrolDeck
 ]
+// Decorative floating ledges, styled per grade, some holding patrol monsters.
+const decorDecks=[[-420,185],[940,235],[1640,115],[2320,270],[3020,155],[3760,225],[4360,135]]
 function spawnScout(i,k,elite=false){
  const g=voyage?.g||6
  const [offset,layer]=patrolSlots[k]

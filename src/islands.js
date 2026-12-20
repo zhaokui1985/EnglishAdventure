@@ -443,6 +443,7 @@ function islandFrame(dt){
   else if(g)text(emblems[g],x+164,485+9*Math.sin(t+i),94,milk)
   if(g&&g<5&&i%3===0)cottage(x-153,545,.62,false)
   if(g>=5)drawHuntDecks(i,t)
+  if(g>=5)drawFieldDecor(a,cam,w,t)
   else if(g&&i<11){
    const trail=skyTrail(g,i)
    for(const [sx,h] of trail){
