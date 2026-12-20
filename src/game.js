@@ -1585,32 +1585,33 @@ function courier(t){
  const img=art[name]
  if(!img?.naturalWidth)return
  const h=148,w=img.naturalWidth*h/img.naturalHeight
- let bounce=0,lean=0,sx=1,sy=1
+ let bounce=0,lean=0,sway=0,sx=1,sy=1
  if(grounded){
   if(moving){
-   const r=Math.sin(13*t)
-   bounce=Math.abs(r)*5
-   lean=r*.055
-   const s=Math.sin(26*t)
-   sx=1+s*.04;sy=1-s*.04
+   // Natural walk: smooth two-beat bounce, forward lean, gentle rock.
+   const s=Math.sin(11*t),s2=Math.sin(22*t)
+   bounce=(1-Math.cos(11*t))*2.6
+   lean=.06+s*.02
+   sway=s2*.015
+   sx=1+s2*.05;sy=1-s2*.05
   }else{
-   bounce=Math.sin(2.4*t)*2
-   const s=Math.sin(4.8*t)
-   sx=1+s*.015;sy=1-s*.015
+   // Idle: breathe in place and shift weight, feet stay planted.
+   const b=Math.sin(2.1*t)
+   sx=1+b*.013;sy=1-b*.013
+   sway=Math.sin(1.15*t)*.018
   }
  }else{
-  lean=(moving?.04:0)+.035
-  sx=.94;sy=1.07
+  lean=.055
+  sx=.95;sy=1.07
  }
- // Ground shadow shrinks and fades with height.
  const sh=Math.max(.3,1-py/300)
  c.save();c.globalAlpha=.2*(1-py/600)
  c.translate(px,545);c.scale(sh,sh)
  oval(0,0,w*.3,11,'#171026')
  c.restore()
  c.save()
- c.translate(px,545-py-bounce)
- c.rotate(lean*facing)
+ c.translate(px+sway*w*.2,545-py-bounce)
+ c.rotate((lean+sway)*facing)
  c.scale(facing*sx,sy)
  c.drawImage(img,-w/2,-h,w,h)
  c.restore()
