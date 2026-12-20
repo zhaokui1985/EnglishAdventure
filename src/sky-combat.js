@@ -1,12 +1,12 @@
 // Combat is local to the island visit. Question queues and rewards belong to the profile.
 const skyTypes=[
- {name:'云朵史莱姆',lv:1,mode:'hop',speed:78,armor:0},
- {name:'飞翼蜜蜂',lv:3,mode:'fly',speed:128,armor:0},
- {name:'星光蘑菇',lv:5,mode:'hop',speed:105,armor:1},
- {name:'雷电精灵',lv:8,mode:'bolt',speed:77,armor:1},
- {name:'天空石像',lv:12,mode:'stone',speed:65,armor:5},
- {name:'暗影骑士',lv:15,mode:'dash',speed:104,armor:3},
- {name:'天空巨龙',lv:20,mode:'dragon',speed:92,armor:4}
+ {name:'云朵史莱姆',lv:1,mode:'hop',speed:78,armor:0,sprite:'ms_slime'},
+ {name:'飞翼蜜蜂',lv:3,mode:'fly',speed:128,armor:0,sprite:'ms_bubbling'},
+ {name:'星光蘑菇',lv:5,mode:'hop',speed:105,armor:1,sprite:'ms_mushroom'},
+ {name:'雷电精灵',lv:8,mode:'bolt',speed:77,armor:1,sprite:'ms_jellyfish'},
+ {name:'天空石像',lv:12,mode:'stone',speed:65,armor:5,sprite:'ms_stump'},
+ {name:'暗影骑士',lv:15,mode:'dash',speed:104,armor:3,sprite:'ms_ghoststump'},
+ {name:'天空巨龙',lv:20,mode:'dragon',speed:92,armor:4,sprite:'ms_skyguardian'}
 ]
 const skyTypeIndex=i=>[0,1,0,2,1,3,2,4,3,4,5,6][i]
 const skyType=i=>{
@@ -305,38 +305,20 @@ function drawSkyEnemies(a,cam,w){
   const wait=m.vault?0:cooldown(m.i)
   if(wait){text(`↻ ${wait}s`,guardianX(m.i),516,20,'#34285b');continue}
   const x=m.x,y=545-m.y,t=b.time,mode=m.type.mode
-  oval(x,540,42,7,'#36295044')
+  const boss=mode==='dragon'
+  oval(x,540,boss?70:42,7,'#36295044')
   if(m.wind>0){
-   oval(x,538,94,10,'#ff43488c')
-   text('!',x,y-132,32,'#ff343f')
+   oval(x,538,boss?120:94,10,'#ff43488c')
+   text('!',x,y-(boss?170:132),32,'#ff343f')
   }
   c.save()
   if(m.flash)c.filter='brightness(1.9)'
-  if(mode==='dragon'){
-   c.save();c.translate(x,y-44);c.scale(m.dir,1)
-   const flap=Math.sin(t*6)*12
-   path(`M-14 0 L-89 ${-69+flap} L-78 -9 L-41 -19 L-24 14Z`,'#b890ff','#442367',4)
-   path('M0 12 L-90 21 L-60 38 L6 35Z','#6637a0','#442367',4)
-   oval(0,2,41,37,'#703db8');oval(11,10,23,25,'#ffe799')
-   path('M20 -42 L9 -82 L47 -54 L64 -82 L65 -38Z','#ffc95c','#492767',4)
-   box(14,-58,59,50,17,'#8950c6');box(45,-37,42,28,10,'#aa7cea')
-   oval(52,-43,8,8,'#fff6bd');oval(55,-43,3,6,'#392044')
-   c.restore()
-  }else if(mode==='stone'||mode==='dash'){
-   const hue=mode==='stone'?'#75869f':'#41275e'
-   box(x-34,y-78,68,75,12,hue)
-   for(const side of [-1,1])box(x+side*40-12,y-58,24,45,8,hue)
-   box(x-25,y-60,50,16,7,'#25193d')
-   for(const side of [-1,1])oval(x+side*11,y-52,6,4,'#ffbe56')
-   text(mode==='stone'?'◆':'⚔',x,y-12,29,'#f8cb61')
-  }else{
-   const frame=Math.sin(t*11)>0?'a':'b'
-   const name=mode==='fly'?'bee_'+frame:mode==='bolt'?'fly_'+frame:m.type.lv===5?'mushroom_red':'slime_normal_walk_'+frame
-   sprite(name,x,y,84,80)
-   if(mode==='bolt')text('ϟ',x,y-12,38,'#ffed75')
-  }
+  const h=boss?150:80
+  c.translate(x,y+Math.sin(t*6+m.i)*3)
+  c.scale(m.dir||1,1)
+  spriteFit(m.type.sprite,0,0,h)
   c.restore()
-  const top=y-(mode==='dragon'?162:116)
+  const top=y-(boss?162:96)
   box(x-78,top,156,36,10,'#281943ec')
   text(`Lv.${m.type.lv} ${m.type.name}`,x,top+18,15,'#fff5be')
   box(x-68,top+24,136,6,3,'#684565')

@@ -230,13 +230,14 @@ function drawHunt(a,cam,w){
  const b=a.battle
  for(const m of b.pack){
   if(m.dead||m.x<cam-60||m.x>cam+w+60)continue
-  const x=m.x,y=545-m.y,s=m.elite?69:54,frame=Math.sin(b.time*10+m.k)>0?'a':'b'
-  const image=['slime_normal_walk_'+frame,'bee_'+frame,'mushroom_red','fly_'+frame,'slime_spike_walk_'+frame][(m.i+m.k)%5]
+  const x=m.x,y=545-m.y,s=m.elite?84:64
   oval(x,543-m.base,24,5,'#321c4f44')
-  if(m.elite)oval(x,y-30,43,45,'#ffcf5288')
+  if(m.elite)oval(x,y-30,46,48,'#ffcf5288')
   c.save()
   if(m.flash)c.filter='brightness(1.8)'
-  sprite(image,x,y,s,s)
+  c.translate(x,y+Math.sin(b.time*5+m.k)*3)
+  c.scale(m.dir||1,1)
+  spriteFit(m.type.sprite,0,0,s)
   c.restore()
   box(x-24,y-s-8,48,6,3,'#40213e')
   box(x-23,y-s-7,46*m.hp/m.max,4,2,m.elite?'#ffd04e':'#f57077')

@@ -1,4 +1,4 @@
-# EnglishAdventure V16
+# EnglishAdventure V17
 
 On an island, press G for talents, class promotion, the skill library and dragon training. In grade five and six, each round of three to five ordinary monsters triggers a quiz. Press U at full energy for Starfall. Press I for equipment and B for the bag. Build the standalone game with `pwsh -File build.ps1`.
 

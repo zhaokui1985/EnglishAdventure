@@ -1639,7 +1639,7 @@ function sky(t){
  for(let i=0;i<84;i++){let x=rand()*width,y=570+rand()*180;line('#ffffff9a',3,x,y,x+18+10*Math.sin(t*3+i),y)}
 }
 let enemyNear=-1
-const spriteNames=["fly_b","slime_spike_walk_b","slime_normal_walk_b","grass_purple","snail_walk_a","bee_b","gem_blue","gem_yellow","gem_red","slime_fire_walk_a","mushroom_red","character_yellow_idle","snail_walk_b","bee_a","grass","slime_spike_walk_a","character_purple_idle","slime_fire_walk_b","slime_normal_walk_a","character_pink_idle","fly_a"]
+const spriteNames=["fly_b","slime_spike_walk_b","slime_normal_walk_b","grass_purple","snail_walk_a","bee_b","gem_blue","gem_yellow","gem_red","slime_fire_walk_a","mushroom_red","character_yellow_idle","snail_walk_b","bee_a","grass","slime_spike_walk_a","character_purple_idle","slime_fire_walk_b","slime_normal_walk_a","character_pink_idle","fly_a","ms_slime","ms_bubbling","ms_mushroom","ms_jellyfish","ms_stump","ms_ghoststump","ms_skyguardian","ms_npc1","ms_npc2","ms_npc3"]
 // Kenney New Platformer Pack 1.1 (CC0). Embedded for offline play.
 const art={}
 for(const name of spriteNames){
@@ -1649,6 +1649,14 @@ for(const name of spriteNames){
 function sprite(name,x,y,w,h=w){
  const img=art[name]
  if(!img?.naturalWidth)return false
+ c.drawImage(img,x-w/2,y-h,w,h)
+ return true
+}
+// Draw a sprite preserving its aspect ratio, scaled to the given height.
+function spriteFit(name,x,y,h){
+ const img=art[name]
+ if(!img?.naturalWidth)return false
+ const w=img.naturalWidth*h/img.naturalHeight
  c.drawImage(img,x-w/2,y-h,w,h)
  return true
 }

@@ -1,4 +1,4 @@
-param([string]$Output=(Join-Path $PSScriptRoot 'Adventure-V16.html'))
+param([string]$Output=(Join-Path $PSScriptRoot 'Adventure-V17.html'))
 $ErrorActionPreference='Stop'
 $html=Get-Content "$PSScriptRoot/index.html" -Raw -Encoding utf8
 $css=Get-Content "$PSScriptRoot/src/game.css" -Raw -Encoding utf8

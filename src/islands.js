@@ -447,7 +447,8 @@ function islandFrame(dt){
     text('⭐',sx,503-h+5*Math.sin(t*4),34)
    }
   }
-   if(g!==5)sprite('character_'+['pink','yellow','purple'][i%3]+'_idle',x+65,546,84,110+3*Math.sin(t*3))
+   if(g>=5)spriteFit(['ms_npc1','ms_npc2','ms_npc3'][i%3],x+65,546+Math.sin(t*2+i)*2,62)
+   else if(g)sprite('character_'+['pink','yellow','purple'][i%3]+'_idle',x+65,546,84,110+3*Math.sin(t*3))
   const done=g&&islandLog(g).won.includes(i)
   box(x-96,312,192,43,16,done?'#176950':'#283855ed')
   text((stageLocked(g,i)?'🔒 ':done?'✓ ':'')+name,x,341,21,milk)

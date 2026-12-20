@@ -794,4 +794,4 @@ function verify(){
   }
   document.title='PASS '+count
 }
-window.onload=()=>{try{if(Object.values(art).filter(i=>i.naturalWidth).length!==21)throw Error("sprites");verify()}catch(e){document.title='FAIL '+e.message+' '+e.stack.slice(0,260)}}
+window.onload=()=>{try{if(Object.values(art).filter(i=>i.naturalWidth).length!==spriteNames.length)throw Error("sprites");verify()}catch(e){document.title='FAIL '+e.message+' '+e.stack.slice(0,260)}}
