@@ -466,7 +466,7 @@ function islandFrame(dt){
   if(!g)drawMarket(t)
  if(g>=5){drawFieldGates(a,t);drawHunt(a,cam,w);drawSkyEnemies(a,cam,w)}
  const old=[px,py,moving,grounded,facing]
- px=a.x;py=a.y;moving=!!dir;grounded=!a.y;facing=a.dir
+ px=a.x;py=a.y;moving=!!dir;grounded=!a.speed;facing=a.dir
  courier(t)
  if(g===6&&islandLog(6).expedition?.title){
   box(a.x-55,351-a.y,110,26,12,'#422460df')

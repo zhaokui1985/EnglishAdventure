@@ -226,6 +226,7 @@ function skyAttack(skill){
  const nearest=m||pack[0]
  if(offensive&&!nearest){skyHint('向怪物靠近再攻击');return}
  if(nearest){b.end=nearest.x;a.dir=Math.sign(nearest.x-a.x)||a.dir}
+ if(offensive)animateHero(b.end,m?m.y:nearest.base,!!def)
  if(slot>=0){
   if(slot===1)b.skill=Math.max(1,def[2]-saved.growth.ranks[4]*.4)
   else b.cd[slot]=Math.max(1,def[2]-saved.growth.ranks[4]*.4)

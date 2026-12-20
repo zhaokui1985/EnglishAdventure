@@ -721,6 +721,17 @@ function verify(){
    for(let j=0;j<6;j++){
     saved.job=j
     const kit=abilities()
+    if(j<2){
+     const before=c.getTransform()
+     animateHero(px+120,py,true)
+     for(const phase of [0,.35,.72,.95]){
+      heroAction.start=performance.now()-520*phase
+      courier(phase)
+      const after=c.getTransform()
+      check(after.a===before.a&&after.e===before.e&&after.f===before.f,'hero transform '+j+' '+phase)
+     }
+     heroAction=null
+    }
     check(kit.length===8&&kit.every(s=>kinds.includes(s[4])&&s[2]>0&&s[3]>=1),'skill kit '+j)
     check(loadout().length===4&&loadout().every(id=>id>=0&&id<8),'four slots '+j)
    }

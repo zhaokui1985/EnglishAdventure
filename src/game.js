@@ -596,6 +596,7 @@ function strike(id=-1){
  const x=target<0?px+facing*reach:enemyX(target,clock)
  if(target>=0)facing=Math.sign(x-px)||facing
  swing=id<0?.38:.55
+ animateHero(x,py,id>=0)
  const fx={id,x:px,y:py,dir:facing,age:0,duration:swing,end:x,target}
  casts.push(fx)
  fx.reach=reach
@@ -738,6 +739,12 @@ function dress(){
  $('slots').append(ob)
  const refreshOutfit=()=>{
   const j=+$('profession').value
+  styles.forEach((items,i)=>{
+   const b=$('slots').children[i+1]
+   const labels=j<2&&i===4?['职业武器','流星杖','水晶剑']:j<2&&i===3?['原色','配色二','配色三']:items
+   if(b)b.textContent='↻ '+labels[look[i]]
+  })
+  if(j<2){ob.textContent='↻ '+['晨曦','暮色','极光'][saved.outfits[j]||0];return}
   ob.textContent='↻ 装扮 '+((saved.outfits[j]||0)+1)
  }
  ob.onclick=()=>{
@@ -755,14 +762,20 @@ function dress(){
  refreshOutfit()
  styles.forEach((items,i)=>{
   const b=document.createElement('button');b.textContent='↻ '+items[look[i]]
-  b.onclick=()=>{look[i]=(look[i]+1)%items.length;b.textContent='↻ '+items[look[i]];renderPortrait(+$('profession').value)}
+  b.onclick=()=>{look[i]=(look[i]+1)%items.length;refreshOutfit();renderPortrait(+$('profession').value)}
   $('slots').append(b)
  })
+ refreshOutfit()
  renderPortrait(+$('profession').value)
 }
 function renderPortrait(job=saved.job){
  const ctx=c
  c=$('portrait').getContext('2d');c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,232,288)
+ if(job<2){
+  try{c.translate(98,260);c.scale(1.48,1.48);drawHero(job,1,false,false,null,true)}
+  finally{c=ctx}
+  return
+ }
  const name=jobOutfits[job][saved.outfits[job]||0]
  const img=art[name]
  if(img?.naturalWidth){
@@ -1323,6 +1336,10 @@ function wornArt(){
   if(rank(0)===3)path('M-16 0 L-20 -22 L-7 -14 L0 -30 L8 -14 L20 -22 L16 0Z',colors[3],plum,3)
   egg(0,0,6,6,'#ff678b',plum,2)
  })
+ wornWeapon()
+}
+function wornWeapon(){
+ const colors=['','#91db70','#ffd667','#75e6ff']
  if(items[saved.worn[2]]?.setId!=null)drawRelicWeapon()
  else if(rank(2))at(22,-26,1,()=>{
   c.rotate(.76)
@@ -1580,7 +1597,134 @@ function cottage(x,y,s,post){
  box(-53,-9,106,12,5,bark)
  })
 }
+let heroAction
+function animateHero(x,y,skill){
+ if(saved.job<2)heroAction={job:saved.job,x,y,skill,start:performance.now()}
+}
+function drawHero(j,t,walk,air,action,preview=false){
+ const mage=j===1,ink='#302440',gold='#ffd577'
+ const tone=(saved.outfits[j]||0)+look[3]
+ const cloth=(mage?['#5742ae','#236495','#247e84']:['#ce354c','#78366b','#20778b'])[tone%3]
+ const light=mage?'#86faff':'#ffae45'
+ const skin=['#ffdab8','#d99668','#945743'][look[0]],hair=['#884345','#6682bc','#b83f74'][look[1]]
+ const step=walk?Math.sin(t*14):0,breath=Math.sin(t*2.5)
+ const p=action?(performance.now()-action.start)/(action.skill?520:290):1
+ const wind=Math.sin(Math.min(1,p*4)*Math.PI),hit=Math.sin(Math.max(0,Math.min(1,(p-.2)*1.25))*Math.PI)
+ const equipped=!preview||j===saved.job
+ const armor=equipped&&rank(1)?relicColor(1,['', '#91db70','#ffd667','#75e6ff'][rank(1)]):mage?'#8979ed':'#b9d4ea'
+ c.save()
+ for(const side of [-1,1]){
+  const x=side*(10+step*14),y=-7-(air?9+side*5:Math.max(0,side*Math.cos(t*14))*Number(walk)*10)
+  line(ink,13,side*8,-28,x,y)
+  egg(x,y,11,7,side<0?'#51304a':'#884451',ink,2)
+  line(gold,2,x-5,y-3,x+4,y-3)
+ }
+ c.translate(hit*7-wind*3,breath-3*Math.abs(step))
+ c.rotate(.06*Number(walk)+.09*hit-.08*wind)
+ const tail=walk||air?24:0
+ at(-15,-56,1,()=>{
+  c.rotate(-.09*Math.sin(t*5)-tail*.021)
+  path('M0 0 Q-21 7 -31 42 L-17 37 L-12 43 L9 33Z',cloth,ink,3)
+  line(gold,2,-25,34,-16,30,-11,35,2,30)
+ })
+ egg(-19+step*10,-34,9,11,armor,ink,3)
+ path('M-15 -55 L15 -55 L23 -18 L0 -13 L-23 -18Z',cloth,ink,3)
+ path('M-18 -50 L0 -45 L18 -50 L14 -32 L0 -26 L-14 -32Z',armor,ink,2)
+ line(gold,3,-15,-29,0,-24,15,-29)
+ if(mage)for(const x of [-13,0,13])sparkle(x,-21,.32)
+ egg(0,-46,24,7,cloth,ink,2)
+ egg(1,-44,5,5,gold,ink,2)
+ at(0,-80+breath,1,()=>{
+  c.rotate(step*.045)
+  egg(0,0,36,33,hair,ink,3)
+  egg(4,6,31,25,skin,ink,2)
+  path('M-29 8 Q-37 -31 0 -31 Q35 -31 36 0 L21 -9 L18 -2 L7 -12 Q0 0 -13 1 L-10 -8Z',hair,ink,2)
+  for(const x of [-8,17]){
+   if(t%3.8<.13)line(ink,3,x-4,9,x+4,9)
+   else{oval(x,9,5,7,ink);oval(x-1,6,2,2,milk)}
+   oval(x+(x<0?-6:6),16,5,2,'#f39489')
+  }
+  path('M1 18 Q5 22 10 17',null,ink,2)
+  if(mage||look[2]===1){
+   path('M-33 -20 Q-22 -64 20 -67 L38 -56 L19 -55 L34 -18Z',cloth,ink,3)
+   egg(0,-20,47,9,cloth,ink,3);sparkle(0,-25,1)
+   line(gold,2,35,-56,37,-46);egg(37,-43,4,4,light,ink,1)
+  }else{
+   path('M-37 -1 Q-39 -45 3 -41 Q33 -40 37 -7 L5 -14Z',armor,ink,3)
+   path('M-6 -35 Q-19 -61 -44 -38 L-30 -39 L-34 -29Z',cloth,ink,3)
+   line(gold,4,-30,-9,5,-20,31,-13)
+  }
+  if(look[2]!==1)for(const d of [-1,1])at(d*23,-30,.72,()=>{
+   c.rotate(d*.35+step*.15)
+   if(look[2]===2)path('M-12 0 L0 -24 L12 0Z',milk,ink,3)
+   else{egg(0,-11,8,18,milk,ink,3);egg(0,-12,4,12,'#ffa7aa')}
+  })
+  if(equipped&&rank(0))sparkle(-23,-13,1.1)
+ })
+ at(23-step*9+hit*12,-35-wind*14,1,()=>{
+  c.rotate(-wind*.85+hit*(mage?.53:1.34)+step*.12)
+  if(equipped&&rank(2)){c.translate(-22,26);wornWeapon();c.translate(22,-26)}
+  else{
+   c.rotate(mage?.29:.66)
+   line(ink,8,0,14,0,-55);line(gold,4,0,12,0,-54)
+   if(look[4]===1||mage&&!look[4]){
+    egg(0,-57,13,13,gold,ink,2)
+    path('M0 -75 L10 -58 L0 -44 L-10 -58Z',light,ink,2);sparkle(0,-60,.65)
+   }else{
+    path('M-8 -12 L-10 -54 L0 -73 L10 -54 L8 -12Z',look[4]?'#72eeff':'#daeeff',ink,3)
+    line('#6c96cb',3,0,-56,0,-14);line(gold,6,-14,-12,14,-12)
+   }
+  }
+  egg(0,0,9,9,armor,ink,3)
+ })
+ c.restore()
+}
+function heroEffects(a,p){
+ const ice=a.job===1,k=Math.min(1,Math.max(0,(p-.18)*1.6)),color=ice?'#74edff':'#ff8231'
+ const x=(a.x-px)*facing,y=py-a.y-55
+ c.save()
+ c.globalAlpha*=Math.min(1,(1-p)*4)
+ if(ice){
+  at(0,-5,1,()=>{
+   c.scale(1,.25);c.rotate(p*3)
+   egg(0,0,53,53,'#77eaff44',color,3)
+   for(let i=0;i<6;i++){c.rotate(Math.PI/3);line(milk,2,-37,-20,37,-20);sparkle(0,-44,.5)}
+  })
+  for(let i=a.skill?-2:0;i<=(a.skill?2:0);i++){
+   const u=Math.max(0,Math.min(1,k*1.4-Math.abs(i)*.18))
+   at(42+(x+i*25-42)*u,-90+(y+90)*u-75*Math.sin(Math.PI*u),1,()=>{
+    c.rotate(u*1.4);path('M-8 0 L0 -16 L8 0 L0 28Z',color,'#4283d3',2);line(milk,3,0,-10,0,15)
+   })
+  }
+ }else{
+  at(30+(x-30)*k,-60+(y+60)*k,a.skill?1.25:.85,()=>{
+   c.rotate(-1.1+1.6*k)
+   path('M-40 -72 Q82 -5 -36 67 Q31 0 -40 -72','#ff562bcb',color,4)
+   path('M-29 -65 Q60 0 -27 60',null,'#fff8af',5)
+  })
+ }
+ if(k>.65)for(let i=0;i<10;i++){
+  const r=(k-.65)*152,dx=Math.cos(i*2.4),dy=Math.sin(i*2.4)
+  line(i%2?milk:color,3,x+dx*r,y+dy*r,x+dx*(r+10),y+dy*(r+10))
+ }
+ c.restore()
+}
 function courier(t){
+ if(saved.job<2){
+  const a=heroAction?.job===saved.job?heroAction:null
+  const p=a?(performance.now()-a.start)/(a.skill?520:290):1
+  at(px,545-py,1,()=>{
+   c.scale(facing,1)
+   c.save()
+   c.rotate(-.29*flash)
+   const land=Math.max(0,1-(t-landTime)*5)*.13
+   c.scale(1+land,1-land)
+   drawHero(saved.job,t,moving&&grounded,!grounded,p<1?a:null)
+   c.restore()
+   if(p<1)heroEffects(a,p)
+  })
+  return
+ }
  const skin=['#ffdab8','#d99668','#945743'][look[0]],hair=['#884345','#6682bc','#b83f74'][look[1]]
  let run=moving&&grounded?Math.sin(15*t):0
  at(px,545-py-Math.abs(run)*4,1.05,()=>{
