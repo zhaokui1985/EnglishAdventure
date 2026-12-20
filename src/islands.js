@@ -301,10 +301,10 @@ function trailStep(a,dt){
  if(i<0||i>=(a.g>=5?12:11))return
  const log=islandLog(a.g)
  for(const [x,h] of skyTrail(a.g,i)){
-  if(Math.abs(a.x-x)<=(a.g>=5?1060:73)&&from>=h&&a.y<=h){a.y=h;a.speed=0}
+  if(Math.abs(a.x-x)<=(a.g>=5?212:73)&&from>=h&&a.y<=h){a.y=h;a.speed=0}
  }
  const [x,h]=skyTrail(a.g,i)[1]
- if(i<11&&Math.abs(a.x-x)<(a.g>=5?225:45)&&Math.abs(a.y-h)<55&&!log.stars.includes(i)){
+ if(i<11&&Math.abs(a.x-x)<(a.g>=5?45:45)&&Math.abs(a.y-h)<55&&!log.stars.includes(i)){
   log.stars.push(i);saved.gems++;save();coinSound()
  }
 }

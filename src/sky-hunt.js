@@ -15,7 +15,7 @@ function huntGuide(){
 }
 function skyClimbs(i){
  const [[x,h],[u,v]]=skyTrail(voyage?.g||6,i)
- return [{x:x-845,lo:0,hi:h},{x:Math.round((x+u)/2)+95,lo:h,hi:v}]
+ return [{x:x-169,lo:0,hi:h},{x:Math.round((x+u)/2)+19,lo:h,hi:v}]
 }
 function climbSky(a,dt){
  a.grab=Math.max(0,(a.grab||0)-dt)
@@ -23,7 +23,7 @@ function climbSky(a,dt){
  if(a.grab||Math.abs(dx)>.55||keys.ArrowLeft||keys.ArrowRight||keys.KeyA||keys.KeyD){
   a.climb=null;return false
  }
- if(!a.climb&&dir)a.climb=skyClimbs(a.i).find(r=>Math.abs(a.x-r.x)<160&&a.y>=r.lo&&a.y<=r.hi&&(dir>0?a.y<r.hi:a.y>r.lo))
+ if(!a.climb&&dir)a.climb=skyClimbs(a.i).find(r=>Math.abs(a.x-r.x)<32&&a.y>=r.lo&&a.y<=r.hi&&(dir>0?a.y<r.hi:a.y>r.lo))
  const r=a.climb
  if(!r)return false
  a.x=r.x;a.speed=0
@@ -32,35 +32,46 @@ function climbSky(a,dt){
  return true
 }
 function drawHuntDecks(i,t){
+ const snow=voyage?.g===5
+ const rope=snow?'#5f9fd6':'#73436b',rung=snow?'#ffffff':'#ffcd85'
  for(const r of skyClimbs(i)){
   const top=545-r.hi,bottom=545-r.lo
   if(!r.lo){
-   for(const side of [-16,16])line('#73436b',7,r.x+side,top,r.x+side,bottom)
-   for(let y=top+6;y<bottom;y+=19)line('#ffcd85',6,r.x-17,y,r.x+17,y)
+   for(const side of [-16,16])line(rope,7,r.x+side,top,r.x+side,bottom)
+   for(let y=top+6;y<bottom;y+=19)line(rung,6,r.x-17,y,r.x+17,y)
   }else{
-   line('#754675',9,r.x,top,r.x,bottom)
-   for(let y=top+5;y<bottom;y+=14)line('#ffda93',5,r.x-3,y,r.x+4,y+6)
+   line(rope,9,r.x,top,r.x,bottom)
+   for(let y=top+5;y<bottom;y+=14)line(rung,5,r.x-3,y,r.x+4,y+6)
   }
  }
  const decks=skyTrail(voyage?.g||6,i)
  for(const [x,h] of decks){
-  box(x-1060,545-h,2120,23,9,'#533b79')
-  box(x-1065,542-h,2130,12,6,'#b1f2ff')
-  for(let k=-900;k<=900;k+=300)oval(x+k,561-h,3,3,'#fac67b')
+  if(snow){
+   box(x-212,545-h,424,23,9,'#bfe4f7')
+   box(x-213,542-h,426,12,6,'#ffffff')
+   for(let k=-180;k<=180;k+=60)oval(x+k,561-h,3,3,'#cfe9ff')
+  }else{
+   box(x-212,545-h,424,23,9,'#533b79')
+   box(x-213,542-h,426,12,6,'#b1f2ff')
+   for(let k=-180;k<=180;k+=60)oval(x+k,561-h,3,3,'#fac67b')
+  }
  }
  if(i<11&&!islandLog(voyage?.g||6).stars.includes(i)){
   const [x,h]=decks[1]
   text('⭐',x,437-h+Math.sin(t*3)*5,31)
  }
 }
-const patrolSlots=[[1190,0],[1875,0],[2550,0],[1175,135],[1760,135],[2425,135],[2025,270],[3250,270]]
+const patrolBase=[[238,0],[375,0],[510,0]]
+const patrolDeck=[[235,135],[352,135],[485,135],[405,270],[650,270]]
+const patrolSlots=[
+ ...Array.from({length:5}).flatMap((_,seg)=>patrolBase.map(([x,y])=>[x+seg*1080,y])),
+ ...patrolDeck
+]
 function spawnScout(i,k,elite=false){
  const g=voyage?.g||6
  const [offset,layer]=patrolSlots[k]
- const [center,base]=layer?skyTrail(g,i)[layer===135?0:1]:[dock(i,g),0]
- const home=center+offset-(layer===135?1760:layer?2680:0)
  const type=skyTypes[(i+k)%5],max=(14+i+type.armor*2)*(elite?3:1)
- return {i,k,base,x:home,home,y:base,type,elite,hunt:true,max,hp:max,dir:k%2?-1:1,
+ return {i,k,base:layer,x:dock(i,g)+offset,home:dock(i,g)+offset,y:layer,type,elite,hunt:true,max,hp:max,dir:k%2?-1:1,
   dead:0,wind:0,rest:1.4,flash:0}
 }
 function startHunt(a){

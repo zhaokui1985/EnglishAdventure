@@ -132,12 +132,12 @@ function drawRadar(a){
  r.clearRect(0,0,400,132)
  r.fillStyle='#adc1da';r.fillRect(10,113,380,6)
  if(!a.vault){
-  for(const [x,h] of fieldDecks(a.i))r.fillRect(dx(x)-65,dy(h),131,5)
+  for(const [x,h] of fieldDecks(a.i))r.fillRect(dx(x)-63,dy(h),126,5)
   for(const l of skyClimbs(a.i))r.fillRect(dx(l.x),dy(l.hi),4,(l.hi-l.lo)*.29)
   for(const f of b.pack)if(!f.dead)point(f.x,f.y+18,6,f.elite?'#ffb32e':'#ff7886')
   const [x,h]=fieldDecks(a.i)[1]
   if(a.i<11&&!islandLog(6).stars.includes(a.i))point(x,h+40,7,'#ffdf4b')
-  if(vaultUnlocked())point(x+815,h+30,7,'#f58bff')
+  if(vaultUnlocked())point(x+163,h+30,7,'#f58bff')
  }
  for(const m of b.foes)if(m.vault||!cooldown(m.i))point(m.x,m.y+30,10,'#ff3d6c')
  point(a.x,a.y+22,12,'white');point(a.x,a.y+22,8,'#13c6bc')
