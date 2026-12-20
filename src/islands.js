@@ -407,6 +407,23 @@ function islandFrame(dt){
   box(x,545,81,22,4,['#e3aa65','#8ad664','#ffa1b4','#ffdf95','#ffc668','#effaff','#d1adff'][g])
   oval(x+28,591+j%3*28,13,7,'#ffffff29')
  }
+ // Foreground decoration borrowed from the classic three maps.
+ for(let j=Math.floor(cam/64);j<(cam+w)/64+1;j++){
+  const x=j*64
+  if(x<cam-70||x>cam+w+70)continue
+  const pick=((j*7+g*13)%12+12)%12
+  if(g===6){
+   if(pick===0)crystal(x,541,.46)
+   else if(pick===3)flower(x,540,.5,['#ffcf40','#ff8fb0','#9fd6ff','#b7ff9e'][(j+g)%4])
+   else if(pick===6)at(x,543,.34,()=>{for(let i=-1;i<=1;i++)oval(i*14,3,10,8,'#b9f0cf');oval(0,-8,12,10,'#8fd0a0')})
+   else if(pick===9)sparkle(x,535,.5)
+  }else if(g===5){
+   if(pick===0)at(x,541,.5,()=>path('M-13 0 V-34 L0 -60 L14 -34 V0Z','#e6f7ff','#7fb6e0',3))
+   else if(pick===3)flower(x,540,.45,'#ffffff')
+   else if(pick===6)at(x,543,.4,()=>{path('M-18 0 L0 -66 L18 0Z','#4f8f72','#357055',3);path('M-10 -20 L0 -66 L10 -20 L6 -32 L0 -26 L-6 -32Z','#ffffff')})
+   else if(pick===9)sparkle(x,536,.5)
+  }
+ }
  districts[g].forEach((name,i)=>{
   if(g>=5&&(a.vault||i!==a.i))return
   const x=dock(i)

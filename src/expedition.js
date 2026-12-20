@@ -24,23 +24,40 @@ function fieldDecks(i){
  return w>=span?left+(span-w)/2:Math.max(left,Math.min(left+span-w,a.x-w*.43))
 }
 function drawFieldSky(a,w,t){
+ const night=a.i%3===2
  const [top,bottom]=a.vault?['#160c35','#67319f']:a.g===5?['#5f9fd6','#eef8ff']:skyFields[a.i]
- box(0,0,w,550,0,grad(0,540,top,bottom,a.vault?'#eb87cf':a.g===5?'#ffffff':'#ffe2bc'))
- const base=w*.65
- for(let j=0;j<8;j++){
-  const x=base+(j-4)*158-(a.x-dock(a.i))*.12
-  const h=154+76*Math.sin(j*7+a.i)+8*Math.sin(t+j)
-  if(a.vault||a.i%3===2){
-   box(x,440-h,62,h+60,6,'#2714554d')
-   for(let k=0;k<3;k++)box(x+11+k*16,458-h,7,31,3,'#ffeda761')
-   oval(x+31,420-h,22,22,'#ffe9a943')
+ const glow=a.vault?'#eb87cf':a.g===5?'#ffffff':night?'#e6c9ff':'#ffe2bc'
+ box(0,0,w,550,0,grad(0,540,top,bottom,glow))
+ const px=(a.x-dock(a.i))*.1,base=w*.5
+ // Far layer: mountains, cloud banks or night towers.
+ for(let j=-2;j<8;j++){
+  const x=base+j*148-px*.55
+  const h=150+72*Math.sin(j*7+a.i)+6*Math.sin(t+j)
+  if(a.vault||night){
+   box(x,442-h,54,h+60,6,'#2714554d')
+   for(let k=0;k<3;k++)box(x+8+k*14,460-h,6,28,3,'#ffeda761')
+  }else if(a.g===5){
+   at(x,478+h*.2,.72,()=>{path('M-128 0 L0 -218 L128 0Z','#bfe0f2','#6f97c4',4);path('M-42 -118 L0 -218 L46 -118 L22 -154 L-6 -124 L-28 -160Z','#ffffff')})
   }else if(a.i%3===1){
-   oval(x,388-h,72,14,'#fff6ce55')
-   oval(x,383-h,50,23,'#fff6ce55')
+   oval(x,388-h,72,14,'#fff6ce55');oval(x,383-h,50,23,'#fff6ce55')
    line('#ffffff42',3,x-10,390-h,x-38,480,x+21,480,x+12,390-h)
   }else{
-   oval(x,466,130,h,top+'54')
-   oval(x,468-h,37,11,'#fff4ce66')
+   oval(x,466,130,h,top+'54');oval(x,468-h,37,11,'#fff4ce66')
+  }
+ }
+ // Mid layer: floating isles with windmills, crystals or snow pines.
+ for(let j=-1;j<5;j++){
+  const x=base+j*200-px
+  const y=432+26*Math.sin(j*5+a.i)
+  const k=.55+.13*Math.sin(j*2)
+  if(a.g===5){
+   at(x,y+8,k,()=>{path('M-30 0 L0 -86 L30 0Z','#3f7d5e','#2c5a43',3);path('M-20 -20 L0 -86 L20 -20 L10 -38 L0 -28 L-10 -38Z','#ffffff')})
+  }else if(a.vault||night){
+   if(j%2)crystal(x,y,k);else oval(x,y+88,80,22,'#39235a55')
+  }else{
+   oval(x,y+86,104,26,'#3d2a5c55');oval(x,y+80,96,22,'#8fd3c0')
+   if(j%2===0)mill(x,y+96,k,t)
+   else at(x,y+70,k,()=>{for(let i=-1;i<=1;i++)oval(i*26,8,20,13,'#d8ffe9');oval(0,-18,24,18,'#9ce0a8')})
   }
  }
 }
@@ -136,7 +153,7 @@ function expeditionLog(){
  const log=islandLog(6)
  if(!log.expedition){
   const counts=skyTypes.map(()=>0)
-  for(let i=0;i<12;i++)counts[skyTypes.indexOf(skyType(i))]+=log.guards[i]?.kills||0
+  for(let i=0;i<12;i++)counts[skyType(i).idx??skyTypes.indexOf(skyType(i))]+=log.guards[i]?.kills||0
   log.expedition={counts,elites:0,clears:0,title:''}
  }
  return log.expedition
@@ -148,7 +165,7 @@ function expeditionDay(){
 }
 function recordMonster(m){
  const book=expeditionLog()
- book.counts[skyTypes.indexOf(m.type)]++
+ book.counts[m.type.idx??skyTypes.indexOf(m.type)]++
  if(m.elite)book.elites++
  expeditionDay().kills++
 }

@@ -42,7 +42,7 @@ function makeRelic(setId,part,grade){
  return refreshGear(saved.gearRecords.length-1)
 }
 function rollRelic(m){
- const setId=m.type?skyTypes.indexOf(m.type):Math.floor(Math.random()*5)
+ const setId=m.type?(m.type.idx??skyTypes.indexOf(m.type)):Math.floor(Math.random()*5)
  const roll=Math.random()*1000
  const floor=setId===6?4:setId===5?3:m.elite?2:0
  const grade=Math.max(floor,[410,700,880,964,990,999].filter(v=>roll>=v).length)

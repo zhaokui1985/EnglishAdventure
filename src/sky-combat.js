@@ -8,9 +8,11 @@ const skyTypes=[
  {name:'暗影骑士',lv:15,mode:'dash',speed:104,armor:3},
  {name:'天空巨龙',lv:20,mode:'dragon',speed:92,armor:4}
 ]
+const skyTypeIndex=i=>[0,1,0,2,1,3,2,4,3,4,5,6][i]
 const skyType=i=>{
- const t=skyTypes[[0,1,0,2,1,3,2,4,3,4,5,6][i]]
- return voyage?.g===5?{...t,name:snowNames[i]}:t
+ const idx=skyTypeIndex(i)
+ const t=skyTypes[idx]
+ return voyage?.g===5?{...t,name:snowNames[i],idx}:t
 }
 function newSkyEnemy(i){
  const type=skyType(i),phases=i===11?5:i===10?3:1

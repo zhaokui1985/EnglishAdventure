@@ -206,6 +206,10 @@ function verify(){
     }
     embark(5,guardianX(11))
     check(voyage.battle.foes[0].phases===5&&snowNames.includes(voyage.battle.foes[0].type.name),'snow boss five shields')
+    // Snow guardians drop gear into their own set without crashing (V15 regression guard).
+    const snowGuardian={type:skyType(0),i:0}
+    const snowDrop=rollRelic(snowGuardian)
+    check(items[snowDrop].setId===skyTypeIndex(0)&&items[snowDrop].setId>=0,'snow guardian gear drop')
     leaveSea()
     ;[saved.gold,saved.gems,saved.xp,life]=beforeSnow
    }
