@@ -300,8 +300,8 @@ function verify(){
   stop()
   hunt.kills=0;hunt.target=3;hunt.chain=0;hunt.drops=[]
   const group=b.pack.slice(0,5)
-  voyage.x=dock(0)+375;voyage.y=0
-  for(const m of group)m.hp=1
+  voyage.x=group[0].x;voyage.y=0
+  group.forEach((m,i)=>{m.x=m.home=voyage.x+i*100;m.base=0;m.y=0;m.hp=1})
   skyAttack(false)
   check(group.filter(m=>m.dead).length===2&&hunt.kills===2&&$('shade').hidden,'ordinary cleave')
   check(hunt.drops.length===2&&group[1].dead>=5&&group[1].dead<=10,'ground loot and respawn')
@@ -461,13 +461,13 @@ function verify(){
      for(let n=0;n<39;n++)trailStep(voyage,.02)
      check(voyage.y===r.hi,'reachable deck '+i)
     }
-    stop();voyage.x=dock(i,6)+990;voyage.y=0;keys.KeyD=true
+    stop();voyage.x=dock(i,6)+4950;voyage.y=0;keys.KeyD=true
     islandFrame(.02)
-    check(voyage.i===i&&voyage.x===dock(i,6)+990,'map boundary')
+    check(voyage.i===i&&voyage.x===dock(i,6)+4950,'map boundary')
     visitPort()
     check(voyage.i===(i+1)%12,'right portal')
    }
-   voyage.x=dock(0,6)-170;visitPort()
+   voyage.x=dock(0,6)-600;visitPort()
    check(voyage.g===0,'return to town')
    monsterBook()
    check($('panel').querySelectorAll('[data-monster]').length===7&&expeditionLog().counts.every(n=>n>0),'seven species')
@@ -484,7 +484,7 @@ function verify(){
    log.stars=[0,1]
    const atGate=()=>{
     const [x,y]=fieldDecks(voyage.i)[1]
-    voyage.x=x+163;voyage.y=y;voyage.speed=0;visitPort()
+    voyage.x=x+815;voyage.y=y;voyage.speed=0;visitPort()
    }
    atGate()
    check(!$('panel').textContent.includes('进入秘境'),'vault locked')

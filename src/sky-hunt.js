@@ -15,7 +15,7 @@ function huntGuide(){
 }
 function skyClimbs(i){
  const [[x,h],[u,v]]=skyTrail(voyage?.g||6,i)
- return [{x:x-169,lo:0,hi:h},{x:Math.round((x+u)/2)+19,lo:h,hi:v}]
+ return [{x:x-845,lo:0,hi:h},{x:Math.round((x+u)/2)+95,lo:h,hi:v}]
 }
 function climbSky(a,dt){
  a.grab=Math.max(0,(a.grab||0)-dt)
@@ -23,7 +23,7 @@ function climbSky(a,dt){
  if(a.grab||Math.abs(dx)>.55||keys.ArrowLeft||keys.ArrowRight||keys.KeyA||keys.KeyD){
   a.climb=null;return false
  }
- if(!a.climb&&dir)a.climb=skyClimbs(a.i).find(r=>Math.abs(a.x-r.x)<32&&a.y>=r.lo&&a.y<=r.hi&&(dir>0?a.y<r.hi:a.y>r.lo))
+ if(!a.climb&&dir)a.climb=skyClimbs(a.i).find(r=>Math.abs(a.x-r.x)<160&&a.y>=r.lo&&a.y<=r.hi&&(dir>0?a.y<r.hi:a.y>r.lo))
  const r=a.climb
  if(!r)return false
  a.x=r.x;a.speed=0
@@ -44,21 +44,21 @@ function drawHuntDecks(i,t){
  }
  const decks=skyTrail(voyage?.g||6,i)
  for(const [x,h] of decks){
-  box(x-212,545-h,424,23,9,'#533b79')
-  box(x-213,542-h,426,12,6,'#b1f2ff')
-  for(let k=-180;k<=180;k+=60)oval(x+k,561-h,3,3,'#fac67b')
+  box(x-1060,545-h,2120,23,9,'#533b79')
+  box(x-1065,542-h,2130,12,6,'#b1f2ff')
+  for(let k=-900;k<=900;k+=300)oval(x+k,561-h,3,3,'#fac67b')
  }
  if(i<11&&!islandLog(voyage?.g||6).stars.includes(i)){
   const [x,h]=decks[1]
   text('⭐',x,437-h+Math.sin(t*3)*5,31)
  }
 }
-const patrolSlots=[[238,0],[375,0],[510,0],[235,135],[352,135],[485,135],[405,270],[650,270]]
+const patrolSlots=[[1190,0],[1875,0],[2550,0],[1175,135],[1760,135],[2425,135],[2025,270],[3250,270]]
 function spawnScout(i,k,elite=false){
  const g=voyage?.g||6
  const [offset,layer]=patrolSlots[k]
  const [center,base]=layer?skyTrail(g,i)[layer===135?0:1]:[dock(i,g),0]
- const home=center+offset-(layer===135?352:layer?536:0)
+ const home=center+offset-(layer===135?1760:layer?2680:0)
  const type=skyTypes[(i+k)%5],max=(14+i+type.armor*2)*(elite?3:1)
  return {i,k,base,x:home,home,y:base,type,elite,hunt:true,max,hp:max,dir:k%2?-1:1,
   dead:0,wind:0,rest:1.4,flash:0}
@@ -131,7 +131,7 @@ function collectHuntLoot(a){
  let picked=0,gold=0,gear=0,gems=0
  for(let i=log.drops.length-1;i>=0;i--){
   const d=log.drops[i]
-  if(a.g>=5&&(d.field??Math.floor((d.x-215)/1080))!==a.i)continue
+  if(a.g>=5&&(d.field??Math.floor((d.x-1075)/5400))!==a.i)continue
   if(Math.abs(d.x-a.x)>(pet?280+saved.growth.bond*15:78)||Math.abs(d.y-a.y)>(pet?165:65))continue
   bankHuntDrop(d);log.drops.splice(i,1)
   picked++;gold+=d.gold;gems+=d.gem||0;gear+=+(d.gear!=null)
@@ -245,7 +245,7 @@ function drawHunt(a,cam,w){
   else if(m.elite)text('♛ 精英',x,y-s-14,15,'#ffdb46')
  }
  for(const d of huntLog().drops){
-  if(a.vault||(d.field??Math.floor((d.x-215)/1080))!==a.i)continue
+  if(a.vault||(d.field??Math.floor((d.x-1075)/5400))!==a.i)continue
   if(d.x<cam-60||d.x>cam+w+60)continue
   const y=519-d.y+5*Math.sin(b.time*5+d.x)
   text(d.chest?'🎁':'🪙',d.x,y,d.chest?36:22)

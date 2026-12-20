@@ -31,7 +31,7 @@ function islandLog(g){
    hunt.target=hunt.kills>=2?3:nextHuntTarget()
    if(hunt.kills>=3){
     hunt.kills=3
-    hunt.station??=Math.max(0,Math.min(11,Math.round(((log.x||320)-320)/1080)))
+    hunt.station??=Math.max(0,Math.min(11,Math.round(((log.x||320)-320)/5400)))
    }
   }
   if(log.hunt.target===2&&log.hunt.kills<2)log.hunt.target=nextHuntTarget()
@@ -61,7 +61,7 @@ function islandLog(g){
    hunt.target=hunt.kills>=2?3:nextHuntTarget()
    if(hunt.kills>=3){
     hunt.kills=3
-    hunt.station??=Math.max(0,Math.min(11,Math.round(((log.x||320)-320)/1080)))
+    hunt.station??=Math.max(0,Math.min(11,Math.round(((log.x||320)-320)/5400)))
    }
   }
   if(log.hunt.target===2&&log.hunt.kills<2)log.hunt.target=nextHuntTarget()
@@ -106,15 +106,23 @@ function routePage(g){
   $('panel').querySelector('.route').append(b)
  })
 }
-const dock=(i,g=voyage?.g)=>320+(g>=5?1080:540)*i
-const guardianX=(i,g=voyage?.g)=>dock(i,g)+795
-// V7 saved the last dock in pixels on a half-width map; V15 widens grade five too.
+const FIELD=5400 // width of one sky/snow station field (5x the old 1080 spacing)
+const dock=(i,g=voyage?.g)=>320+(g>=5?FIELD:540)*i
+const guardianX=(i,g=voyage?.g)=>dock(i,g)+3975
+// V7 saved the last dock in pixels on a half-width map; V15 widens grade five, V18 x5.
 for(const g of [5,6]){
- if(saved.isles?.[g]&&!saved.isles[g].wide){
-  const legacy=saved.isles[g]
+ const legacy=saved.isles?.[g]
+ if(!legacy)continue
+ if(!legacy.wide){
   if(legacy.x)legacy.x=320+(legacy.x-320)*2
-  if(saved.sailing?.g===g)saved.sailing.x=320+(saved.sailing.x-320)*2
+  if(saved.sailing?.g===g&&saved.sailing.x)saved.sailing.x=320+(saved.sailing.x-320)*2
   legacy.wide=true
+  save()
+ }
+ if(!legacy.big){
+  if(legacy.x)legacy.x=320+(legacy.x-320)*5
+  if(saved.sailing?.g===g&&saved.sailing.x)saved.sailing.x=320+(saved.sailing.x-320)*5
+  legacy.big=true
   save()
  }
 }
@@ -160,7 +168,7 @@ function guardianQuiz(enemy){
  lesson(g,holder.id,false,enemy)
 }
 function embark(g,x=320){
- const station=g===6?Math.max(0,Math.min(11,Math.floor((x-215)/1080))):Math.round((x-320)/540)
+ const station=g>=5?Math.max(0,Math.min(11,Math.floor((x-320)/5400))):Math.round((x-320)/540)
  if(stageLocked(g,station)){
   if(!voyage)embark(0)
   return blockedStage(g,station)
@@ -178,7 +186,7 @@ function leaveSea(){
   document.querySelector('main').classList.remove('sailing','skyBattle')
  closePanel();guide()
 }
-function markPort(i=voyage.g>=5?Math.max(0,Math.min(11,Math.floor((voyage.x-215)/1080))):Math.round((voyage.x-320)/540)){
+function markPort(i=voyage.g>=5?Math.max(0,Math.min(11,Math.floor((voyage.x-320)/5400))):Math.round((voyage.x-320)/540)){
  const {g}=voyage
   voyage.i=i
  saved.sailing={g,x:dock(i)}
@@ -289,14 +297,14 @@ function trailStep(a,dt){
  a.y=from+a.speed*dt
  if(a.y<=0)a.y=a.speed=0
  if(!a.g||a.vault)return
- const i=Math.floor((a.x-320)/(a.g>=5?1080:540))
+ const i=Math.floor((a.x-320)/(a.g>=5?5400:540))
  if(i<0||i>=(a.g>=5?12:11))return
  const log=islandLog(a.g)
  for(const [x,h] of skyTrail(a.g,i)){
-  if(Math.abs(a.x-x)<=(a.g>=5?212:73)&&from>=h&&a.y<=h){a.y=h;a.speed=0}
+  if(Math.abs(a.x-x)<=(a.g>=5?1060:73)&&from>=h&&a.y<=h){a.y=h;a.speed=0}
  }
  const [x,h]=skyTrail(a.g,i)[1]
- if(i<11&&Math.abs(a.x-x)<45&&Math.abs(a.y-h)<55&&!log.stars.includes(i)){
+ if(i<11&&Math.abs(a.x-x)<(a.g>=5?225:45)&&Math.abs(a.y-h)<55&&!log.stars.includes(i)){
   log.stars.push(i);saved.gems++;save();coinSound()
  }
 }
@@ -358,8 +366,8 @@ function skyLandmark(x,i,t){
 }
 function islandFrame(dt){
  const a=voyage,{g}=a,w=W/scale,t=clock
- const left=g>=5?dock(a.i)-215:50
- const end=g>=5?dock(a.i)+990:dock(districts[g].length-1)+300
+ const left=g>=5?dock(a.i)-1075:50
+ const end=g>=5?dock(a.i)+4950:dock(districts[g].length-1)+300
  const dir=$('shade').hidden?Math.sign(dx+!!(keys.KeyD||keys.ArrowRight)-!!(keys.KeyA||keys.ArrowLeft)):0
  if(dir)a.dir=dir
  const previous=a.x
@@ -369,7 +377,7 @@ function islandFrame(dt){
   if(stageLocked(g,next)){a.x=previous;blockedStage(g,next)}
  }
  if($('shade').hidden)trailStep(a,dt)
- const station=g>=5?Math.max(0,Math.min(11,Math.floor((a.x-215)/1080))):Math.round((a.x-320)/540)
+ const station=g>=5?Math.max(0,Math.min(11,Math.floor((a.x-320)/5400))):Math.round((a.x-320)/540)
  if(g<5&&station>=0&&station<districts[g].length&&Math.abs(a.x-dock(station))<=105&&station!==a.i)markPort()
  const nearPort=Math.abs(a.x-dock(a.i))<=105
  let visit=nearPort?(g?'挑战':'登船')+' · E':(g?'岛内传送 · E':'航海图')
@@ -427,7 +435,7 @@ function islandFrame(dt){
  districts[g].forEach((name,i)=>{
   if(g>=5&&(a.vault||i!==a.i))return
   const x=dock(i)
-  if(x<cam-(g>=5?840:420)||x>cam+w+320)return
+  if(x<cam-(g>=5?4200:420)||x>cam+w+1600)return
   if(g===1||g===2)groveTree(x+175,545,.82,g===2)
   else if(g===4)at(x+140,545,1,()=>path('M-110 0L0 -205L110 0Z','#e7a44b','#b97644',4))
    else if(g===5)snowLandmark(x+154,i)

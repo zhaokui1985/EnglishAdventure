@@ -1,27 +1,27 @@
 // Coordinates remain compatible with V8/V9 saves; each dock now loads its own field.
 const skyFields=[
- ['#18639c','#7ce7f3',352,135,536,270],
- ['#30246b','#998deb',312,120,480,255],
- ['#126484','#56cfb7',398,145,525,260],
- ['#e66b59','#ffd668',345,115,475,260],
- ['#514377','#e39aca',371,140,548,275],
- ['#218995','#a2e9cc',297,130,447,245],
- ['#855074','#ffad68',395,136,500,281],
- ['#293278','#ab84dd',315,148,491,267],
- ['#1b2355','#527ac3',376,120,520,265],
- ['#4c277e','#ee90ac',350,148,462,290],
- ['#232567','#7c8ad5',290,115,466,243],
- ['#171332','#b55a86',403,142,548,287]
+ ['#18639c','#7ce7f3',1760,135,2680,270],
+ ['#30246b','#998deb',1560,120,2400,255],
+ ['#126484','#56cfb7',1990,145,2625,260],
+ ['#e66b59','#ffd668',1725,115,2375,260],
+ ['#514377','#e39aca',1855,140,2740,275],
+ ['#218995','#a2e9cc',1485,130,2235,245],
+ ['#855074','#ffad68',1975,136,2500,281],
+ ['#293278','#ab84dd',1575,148,2455,267],
+ ['#1b2355','#527ac3',1880,120,2600,265],
+ ['#4c277e','#ee90ac',1750,148,2310,290],
+ ['#232567','#7c8ad5',1450,115,2330,243],
+ ['#171332','#b55a86',2015,142,2740,287]
 ]
 function fieldDecks(i){
  const [,,x,h,u,v]=skyFields[i],left=dock(i)
  return [[left+x,h],[left+u,v]]
 }
  function fieldCamera(a,w){
- const left=dock(a.i)-280,span=1350
+ const left=dock(a.i)-1075,right=dock(a.i)+4950
  // Keep the player between the thumb controls, even at the ends of short screens.
  if(H<=540&&W>H)return a.x-w*.43
- return w>=span?left+(span-w)/2:Math.max(left,Math.min(left+span-w,a.x-w*.43))
+ return Math.max(left,Math.min(right-w,a.x-w*.43))
 }
 function drawFieldSky(a,w,t){
  const night=a.i%3===2
@@ -74,12 +74,12 @@ function drawFieldGates(a,t){
   fieldGate(x,545,'退出秘境','#9bebff',t)
   return
  }
- fieldGate(x-176,545,'回主城','#71eae7',t)
- fieldGate(x+946,545,a.i===11?(a.g===6?'回云端港':'回雪松镇'):'下一站','#ffcf76',t)
+ fieldGate(x-880,545,'回主城','#71eae7',t)
+ fieldGate(x+4730,545,a.i===11?(a.g===6?'回云端港':'回雪松镇'):'下一站','#ffcf76',t)
  if(a.g===6){
   const [u,v]=fieldDecks(a.i)[1]
-  if(vaultUnlocked())fieldGate(u+163,545-v,'星门秘境','#fc93ef',t)
-  else text('✧',u+163,510-v,25+4*Math.sin(t*2),'#fffdc4')
+  if(vaultUnlocked())fieldGate(u+815,545-v,'星门秘境','#fc93ef',t)
+  else text('✧',u+815,510-v,25+4*Math.sin(t*2),'#fffdc4')
  }
 }
 function skyInteraction(a,activate){
@@ -87,9 +87,9 @@ function skyInteraction(a,activate){
  let label,action
  if(a.vault){
   label='退出秘境';action=()=>modal('离开星门？','<p>下次将从第一关重新挑战。</p>',[['退出秘境',exitVault],['继续战斗',closePanel,true]])
- }else if(x<-108){label='回主城';action=()=>embark(0,dock(5,0))}
- else if(x>=886){label=a.i===11?(g===6?'回云端港':'回雪松镇'):'下一站';action=()=>embark(g,dock((a.i+1)%12,g))}
- else if(g===6&&Math.abs(a.x-u-163)<57&&Math.abs(a.y-v)<47){label='星门';action=vaultClue}
+ }else if(x<-540){label='回主城';action=()=>embark(0,dock(5,0))}
+ else if(x>=4430){label=a.i===11?(g===6?'回云端港':'回雪松镇'):'下一站';action=()=>embark(g,dock((a.i+1)%12,g))}
+ else if(g===6&&Math.abs(a.x-u-815)<57&&Math.abs(a.y-v)<47){label='星门';action=vaultClue}
  else return ''
  if(activate)action()
  return label+' · E'

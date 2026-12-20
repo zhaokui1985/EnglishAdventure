@@ -18,7 +18,7 @@ window.onload=()=>{
   let count=0
   function check(condition,label){if(!condition)throw Error(label);count++}
   check(gearStart===35&&items[35].plus===4&&items[36].grade===1,'old gear')
-  check(voyage.i===3&&voyage.g===6&&voyage.x===3560,'dock')
+  check(voyage.i===3&&voyage.g===6&&voyage.x===16520,'dock')
   check(saved.gold===42&&saved.xp===600&&saved.gems===8,'balances')
   check(saved.starEnergy===100&&saved.starReady,'preserve charged starfall')
   const sky=islandLog(6)

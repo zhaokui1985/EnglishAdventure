@@ -124,7 +124,7 @@ $('skyNova').onclick=releaseNova
 $('skyRadar').onclick=()=>routePage(6)
 function drawRadar(a){
  const r=$('radarCanvas').getContext('2d'),b=a.battle
- const dx=x=>14+(x-dock(a.i,6)+215)*.30
+ const dx=x=>14+(x-dock(a.i)+1075)*(372/6025)
  const dy=y=>111-y*.29
  function point(x,y,size,color){
   r.fillStyle=color;r.beginPath();r.arc(dx(x),dy(y),size,0,Math.PI*2);r.fill()
@@ -132,12 +132,12 @@ function drawRadar(a){
  r.clearRect(0,0,400,132)
  r.fillStyle='#adc1da';r.fillRect(10,113,380,6)
  if(!a.vault){
-  for(const [x,h] of fieldDecks(a.i))r.fillRect(dx(x)-63,dy(h),126,5)
+  for(const [x,h] of fieldDecks(a.i))r.fillRect(dx(x)-65,dy(h),131,5)
   for(const l of skyClimbs(a.i))r.fillRect(dx(l.x),dy(l.hi),4,(l.hi-l.lo)*.29)
   for(const f of b.pack)if(!f.dead)point(f.x,f.y+18,6,f.elite?'#ffb32e':'#ff7886')
   const [x,h]=fieldDecks(a.i)[1]
   if(a.i<11&&!islandLog(6).stars.includes(a.i))point(x,h+40,7,'#ffdf4b')
-  if(vaultUnlocked())point(x+163,h+30,7,'#f58bff')
+  if(vaultUnlocked())point(x+815,h+30,7,'#f58bff')
  }
  for(const m of b.foes)if(m.vault||!cooldown(m.i))point(m.x,m.y+30,10,'#ff3d6c')
  point(a.x,a.y+22,12,'white');point(a.x,a.y+22,8,'#13c6bc')
@@ -237,7 +237,7 @@ function skyAttack(skill){
   if(kind==='guard'){b.grace=Math.max(b.grace,3.2);b.shots=[];skyHint('护盾展开 · 3 秒内免疫伤害');return}
   if(kind==='heal'||kind==='buff'){const heal=kind==='heal'?4:2;life=Math.min(maxHP(),life+heal);b.grace=Math.max(b.grace,1.4);skyHint(`恢复 ${heal} 生命`);return}
   if(kind==='control'){for(const f of [...b.pack,...b.foes]){f.wind=0;f.dash=0;f.rest=Math.max(f.rest||0,2)};b.grace=Math.max(b.grace,1.2);skyHint('打断蓄力 · 敌人停顿 2 秒');return}
-  if(kind==='dash'){if(!a.vault)a.x=Math.max(dock(a.i)-215,Math.min(dock(a.i)+990,a.x+a.dir*180));b.grace=Math.max(b.grace,1.2);return}
+  if(kind==='dash'){if(!a.vault)a.x=Math.max(dock(a.i)-1075,Math.min(dock(a.i)+4950,a.x+a.dir*180));b.grace=Math.max(b.grace,1.2);return}
  }
  const force=(def?(def[6]?stats.magic:stats.attack)*def[5]:stats.attack)*(huntBuff('power')?1.2:1)
  if(pack.length)hitPack(a,pack,force,stats)
