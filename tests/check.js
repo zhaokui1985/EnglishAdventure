@@ -210,6 +210,11 @@ function verify(){
     const snowGuardian={type:skyType(0),i:0}
     const snowDrop=rollRelic(snowGuardian)
     check(items[snowDrop].setId===skyTypeIndex(0)&&items[snowDrop].setId>=0,'snow guardian gear drop')
+    // Bosses always drop a weapon whose grade and enhancement scale with boss level.
+    const dragon=bossRelic({type:skyTypes[6]})
+    check(items[dragon].part===2&&items[dragon].grade===6&&items[dragon].plus===6,'dragon boss weapon')
+    const knight=bossRelic({type:skyTypes[5]})
+    check(items[knight].part===2&&items[knight].grade===6&&items[knight].plus===4,'knight boss weapon')
     leaveSea()
     ;[saved.gold,saved.gems,saved.xp,life]=beforeSnow
    }

@@ -34,8 +34,8 @@ function decorateRelic(it,record){
   name:`${relicName(setId,part,profession)} · ${grades[grade]}${plus?' +'+plus:''}`})
  it.value+=Math.floor(setId/3)
 }
-function makeRelic(setId,part,grade){
- const record={base:relicParts[part][0],setId,part,grade,plus:0,
+function makeRelic(setId,part,grade,plus=0){
+ const record={base:relicParts[part][0],setId,part,grade,plus,
   bonus:1+Math.floor(setId/2)+Math.floor(Math.random()*3),potential:rollPotential(grade)}
  if(part===2)record.profession=saved.job
  saved.gearRecords.push(record)
@@ -43,10 +43,19 @@ function makeRelic(setId,part,grade){
 }
 function rollRelic(m){
  const setId=m.type?(m.type.idx??skyTypes.indexOf(m.type)):Math.floor(Math.random()*5)
+ if(!m.hunt&&m.i>=10)return bossRelic(m)
  const roll=Math.random()*1000
  const floor=setId===6?4:setId===5?3:m.elite?2:0
  const grade=Math.max(floor,[410,700,880,964,990,999].filter(v=>roll>=v).length)
  return makeRelic(setId,Math.floor(Math.random()*relicParts.length),grade)
+}
+// Bosses always drop a weapon whose grade and enhancement scale with the boss level.
+function bossRelic(m){
+ const setId=m.type?(m.type.idx??skyTypes.indexOf(m.type)):6
+ const lv=m.type?.lv||20
+ const grade=Math.min(6,3+Math.floor(lv/5))
+ const plus=1+Math.floor(lv/4)
+ return makeRelic(setId,2,grade,plus)
 }
 function relicEffect(it){
  return it.setId==null?'':` · Lv.${it.required} · 潜能 ${relicLine(it.potential)}`

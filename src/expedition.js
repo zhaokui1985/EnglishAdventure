@@ -258,6 +258,9 @@ function vaultAnswer(m,id,ok,answer,fresh){
  book.clears++
  const d=expeditionDay(),first=!d.vault
  if(first){d.vault=true;saved.gold+=30;saved.dust+=8;saved.gems+=3}
+ // The final phantasm always drops a scaled boss weapon.
+ const weapon=bossRelic({type:skyTypes[6]})
+ const packed=put(weapon)
  save();coinSound()
- modal('星门秘境通关',`<p>${reward}</p><p>${first?'首次通关奖励：30 金币 · 8 星尘 · 3 水晶':'今日首通奖励已领取'}</p><small>可在每日委托佩戴「星门旅者」称号。</small>`,[['返回猎场',exitVault,true]])
+ modal('星门秘境通关',`<p>${reward}</p><p>${first?'首次通关奖励：30 金币 · 8 星尘 · 3 水晶':'今日首通奖励已领取'}</p><p>掉落：${itemName(weapon)}${packed?' · 已放入背包':' · 已暂存'}</p><small>可在每日委托佩戴「星门旅者」称号。</small>`,[['返回猎场',exitVault,true]])
 }
