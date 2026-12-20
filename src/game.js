@@ -712,35 +712,66 @@ $('atlas').onclick=()=>{
  })
 }
 const styles=[['蜜桃白','蜜糖棕','深栗色'],['栗子发','银蓝发','莓果发'],['兔耳帽','星巫帽','猫耳帽'],['青柠邮差','紫罗兰','暖阳骑士'],['无武器','流星杖','水晶剑']]
+// MapleGallery class portraits, one set per job, cycled as outfits.
+const jobOutfits=[
+ ['ms_hero','ms_demonslayer','ms_aran'],
+ ['ms_bishop','ms_luminous','ms_kanna'],
+ ['ms_mercedes','ms_kain','ms_hayato'],
+ ['ms_phantom','ms_xenon','ms_kain'],
+ ['ms_aran','ms_hayato','ms_adele'],
+ ['ms_xenon','ms_angelic','ms_kain']
+]
+saved.outfits??=[0,0,0,0,0,0]
 let look=saved.look||[0,0,0,0,0]
 function dress(){
- const old=look
+ const old=look,oldOutfits=saved.outfits.slice()
  look=[...look]
   modal('我的冒险家',`<input id="nickname" maxlength="10" placeholder="输入昵称"> <select id="profession" aria-label="职业">${jobs.map((j,i)=>`<option value="${i}">${j[0]}</option>`).join('')}</select><div id="jobinfo"></div><div id="dress"><canvas id="portrait" width="232" height="288"></canvas><div id="slots"></div></div>`,[
  ['保存造型',()=>{
   saved.job=+$('profession').value;resetActions()
   for(const s of [2,6])if(saved.worn[s]!=null&&!fitsJob(saved.worn[s]))wear(s,null)
   saved.nickname=$('nickname').value.trim()||'小信使';saved.look=look;save();guide();closePanel();if(!saved.isles)seaChart();say(job()[0]+' · '+saved.nickname)
- },true],['取消',()=>{look=old;closePanel()}]])
+ },true],['取消',()=>{look=old;saved.outfits=oldOutfits;closePanel()}]])
  $('nickname').value=saved.nickname||''
  $('profession').value=saved.job
+ const ob=document.createElement('button')
+ $('slots').append(ob)
+ const refreshOutfit=()=>{
+  const j=+$('profession').value
+  ob.textContent='↻ 装扮 '+((saved.outfits[j]||0)+1)
+ }
+ ob.onclick=()=>{
+  const j=+$('profession').value
+  const set=jobOutfits[j]
+  saved.outfits[j]=((saved.outfits[j]||0)+1)%set.length
+  refreshOutfit();renderPortrait(j)
+ }
  $('profession').onchange=()=>{
   const j=jobs[+$('profession').value]
   $('jobinfo').innerHTML=`地图 · ${j[1]}：${j[2]}<br>战斗 · ${j[3]}：${j[4]}<br>过河 · ${j[6].replaceAll('|',' ')}.`
+  refreshOutfit();renderPortrait(+$('profession').value)
  }
  $('profession').onchange()
+ refreshOutfit()
  styles.forEach((items,i)=>{
   const b=document.createElement('button');b.textContent='↻ '+items[look[i]]
-  b.onclick=()=>{look[i]=(look[i]+1)%items.length;b.textContent='↻ '+items[look[i]];renderPortrait()}
+  b.onclick=()=>{look[i]=(look[i]+1)%items.length;b.textContent='↻ '+items[look[i]];renderPortrait(+$('profession').value)}
   $('slots').append(b)
  })
- renderPortrait()
+ renderPortrait(+$('profession').value)
 }
-function renderPortrait(){
-  const ctx=c,pos=[px,py,facing,moving]
-  c=$('portrait').getContext('2d');c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,232,288)
-  c.setTransform(1.5,0,0,1.5,105,275);px=0;py=545;facing=1;moving=false
-  courier(1);c=ctx;[px,py,facing,moving]=pos
+function renderPortrait(job=saved.job){
+ const ctx=c
+ c=$('portrait').getContext('2d');c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,232,288)
+ const name=jobOutfits[job][saved.outfits[job]||0]
+ const img=art[name]
+ if(img?.naturalWidth){
+  const h=252,w=img.naturalWidth*h/img.naturalHeight
+  c.drawImage(img,116-w/2,272-h,w,h)
+ }else{
+  c.fillStyle='#0e1a2f';c.fillRect(0,0,232,288);c.fillStyle='#7ea6d8';c.font='14px system-ui';c.textAlign='center';c.fillText('立绘加载中',116,144)
+ }
+ c=ctx
 }
 function portal(x,n,t){
  at(x,542,1,()=>{
@@ -1639,7 +1670,7 @@ function sky(t){
  for(let i=0;i<84;i++){let x=rand()*width,y=570+rand()*180;line('#ffffff9a',3,x,y,x+18+10*Math.sin(t*3+i),y)}
 }
 let enemyNear=-1
-const spriteNames=["fly_b","slime_spike_walk_b","slime_normal_walk_b","grass_purple","snail_walk_a","bee_b","gem_blue","gem_yellow","gem_red","slime_fire_walk_a","mushroom_red","character_yellow_idle","snail_walk_b","bee_a","grass","slime_spike_walk_a","character_purple_idle","slime_fire_walk_b","slime_normal_walk_a","character_pink_idle","fly_a","ms_slime","ms_bubbling","ms_mushroom","ms_jellyfish","ms_stump","ms_ghoststump","ms_skyguardian","ms_npc1","ms_npc2","ms_npc3"]
+const spriteNames=["fly_b","slime_spike_walk_b","slime_normal_walk_b","grass_purple","snail_walk_a","bee_b","gem_blue","gem_yellow","gem_red","slime_fire_walk_a","mushroom_red","character_yellow_idle","snail_walk_b","bee_a","grass","slime_spike_walk_a","character_purple_idle","slime_fire_walk_b","slime_normal_walk_a","character_pink_idle","fly_a","ms_slime","ms_bubbling","ms_mushroom","ms_jellyfish","ms_stump","ms_ghoststump","ms_skyguardian","ms_npc1","ms_npc2","ms_npc3","ms_adele","ms_demonslayer","ms_hero","ms_kain","ms_angelic","ms_aran","ms_bishop","ms_hayato","ms_kanna","ms_luminous","ms_mercedes","ms_phantom","ms_xenon"]
 // Kenney New Platformer Pack 1.1 (CC0). Embedded for offline play.
 const art={}
 for(const name of spriteNames){
