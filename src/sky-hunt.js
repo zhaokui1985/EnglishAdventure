@@ -54,7 +54,7 @@ function tickHunt(a,dt){
  for(const m of b.pack){
   if(m.dead){
    if(m.dead<=b.time){
-    const elite=Math.random()<.12&&!b.pack.some(f=>f.i===m.i&&f.elite&&!f.dead)
+    const elite=Math.random()<.12&&!b.pack.some(f=>f.i===m.i&&f.elite&&!f.rare&&!f.dead)
     delete m.poison
     Object.assign(m,spawnScout(m.i,m.k,elite))
    }else continue
@@ -218,12 +218,13 @@ function drawHunt(a,cam,w){
   if(m.dead||m.x<cam-60||m.x>cam+w+60)continue
   const x=m.x,y=545-m.y,s=m.elite?84:64
   oval(x,543-m.base,24,5,'#321c4f44')
+  if(m.elite)text((m.rare?'★ '+m.type.name+' ':'')+m.affixes?.map(k=>affixMeta[k][1]+(k==='shield'?m.shield:'')).join(' '),x,y-s-34,14,'#fff4a1')
   if(m.elite)oval(x,y-30,46,48,'#ffcf5288')
   c.save()
   if(m.flash)c.filter='brightness(1.8)'
   c.translate(x,y+Math.sin(b.time*5+m.k)*3)
   c.scale(m.dir||1,1)
-  spriteFit(m.type.sprite,0,0,s)
+  if(m.type.mask!=null)paintCreature(m.type,m.noCount?42:s);else spriteFit(m.type.sprite,0,0,s)
   c.restore()
   box(x-24,y-s-8,48,6,3,'#40213e')
   box(x-23,y-s-7,46*m.hp/m.max,4,2,m.elite?'#ffd04e':'#f57077')

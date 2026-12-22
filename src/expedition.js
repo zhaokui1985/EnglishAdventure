@@ -191,7 +191,7 @@ function monsterBook(){
 }
 function expeditionBoard(){
  const book=expeditionLog(),d=expeditionDay()
- const titles=[['初露锋芒',book.counts.some(Boolean),'首次击败怪物'],['百战猎手',book.counts.reduce((a,b)=>a+b,0)>=100,'累计击败 100 只'],['巡岛学者',book.counts.every(Boolean),'图鉴集齐 7 种'],['星门旅者',book.clears>0,'通过星门秘境']]
+ const titles=[['初露锋芒',book.counts.some(Boolean),'首次击败怪物'],['百战猎手',book.counts.reduce((a,b)=>a+b,0)>=100,'累计击败 100 只'],['巡岛学者',book.counts.slice(0,7).every(Boolean),'集齐原版 7 种'],['图鉴大师',book.rewards?.master,'完成三组图鉴'],['星门旅者',book.clears>0,'通过星门秘境']]
  const ready=d.kills>=5&&d.correct>=3&&!d.claimed
  const actions=ready?[['领取委托奖励',()=>{
   if(d===expeditionDay()&&!d.claimed){d.claimed=true;saved.gold+=20;saved.dust+=4;save();coinSound()}

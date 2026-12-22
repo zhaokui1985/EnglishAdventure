@@ -435,10 +435,22 @@ function verify(){
   }finally{Math.random=random}
   const elite=fallen.find(m=>m.elite)
   check(fallen.length===8&&elite&&!elite.dead&&fallen.every(m=>m.hp===m.max),'elite respawn')
-  elite.hp=1;hitPack(voyage,[elite],100)
+  check(elite.shield===2&&elite.affixes.length===2,"elite affixes")
+   hitPack(voyage,[elite],100);hitPack(voyage,[elite],100)
+   check(!elite.shield&&elite.hp===elite.max,"shield absorbs twice")
+   elite.hp=1;hitPack(voyage,[elite],100)
   check(!elite.dead&&$('panel').textContent.includes('精英破盾'),'elite shields')
   click(skyRow(hunt.pending[0].id)[1]);click('继续冒险')
-  check(elite.dead&&hunt.drops.some(d=>d.gear!=null),'elite reward')
+   check(elite.dead&&hunt.drops.some(d=>d.gear!=null),'elite reward')
+   const specimen=rareSpawn(0),hpBefore=life
+   specimen.affixes=['vamp','stone'];specimen.hp=5
+   b.grace=0;life=maxHP();saved.shield=false
+   skyHurt(specimen)
+   check(specimen.hp>5&&voyage.slowUntil>Date.now(),'vamp and stone')
+   specimen.affixes=['thorn'];specimen.hp=specimen.max;life=2
+   hitPack(voyage,[specimen],2);hitPack(voyage,[specimen],2)
+   check(life===1,'nonlethal thorns')
+   life=hpBefore;delete voyage.slowUntil
   for(let n=3;n<=20;n++)huntCombo(0)
   check(huntBuff('power')&&huntBuff('xp')&&huntBuff('loot')&&b.wave>b.time&&hunt.drops.some(d=>d.chest),'chain milestones')
   islandFrame(.02)
@@ -574,7 +586,7 @@ function verify(){
    voyage.x=dock(0,6)-600;visitPort()
    check(voyage.g===0,'return to town')
    monsterBook()
-   check($('panel').querySelectorAll('[data-monster]').length===7&&expeditionLog().counts.every(n=>n>0),'seven species')
+   check($('panel').querySelectorAll('[data-monster]').length===46&&expeditionLog().counts.slice(0,7).every(n=>n>0),'bestiary species')
    $('panel').querySelector('[data-monster="6"]').click()
    check(voyage.g===6&&voyage.i===11,'book travel')
    const book=expeditionLog(),daily=expeditionDay()

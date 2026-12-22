@@ -6,7 +6,7 @@ function homeAchievements(){
  const stars=islandLog(5).stars.length+islandLog(6).stars.length
  const gear=saved.bag.filter(id=>id!=null).length+saved.worn.filter(id=>id!=null).length
  const tries=Object.values(saved.isles||{}).reduce((a,l)=>a+(l?.tries||0),0)+(studyLog().total||0)
- const found=book.counts.filter(Boolean).length
+ const found=book.counts.slice(0,7).filter(Boolean).length
  return [
   ['初出茅庐','累计击败 20 只怪物',monsters,20],
   ['百战猎手','累计击败 100 只怪物',monsters,100],

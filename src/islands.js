@@ -405,7 +405,7 @@ function islandFrame(dt){
  const dir=$('shade').hidden?Math.sign(dx+!!(keys.KeyD||keys.ArrowRight)-!!(keys.KeyA||keys.ArrowLeft)):0
  if(dir)a.dir=dir
  const previous=a.x
- a.x=Math.max(left,Math.min(end,a.x+dir*dt*(345+(g>=5?stat('speed'):0))))
+ a.x=Math.max(left,Math.min(end,a.x+dir*dt*(345+(g>=5?stat('speed'):0))*(a.slowUntil>Date.now()?.55:1)))
  if(g&&g<5&&dir){
   const next=Math.round((a.x-320)/540)
   if(stageLocked(g,next)){a.x=previous;blockedStage(g,next)}

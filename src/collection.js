@@ -12,7 +12,7 @@ function relicBook(){
  let have=0
  const rows=relicSets.map((set,si)=>{
   const parts=relicParts.map((p,pi)=>{
-   const best=owned.filter(o=>o.setId===si&&o.part===p[0]).sort((a,b)=>b.grade-a.grade||b.plus-a.plus)[0]
+   const best=owned.filter(o=>o.setId===si&&o.part===pi).sort((a,b)=>b.grade-a.grade||b.plus-a.plus)[0]
    if(best)have++
    const label=p[0]===2?'🗡️':p[1]
    const title=best?relicName(si,pi,best.profession??0)+' · '+grades[best.grade]+(best.plus?' +'+best.plus:''):relicName(si,pi,saved.job)+' · 未获得'

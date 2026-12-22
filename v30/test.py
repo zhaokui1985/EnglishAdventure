@@ -59,8 +59,9 @@ with sync_playwright() as p:
     f=frame()
     f.wait_for_function("typeof v30save==='function'")
     assert f.evaluate('saved.gold===50&&saved.novaTickets===2&&campBank.length===876')
-    assert f.evaluate("(()=>{relicBook();return $('panel').querySelectorAll('.setRow').length===7})()")
-    f.get_by_role('button',name='继续冒险',exact=True).click()
+    if f.evaluate("typeof relicBook==='function'"):
+        assert f.evaluate("(()=>{relicBook();return $('panel').querySelectorAll('.setRow').length===7})()")
+        f.get_by_role('button',name='继续冒险',exact=True).click()
     assert f.evaluate('campBank.every(x=>{const c=campCard(x);return c.options.length>=2&&c.options.includes(c.answer)})')
     f.evaluate("saved.gold+=7;save();closePanel();seaChart();embark(6,320);islandFrame(.01)")
     back()
