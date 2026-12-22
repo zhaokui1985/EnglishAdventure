@@ -140,10 +140,10 @@ function worldAction(a,activate){
   let [q,answer,...others]=id==='door'?rows[3]:id==='switch'?['选择正确语序','Please fix the bridge.','Fix please bridge the.','Bridge please the fix.']:id==='finish'?['居民说 Thank you!','You’re welcome!','Good night.','I am ten.']:id==='cargo'?rows[1]:rows[+id.slice(-1)]
   if(!others.length)others=answer===en?[en.slice(1)+en[0],en+'e']:[1,2].map(j=>atlas35[(r.n+j)%24][4])
   modal(p.name,`<p>${q}</p><p id="feedback35"></p>`,[...[answer,...others].sort(()=>Math.random()-.5).map(v=>[v,()=>{
-   if(v!==answer){$('feedback35').textContent='再想一想，试试别的选项。';return}
+   if(v!==answer){if(!firstMiss($('panel').querySelector('p')))$('feedback35').textContent='再想一想，试试别的选项。';return}
    window.v30?.adventureAnswer?.();done();if(id==='door')go('return')
   }]),['稍后',closePanel]],3)
-  if(a.g===6)showSixHint($('panel').querySelector('p'))
+  setupAdventureHint($('panel').querySelector('p'),a.g)
  }
  return p.name
 }

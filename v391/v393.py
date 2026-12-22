@@ -14,21 +14,26 @@ def upgrade_clients(bundle,root):
     g=data['game'].replace('\r\n','\n')
     s=data['study'].replace('\r\n','\n')
     clues=source('clues.js')
-    g=edit(g,section(g,'function firstMiss(root','</script>'),clues+'\n')
+    start='function paintClues(root)' if 'function paintClues(root)' in g else 'function firstMiss(root'
+    g=edit(g,section(g,start,'</script>'),clues+'\n')
     pad=("const pad=$('stick')","addEventListener('blur',stop)")
     g=edit(g,section(g,*pad),section(source('game.js'),*pad))
     g=edit(g,'function tickFaces(t){','function tickFaces(t){\n if(tickFaces.next>t)return\n tickFaces.next=t+1/15')
     g=edit(g,'\n drawRadar(a)\n','\n if(!b.nextRadar||b.time>=b.nextRadar){drawRadar(a);b.nextRadar=b.time+1/15}\n')
-    g=edit(g,' if(g===1)speak(prompt)'," if(g===6)showSixHint($('panel').querySelector('.spell b'))\n if(g===1)speak(prompt)")
-    g=edit(g,' if(spell){', " showSixHint($('panel').querySelector('.spell b'),k[0],card.answer)\n if(spell){")
-    for anchor,extra in [
-        ('()=>campPage(g)]],options.length)',"if(g===6)showSixHint($('panel').querySelector('.spell b'),x.p?'r':'')"),
-        ("'选择正确拼写：'+zh:word}</p>`,choices)","if(voyage?.g===6)showSixHint($('panel').querySelector('p'),listen?'l':spell?'s':'',word)")]:
-        g=edit(g,anchor,anchor+'\n '+extra)
-    if 'if(a.g===6)showSixHint' not in g:
-        anchor="}]),['稍后',closePanel]],3)"
-        g=edit(g,anchor,anchor+"\n  if(a.g===6)showSixHint($('panel').querySelector('p'))")
-    s=edit(s,'function quiz(){',section(clues,'function gradeSixHint','function showSixHint')+'function quiz(){')
+    for module,a,b in [
+        ('snow-lab.js','function labRun(','const pipStamps='),
+        ('study.js','function presentStudy(','const grammarNotes='),
+        ('islands.js','function lesson(g,',"$('visit').onclick"),
+        ('world.js','function worldAction(','function worldBackdrop(')]:
+        g=edit(g,section(g,a,b),section(source(module),a,b))
+    anchor='const baseQuiz=guardianQuiz'
+    bestiary=source('bestiary.js')
+    g=edit(g,section(g,anchor,'// Same layer geometry'),bestiary[bestiary.index(anchor):]+'\n')
+    anchor='()=>campPage(g)]],options.length)'
+    g=edit(g,anchor,anchor+"\n setupAdventureHint($('panel').querySelector('.spell b'),g,x.p?'r':'')")
+    for sig in ('function enableDictionary(){','function showMeaning(word){'):
+        g=edit(g,sig,sig+'\n if(hub.policy.adventureLookup===false)return')
+    s=edit(s,'function quiz(){',section(clues,'function gradeSixHint','const hintQuestions=')+'function quiz(){')
     s=edit(s,' let cue=x.context',""" const earlySix=hub.policy.hints&&/^六/.test(x.g)
  let cue=x.context""")
     s=edit(s,' ${x.o.length?r.opts.map',""" ${earlySix&&!r.done&&!r.n&&!r.hint?`<div class="hint">提示 · ${gradeSixHint(x.q,x.p?'r':!x.o.length&&!sort?'s':'',a)}</div>`:''}

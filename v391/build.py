@@ -13,8 +13,9 @@ with ZipFile(root/'EnglishAdventure-V39-Mobile.zip') as source:
 html=files['index.html'].decode().replace('\r\n','\n')
 first=html.index('const clients=')
 last=html.index('const user=id=>',first)
-html=html[:first].replace('V39','V39.4')+upgrade_clients(html[first:last],root)+html[last:].replace('V39','V39.4')
-html=html.replace('V37 / V39.4','V37 / V39 / V39.1 / V39.2 / V39.3 / V39.4')
+version='V39.5'
+html=html[:first].replace('V39',version)+upgrade_clients(html[first:last],root)+html[last:].replace('V39',version)
+html=html.replace('V37 / '+version,'V37 / V39 / V39.1 / V39.2 / V39.3 / V39.4 / '+version)
 assert '打开原卷' not in html and 'function novaFireball(' in html and 'function novaRain(' in html
 start=html.index('\nrender()\n\n})()\nif(location.protocol')
 html=html[:start]+'\n'+read('panel.js')+'\nrender()\n})()\n</script></html>'
@@ -27,12 +28,12 @@ for size in (180,192):
     files[name]=(root/'assets'/name).read_bytes()
 files['icon.png']=(root/'phone/icon.png').read_bytes()
 manifest=json.loads(files['app.webmanifest'])
-manifest['name']='英语创世大陆 V39.4'
+manifest['name']='英语创世大陆 '+version
 manifest['icons']=[{'src':name,'sizes':f'{size}x{size}','type':'image/png'} for name,size in [('hero-192.png',192),('icon.png',512)]]
 files['app.webmanifest']=json.dumps(manifest,ensure_ascii=False).encode()
-meta={'version':'V39.4','files':[dict(name=k,size=len(v),hash=sha256(v).hexdigest()) for k,v in files.items()
+meta={'version':version,'files':[dict(name=k,size=len(v),hash=sha256(v).hexdigest()) for k,v in files.items()
     if k.endswith(('.html','.webmanifest','.png','.wav'))]}
-with ZipFile(root/'EnglishAdventure-V39.4-Mobile.zip','w',ZIP_DEFLATED) as dst:
+with ZipFile(root/f'EnglishAdventure-{version}-Mobile.zip','w',ZIP_DEFLATED) as dst:
     for k,v in files.items():dst.writestr(k,v)
     dst.writestr('offline.json',json.dumps(meta,ensure_ascii=False,separators=(',',':')))
     dst.writestr('sw.js',read('sw.js'))

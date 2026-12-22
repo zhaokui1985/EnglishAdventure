@@ -43,6 +43,7 @@ function paintClues(root){
  if(!picks.length)root.classList.add('redClue')
 }
 function gradeSixHint(prompt,mode='',spelling=''){
+ if(mode==='order')return '先确定谁做动作，再找动词，最后补充时间和地点。'
  if(mode==='s')return '注意拼写，首字母是 '+spelling.trim().slice(0,1).toUpperCase()+'，再检查词尾。'
  if(mode==='l')return '先听开头和结尾的发音，再对照选项。'
  if(mode==='r')return '先读问题，再在短文里找红线词对应的人、时间和地点。'
@@ -55,25 +56,55 @@ function gradeSixHint(prompt,mode='',spelling=''){
  if(/拼写|□/.test(prompt))return '按发音分段，留意字母顺序和缺少的位置。'
  return '先看红线标出的关键词，再结合上下文排除不合适的选项。'
 }
-function showSixHint(root,mode='',spelling=''){
- if(!root||root.dataset.hinted)return
- if(typeof hub!=='undefined'&&hub.policy?.hints===false)return
+const hintQuestions=new WeakMap()
+function setupAdventureHint(root,grade,mode='',spelling=''){
+ if(!root||![5,6].includes(grade))return
+ const policy=typeof hub==='undefined'?{}:hub.policy||{}
+ const at=policy['hint'+grade]??(grade===6?0:1)
+ const line=policy.hintLine!==false,text=policy.hintText!==false
+ const state={at:line||text?at:-1,line,text,mode,spelling,misses:0}
+ hintQuestions.set(root,state)
+ if(state.at===0)showAdventureHint(root,state)
+}
+function showAdventureHint(root,state){
+ if(root.dataset.hinted)return
+ const {line,text,mode,spelling}=state
  root.dataset.hinted='1'
+ if(line)paintClues(root)
+ if(!text)return
  const note=document.createElement('div')
- note.className='retryNotice'
- note.textContent='提示 · '+gradeSixHint(root.textContent,mode,spelling)
- paintClues(root)
- root.after(note)
+ note.className='retryNotice adventureHint'
+ note.setAttribute('role','note')
+ note.style.cssText='display:block;font-weight:700;font-size:clamp(15px,2.2vmin,19px);line-height:1.4;color:#703508;background:#fff2bb;border:2px solid #e99d32;border-radius:12px;padding:8px 12px;margin:6px 0 10px;text-align:left'
+ const words=Array.from(root.querySelectorAll('.redClue'),el=>el.textContent).join(' ')
+ const focus=words&&words.length<36&&!['s','l'].includes(mode)?`看「${words}」 · `:''
+ const hint=gradeSixHint(root.textContent,mode,spelling)
+ note.textContent='💡 答题提示：'+focus+(line?hint:hint.replace('红线标出的','').replace('红线词','关键词'))
+ // Keep hints above passages, audio controls and choices, even on short screens.
+ $('panel').querySelector('h2').after(note)
+ $('panel').scrollTop=0
 }
 function firstMiss(root,input=null){
- if(!root||root.dataset.retry)return false
- root.dataset.retry='1'
- paintClues(root)
- if(root.dataset.hinted){
+ if(!root)return false
+ const state=hintQuestions.get(root)
+ if(state){
+  state.misses++
+  if(state.misses>Math.max(1,state.at))return false
+  root.dataset.retry=String(state.misses)
+  if(state.misses===state.at)showAdventureHint(root,state)
+  if(!state.message){
+   const msg=state.message=document.createElement('div')
+   msg.className='retryNotice';msg.setAttribute('role','status')
+   root.after(msg)
+  }
+  state.message.textContent=state.misses===2?'再试一次。':'还没答对，再想一想。'
   if(input){input.focus();input.select()}
-  root.nextElementSibling.textContent='再想一想，注意红线标出的线索。'
+  else if(state.misses===state.at)$('panel').scrollTop=0
   return true
  }
+ if(root.dataset.retry)return false
+ root.dataset.retry='1'
+ paintClues(root)
  const note=document.createElement('div')
  note.className='retryNotice';note.setAttribute('role','status')
  note.textContent='再想一想，注意红线标出的线索。'

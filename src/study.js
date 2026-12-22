@@ -239,14 +239,14 @@ function presentStudy(k,title,finish,exit,enemy=null){
   const reveal=()=>{
    const prompt=$('panel').querySelector('.spell b')
    prompt.textContent=card.audio
-   if(prompt.dataset.retry)prompt.classList.add('redClue')
+   if(prompt.dataset.hinted&&hintQuestions.get(prompt)?.line)prompt.classList.add('redClue')
    enableDictionary()
   }
  const read=()=>listen&&!window.speechSynthesis?reveal():speak(card.audio)
  modal(title,`<div class="spell">${starPrompt(enemy,k)}<b>${card.prompt}</b>
  ${spell?'<input id="studyInput" aria-label="英文拼写" placeholder="输入英文" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off"><br>按百词表拼写，某人用 sb.，某事用 sth.':''}</div>`,
  [...choices,[listen?'🔊 播放听力':'🔊 朗读',read],...(listen?[['听不到？显示英文',reveal]]:[]),['离开',()=>{window.speechSynthesis?.cancel();exit()}]],spell?0:choices.length)
- showSixHint($('panel').querySelector('.spell b'),k[0],card.answer)
+ setupAdventureHint($('panel').querySelector('.spell b'),6,k[0],card.answer)
  if(spell){
   $('studyInput').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();submit()}}
   $('studyInput').focus()

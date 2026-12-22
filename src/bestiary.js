@@ -165,10 +165,11 @@ guardianQuiz=function(m){
  const distractor=spell?wrong:listen?(word==='cloud'?'forest':'cloud'):(zh==='桥'?'云':'桥')
  const choices=[answer,distractor].map(v=>[v,()=>{
   if(v===answer){m.lessonDone=true;return baseQuiz(m)}
-   modal('再试一次',`<p><span class="redClue">${word}</span> · ${zh}</p>`,[['重试',()=>guardianQuiz(m)]])
+   if(firstMiss($('panel').querySelector('p')))return
+   modal('再试一次',`<p>${word} · ${zh}</p>`,[['重试',()=>guardianQuiz(m)]])
  }])
  if(m.i%2)choices.reverse()
  if(listen)choices.push(['🔊 播放',()=>speak(word)])
  modal(m.type.name+' · '+(listen?'听力':spell?'拼写':'词义'),`<p>${listen?'播放后选单词，静音提示：'+zh:spell?'选择正确拼写：'+zh:word}</p>`,choices)
- if(voyage?.g===6)showSixHint($('panel').querySelector('p'),listen?'l':spell?'s':'',word)
+ setupAdventureHint($('panel').querySelector('p'),voyage?.g,listen?'l':spell?'s':'',word)
 }

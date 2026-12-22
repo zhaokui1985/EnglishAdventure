@@ -182,6 +182,7 @@ document.body.append(wordCard)
 wordCard.onclick=e=>{if(e.target===wordCard)wordCard.close()}
 wordCard.onkeydown=e=>e.stopPropagation()
 function showMeaning(word){
+ if(typeof hub!=='undefined'&&hub.policy?.adventureLookup===false)return
  wordCard.replaceChildren()
  const content=document.createElement('section')
  const title=document.createElement('strong'),meaning=document.createElement('p')
@@ -199,6 +200,7 @@ function showMeaning(word){
 }
 function enableDictionary(){
  wordCard.close()
+ if(typeof hub!=='undefined'&&hub.policy?.adventureLookup===false)return
  const panel=$('panel')
  const pattern=/[A-Za-z]+(?:['’][A-Za-z]+)*/g
  const roots=panel.querySelectorAll('.spell b,.studyNote,p,button[data-answer]')

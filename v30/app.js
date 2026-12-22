@@ -242,8 +242,13 @@ function tasksPage(s){
 }
 function policyPage(s){
  const p=s.policy
+ const timing=[[0,'始终提示（出题时）'],[1,'答错一次后提示'],[2,'答错两次后提示'],[-1,'不显示提示']]
  const labels={base:'基础分钟',max:'工作日上限（分钟）',weekend:'周末上限（分钟）',need:'冒险前独立答题数',bonus:'5 / 10 题各加分钟',review:'首次订正奖励分钟',spend:'每日商城积分限额',nova:'每日大招总次数'}
- return card('时间与学习权限 · '+s.name,form(row(box('启用冒险计时','timed',p.timed)+box('须先完成所有有效任务','gate',p.gate)+box('允许训练提示和答题中查词','hints',p.hints))+
+ return card('时间与学习权限 · '+s.name,form(row(box('启用冒险计时','timed',p.timed)+box('须先完成所有有效任务','gate',p.gate)+box('训练营：允许提示和答题中查词','hints',p.hints))+
+ '<fieldset style="border:1px solid #cadfd5;border-radius:14px;padding:14px;margin:16px 0;min-width:0"><legend><b>冒险答题提示</b></legend>'+
+ fields(select('五年级 · 冰雪岛','hint5',timing,p.hint5??1)+select('六年级 · 天空岛','hint6',timing,p.hint6??0))+
+ row(box('红色下划线','hintLine',p.hintLine!==false)+box('中文提示','hintText',p.hintText!==false)+box('允许冒险中点击英文查词','adventureLookup',p.adventureLookup!==false))+
+ '<small>只对当前学生生效，与训练营分开。两种提示都不勾选时不显示提示。选择答错两次后提示时，第二次答错后仍可再答一次。答题结束后的解析不受影响。</small></fieldset>'+
  fields(field('最早开始','from',p.from,'time','required')+field('最晚结束','to',p.to,'time','required')+Object.entries(labels).map(([k,t])=>num(t,k,p[k],0,k==='spend'?999999:1440)).join(''))+
  '<p class="dim">时段和任务条件始终有效。计时按冒险窗口前台时间，训练营不计。到期可收尾当前战斗，最多额外 60 秒。限额设为 0 表示禁止。</p>'+
  '<h3>可训练学期</h3>'+row(terms.map(g=>box(g,'term'+g,p.terms.includes(g))).join(''))+
@@ -254,7 +259,9 @@ function policyPage(s){
   const allowed=terms.filter(g=>f['term'+g])
   requireOk(allowed.length&&f.from<f.to,'至少保留一个学期，结束时间须晚于开始时间')
   requireOk(!s.tasks.some(t=>activeTask(t)&&!allowed.includes(t.term)),'请先暂停被限制学期的任务')
-  requireOk(+f.need<=enabled().filter(x=>allowed.includes(x.g)).length,'冒险前答题数超过可练习题数')
+   requireOk(+f.need<=enabled().filter(x=>allowed.includes(x.g)).length,'冒险前答题数超过可练习题数')
+   requireOk([f.hint5,f.hint6].every(v=>timing.some(([k])=>String(k)===v)),'请选择提示时机')
+   Object.assign(p,{hint5:+f.hint5,hint6:+f.hint6,hintLine:!!f.hintLine,hintText:!!f.hintText,adventureLookup:!!f.adventureLookup})
   Object.assign(p,numbers(f,Object.keys(labels)),{from:f.from,to:f.to,terms:allowed,timed:!!f.timed,gate:!!f.gate,hints:!!f.hints,locks:Object.keys(f).filter(k=>k.includes(':'))})
   rerender('已保存学习与冒险权限',s)
  },'policy'))

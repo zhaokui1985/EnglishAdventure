@@ -10,7 +10,7 @@ root=Path(__file__).resolve().parents[1]
 def read(ver):
     with ZipFile(root/f'EnglishAdventure-V{ver}-Mobile.zip') as z:
         return {k:z.read(k) for k in z.namelist()}
-old,new=read('39'),read('39.4')
+old,new=read('39'),read('39.5')
 assert b'apple-touch-icon' in new['index.html']
 for icon,size in [('hero-180.png',180),('hero-192.png',192),('icon.png',512)]:
     assert new[icon][16:24]==size.to_bytes(4,'big')*2
@@ -86,6 +86,10 @@ with LocalServer(('127.0.0.1',0),Handler) as server,sync_playwright() as p:
     page.get_by_role('button',name='创建家庭并登录家长端').click()
     page.locator('nav').wait_for()
     page.get_by_role('button',name='时间与权限',exact=True).click()
+    assert page.locator('[name=hint5]').input_value()=='1'
+    assert page.locator('[name=hint6]').input_value()=='0'
+    page.locator('[name=hint5]').select_option('2')
+    page.locator('[name=adventureLookup]').uncheck()
     page.locator('[name=from]').fill('00:00')
     page.locator('[name=to]').fill('23:59')
     page.get_by_role('button',name='保存权限',exact=True).click()
@@ -96,7 +100,7 @@ with LocalServer(('127.0.0.1',0),Handler) as server,sync_playwright() as p:
     assets=dict(new)
     assets[changed]+=b'<!-- update -->'
     m=json.loads(assets['offline.json'])
-    m['version']='V39.5'
+    m['version']='V39.6'
     next(x for x in m['files'] if x['name']==changed).update(size=len(assets[changed]),hash=hashlib.sha256(assets[changed]).hexdigest())
     assets['offline.json']=json.dumps(m).encode()
     requests.clear()
@@ -141,6 +145,39 @@ with LocalServer(('127.0.0.1',0),Handler) as server,sync_playwright() as p:
     page.get_by_role('button',name='⚔ 进入冒险',exact=True).click()
     page.locator('iframe').wait_for()
     page.frames[1].wait_for_function("typeof v30save==='function'")
+    f=page.frames[1]
+    f.evaluate("closePanel();embark(6,320);closePanel();hub.policy.hints=false;lesson(6,12,true)")
+    f.locator('.adventureHint').wait_for()
+    assert f.locator('.adventureHint').bounding_box()['y']<400
+    assert f.locator('.redClue').count() and not f.locator('.dictTerm,.dictOption').count()
+    assert f.evaluate("hub.policy.hint5===2&&hub.policy.hint6===0&&!hub.policy.adventureLookup")
+    for grade in (5,6):
+        for mode in (0,1,2,-1):
+            f.evaluate("""([grade,mode])=>{
+              hub.policy['hint'+grade]=mode
+              closePanel();embark(grade,320);closePanel();lesson(grade,0,true)
+            }""",[grade,mode])
+            for miss in range(max(1,mode)+1):
+                if miss:
+                    wrong=f.evaluate("voyage.g===6?skyRow(0)[2]:snowSets[0][0][2]")
+                    f.locator('#panel button[data-answer]').filter(has_text=wrong).first.tap()
+                visible=mode>=0 and miss>=mode
+                assert f.locator('.adventureHint').count()==int(visible),(grade,mode,miss)
+                assert bool(f.locator('.redClue').count())==visible,(grade,mode,miss)
+    assert f.evaluate("""()=>{
+       Object.assign(hub.policy,{hint6:0,hintLine:false,hintText:true,adventureLookup:true})
+       lesson(6,12,true)
+       if(!document.querySelector('.adventureHint')||document.querySelector('.redClue')||!document.querySelector('.dictTerm'))return false
+       Object.assign(hub.policy,{hintLine:true,hintText:false})
+       presentStudy('s0:0','拼写',()=>{},closePanel)
+       if(document.querySelector('.adventureHint')||!document.querySelector('.redClue'))return false
+       hub.policy.hintText=true
+       campQuiz(6,campRows(6)[0])
+       if(!document.querySelector('.adventureHint'))return false
+       guardianQuiz({elite:true,i:0,type:skyTypes[15]})
+       return !!document.querySelector('.adventureHint')
+    }""")
+    print('PASS parent settings survive restart, grade 5/6 timings, underline, Chinese tips and lookup')
     assert page.frames[1].evaluate("""()=>{
      closePanel();embark(6,320);closePanel()
      lesson(6,12,true)

@@ -125,11 +125,13 @@ function labRun(mode,queue=labPool(mode).slice(0,5),mission=null){
    if(done||!$('panel').querySelector('.labTask'))return
    if(stageLocked(5,i))return snowLab()
    if(ok)campPraise('答对了！继续保持！')
-   if(!ok&&firstMiss(task.firstElementChild,$('labInput'))){
-    helped=true
-    labNote(key,false,true)
-    if(listening){
-     task.firstElementChild.innerHTML='🦊 再听一次：<span class="redClue">'+m.line.replace('#','___')+'</span>'
+    if(!ok&&firstMiss(task.firstElementChild,$('labInput'))){
+     helped=true
+     labNote(key,false,true)
+     if(task.firstElementChild.dataset.hinted&&hintButton)hintButton.hidden=false
+     if(listening){
+      if(task.firstElementChild.dataset.hinted&&settings.line)
+       task.firstElementChild.innerHTML='🦊 再听一次：<span class="redClue">'+m.line.replace('#','___')+'</span>'
      listen(.62)
     }
     return
@@ -186,6 +188,10 @@ function labRun(mode,queue=labPool(mode).slice(0,5),mission=null){
    ...(listening?[['慢速听',()=>listen(.62)]]:[]),
    [listening?'显示字幕':'给我提示',hint],mission===null?['返回英语营',snowLab]:['返回委托',()=>pipQuest(i)]],listening?3:0)
   task=$('panel').querySelector('.labTask')
+  setupAdventureHint(task.firstElementChild,5,listening?'l':order?'order':'s',word)
+  const settings=hintQuestions.get(task.firstElementChild)
+  const hintButton=[...$('panel').querySelectorAll('button')].find(el=>el.textContent==='给我提示')
+  if(hintButton)hintButton.hidden=!task.firstElementChild.dataset.hinted
   if(listening){
    listen()
    for(const b of $('panel').querySelectorAll('[data-answer]'))b.classList.add('labPicture')
