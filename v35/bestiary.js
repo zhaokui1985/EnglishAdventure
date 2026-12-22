@@ -165,7 +165,7 @@ guardianQuiz=function(m){
  const distractor=spell?wrong:listen?(word==='cloud'?'forest':'cloud'):(zh==='桥'?'云':'桥')
  const choices=[answer,distractor].map(v=>[v,()=>{
   if(v===answer){m.lessonDone=true;return baseQuiz(m)}
-  modal('再试一次',`<p>${word} · ${zh}</p>`,[['重试',()=>guardianQuiz(m)]])
+   modal('再试一次',`<p><span class="redClue">${word}</span> · ${zh}</p>`,[['重试',()=>guardianQuiz(m)]])
  }])
  if(m.i%2)choices.reverse()
  if(listen)choices.push(['🔊 播放',()=>speak(word)])

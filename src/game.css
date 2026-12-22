@@ -142,7 +142,7 @@ main.sailing:not(.skyBattle) #skyTop{justify-content:flex-end}
 #parentForm{display:grid;gap:12px;margin:12px auto;max-width:26em}
 #parentForm input{display:block;width:100%;padding:10px;border:2px solid #88718e;border-radius:10px;font-size:18px}
 #pinError{color:#a41c37}
-#panel .redClue{color:inherit;text-decoration:underline solid #ed2239 3px;text-underline-offset:4px;text-decoration-skip-ink:none}
+#panel .redClue{color:inherit;text-decoration:none;border-bottom:3px solid #ed2239;padding-bottom:1px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
 #panel .dictTerm:has(.redClue){border-bottom:0;text-decoration:none}
 #panel .retryNotice{font-size:.9em;margin:.6em auto;color:#a72b30;background:#fff0dc;padding:.35em .6em;border-radius:9px}
 .snowComic{padding:8px;border-radius:16px;background:linear-gradient(135deg,#d5efff,#c8e0ed);color:#173553}

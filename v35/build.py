@@ -6,6 +6,11 @@ pre,post=source.split("html=read(base/'index.html')")
 import json,re,zipfile
 root=base.parent
 exec(pre[pre.index('camp='):])
+# Safari versions differ in support for thickness in the text-decoration shorthand.
+old_line='text-decoration:underline solid #ed2239 3px;text-underline-offset:4px;text-decoration-skip-ink:none'
+red_line='text-decoration:none;border-bottom:3px solid #ed2239;padding-bottom:1px;-webkit-box-decoration-break:clone;box-decoration-break:clone'
+game=edit(game,old_line,red_line)
+study=edit(study,'.redClue{'+old_line+'}', '#question .redClue{'+red_line+'}')
 game=edit(game,'function fieldDecks(i){','function originalDecks(i){')
 game=cut(game,'function skyClimbs(i){','function climbSky(a,dt)',read(here/'world.js')+'\n')
 game=cut(game,'function drawHuntDecks(i,t){','const patrolBase=', '')
@@ -41,7 +46,7 @@ game=edit(game,'const entries=[[\'角色 C\'',"""const entries=[...(voyage.g>=5&
 game=edit(game,'${districts[g][a.i]} · ★ ${log.stars.length}/11','${districts[g][a.i]} · ${worldPercent(a)}%')
 game=game.replace('每站右侧有 8 只小怪','每站有多层巡逻怪与高空精英').replace('V30 · 家庭版','V36 · 家庭版')
 html=read(base/'index.html')
-post=post.replace('V30','V36').replace("base/'README.md'","here/'README.md'").replace('for path in files:',"files.extend(here/n for n in ['build.py','world.js','collection.js','pixels.js','bestiary.js','README.md','test.py'])\n    for path in files:")
+post=post.replace('V30','V36').replace("base/'README.md'","here/'README.md'").replace('for path in files:',"files.extend(here/n for n in ['build.py','world.js','collection.js','pixels.js','bestiary.js','README.md','test.py','test_clues.py'])\n    for path in files:")
 post=post.replace('out.write_text',"""html=html.replace('V30 家庭版','V36 家庭版').replace(' /　V30',' /　V36').replace('大陆 V30','大陆 V36').replace('-V30-', '-V36-').replace('V30 学生备份','V30 / V36 学生备份')
 out.write_text""")
 exec(post)
