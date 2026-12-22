@@ -11,7 +11,16 @@ window.onload=()=>{
    const other=$(id).getBoundingClientRect()
    check(other.right<=r.left||other.left>=r.right||other.bottom<=r.top||other.top>=r.bottom,'overlap '+id)
   }
-  for(const id of ['atlas','openSkills','packButton','jump','attack'])clear(id)
+   for(const id of ['atlas','openSkills','packButton','jump','attack'])clear(id)
+   function checkAttack(id,ratio,others){
+    const a=$(id).getBoundingClientRect(),size=$('jump').getBoundingClientRect().width
+    check(Math.abs(a.width-size*ratio)<1&&a.height===a.width,id+' enlarged')
+    for(const key of others){
+     const b=$(key).getBoundingClientRect()
+     check(Math.hypot(a.x+a.width/2-b.x-b.width/2,a.y+a.height/2-b.y-b.height/2)>=(a.width+b.width)/2,id+' overlaps '+key)
+    }
+   }
+   checkAttack('attack',1.83,['jump','slot0','slot1','slot2','slot3'])
   embark(0)
   islandFrame(.016)
   for(const el of $('skyTools').children){
@@ -30,6 +39,9 @@ window.onload=()=>{
   }
   embark(6)
   islandFrame(.016)
+  checkAttack('skyStrike',1.68,['jump','skySkill0','skySkill','skySkill2','skySkill3','skyNova'])
+  tickFaces(1)
+  check($('heroBadge').getContext('2d').getImageData(72,72,1,1).data[3]>0,'avatar painted')
   for(const id of ['visit','skyStrike','skySkill','skySkill0','skySkill2','skySkill3','jump','skyNova','skyRadar'])clear(id)
   for(const id of ['skyNova','skyRadar']){
    const rect=$(id).getBoundingClientRect()
@@ -73,6 +85,29 @@ window.onload=()=>{
   check($('studyInput').getBoundingClientRect().width>100,'input width')
   studyReport()
   check($('panel').scrollWidth<=$('panel').clientWidth+1,'report width')
+  embark(5);$('skyLearn').click()
+  check($('panel').querySelector('.labModes')&&$('panel').scrollWidth<=$('panel').clientWidth+1,'snow lab width')
+  for(const kind of ['listen','order','spell']){
+   labRun(kind,[kind+':5:0'])
+   check($('panel').scrollWidth<=$('panel').clientWidth+1,'lab width '+kind)
+  }
+  lesson(5,624,false,null,true)
+  check($('panel').querySelector('.snowComic .dictTerm')&&$('panel').scrollWidth<=$('panel').clientWidth+1,'comic dictionary')
+  const wrongChoice=[...$('panel').querySelectorAll('[data-answer]')].find(b=>b.textContent===snowSets[0][52][2])
+  wrongChoice.click()
+  const mark=$('panel').querySelector('.redClue')
+  check(mark&&getComputedStyle(mark).textDecorationColor==='rgb(237, 34, 57)'&&!$('panel').textContent.includes('正确答案'),'first error underline')
+  wrongChoice.click()
+  check($('panel').textContent.includes('正确答案'),'second error reveal')
+  closePanel()
+  for(const jobId of [0,3,5]){
+   saved.job=jobId;islandFrame(.016)
+   check($('skyNova').textContent.includes(novaName())&&$('skyNova').scrollWidth<=$('skyNova').clientWidth+1,'ultimate label '+jobId)
+  }
+  pipQuest(0)
+  check($('pipCanvas').clientWidth>120&&$('panel').scrollWidth<=$('panel').clientWidth+1,'pip scene width')
+  snowReport()
+  check($('panel').querySelectorAll('.week i').length===7&&$('panel').scrollWidth<=$('panel').clientWidth+1,'snow report width')
   parent.postMessage({mobileTest:true,checks},'*')
  }catch(e){parent.postMessage({mobileTest:true,error:e.message},'*')}
 }

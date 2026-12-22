@@ -14,9 +14,10 @@ const skyType=i=>{
  const t=skyTypes[idx]
  return voyage?.g===5?{...t,name:snowNames[i],idx}:t
 }
+const enemySegment=(lv,scale=adaptiveScale())=>Math.round((48+lv)*scale)
 function newSkyEnemy(i){
  const type=skyType(i),phases=i===11?5:i===10?3:1
- const segment=Math.round((48+type.lv)*adaptiveScale())
+ const segment=enemySegment(type.lv)
  return {i,type,phases,phase:0,segment,hp:segment*phases,x:guardianX(i),y:0,
   dir:1,combo:0,wind:0,rest:1,flash:0,dash:0}
 }
@@ -30,7 +31,7 @@ function skyHint(msg){
  voyage.battle.hint=msg
  voyage.battle.hintTime=1.6
 }
-function skyHurt(enemy,wrong=false){
+function skyHurt(enemy,wrong=false,answer=''){
  const b=voyage.battle
  if(!wrong&&b.grace>0)return
  b.grace=1.65
@@ -40,7 +41,7 @@ function skyHurt(enemy,wrong=false){
   life=maxHP()
   b.streak=huntLog().chain=0
   save()
-  modal('回到营地',`<p>${enemy.type.name} 的攻击耗尽了生命。已恢复体力，重新挑战吧。</p>`,
+  modal('回到营地',`<p>${enemy.type.name} 的攻击耗尽了生命。已恢复体力，重新挑战吧。</p>${answer?`<p>正确答案：${answer}</p>`:''}`,
    [['重返本站',()=>embark(voyage.g,dock(enemy.i)),true],['选择路线',()=>routePage(voyage.g)]])
  }
  return feedback
@@ -48,7 +49,19 @@ function skyHurt(enemy,wrong=false){
 function tickSkyCombat(a,dt){
  const b=a.battle
  b.time+=dt
+ if(b.starfall?.strike){
+  const f=b.starfall
+  if(b.time-f.at<f.wind)return
+  f.strike();delete f.strike
+  return
+ }
  tickHunt(a,dt)
+ if(!$('shade').hidden)return
+ tickIslandPoison(a,dt)
+ if(!$('shade').hidden)return
+ tickSignature(a,dt)
+ if(!$('shade').hidden)return
+ tickSkyDrone(a,dt)
  if(!$('shade').hidden)return
  for(const k of ['grace','delay','skill','fx','hintTime','shake'])b[k]=Math.max(0,b[k]-dt)
  if(b.cd)for(let i=0;i<4;i++)b.cd[i]=Math.max(0,b.cd[i]-dt)
@@ -101,27 +114,29 @@ function novaGain(enemy){
  return base+(enemy&&huntLog().chain>0?5:0)
 }
 function chargeNova(key,enemy=null){
+ const before=saved.starEnergy
  const due=saved.isles?.[6]?.study?.due?.[key]
  const retry=due&&!dueNow(due)
  const amount=retry?5:novaGain(enemy)
  saved.starEnergy=Math.min(100,saved.starEnergy+amount)
  saved.starReady=saved.starEnergy===100
+ campPraise(before===100?'答对了！大招已就绪':`答对了！能量 +${saved.starEnergy-before} · ${saved.starEnergy}/100`)
 }
 function starPrompt(enemy=null,key=''){
  const due=saved.isles?.[6]?.study?.due?.[key]
  const gain=due&&!dueNow(due)?5:novaGain(enemy)
  const hint=saved.starReady?'能量已满':`答对 +${Math.min(gain,100-saved.starEnergy)} 能量`
- return `<strong>⚡ 星陨天罚 · ${hint}</strong><br>天空岛按 U 或点天罚，雷击附近敌人并护体 3 秒`
+ return `<strong>⚡ ${novaName()} · ${hint}</strong><br>冰雪岛、天空岛按 U 释放职业大招，护体 3 秒`
 }
 function releaseNova(){
  const a=voyage,b=a?.battle
  if(!b||!$('shade').hidden||b.delay>0)return
- if(!saved.starReady)return skyHint(`天罚能量 ${saved.starEnergy}/100 · 答对继续蓄能`)
+ if(!saved.starReady&&!ticketCount())return skyHint(`${novaName()} ${saved.starEnergy}/100 · 答对继续蓄能`)
  if(huntDue(huntLog()))return guardianQuiz(huntChallenge(huntLog().station))
- if(!castStarfall(a))skyHint('附近没有可雷击的目标 · 保留蓄能')
+  if(!castStarfall(a))skyHint('附近没有可命中的目标 · 不消耗能量或天罚券')
 }
 $('skyNova').onclick=releaseNova
-$('skyRadar').onclick=()=>routePage(6)
+$('skyRadar').onclick=()=>routePage(voyage.g)
 function drawRadar(a){
  const r=$('radarCanvas').getContext('2d'),b=a.battle
  const dx=x=>14+(x-dock(a.i)+1075)*(372/6025)
@@ -132,43 +147,64 @@ function drawRadar(a){
  r.clearRect(0,0,400,132)
  r.fillStyle='#adc1da';r.fillRect(10,113,380,6)
  if(!a.vault){
-  for(const [x,h] of fieldDecks(a.i))r.fillRect(dx(x)-63,dy(h),126,5)
+  for(const [x,h] of fieldDecks(a.i))r.fillRect(dx(x)-13,dy(h),26,5)
   for(const l of skyClimbs(a.i))r.fillRect(dx(l.x),dy(l.hi),4,(l.hi-l.lo)*.29)
   for(const f of b.pack)if(!f.dead)point(f.x,f.y+18,6,f.elite?'#ffb32e':'#ff7886')
   const [x,h]=fieldDecks(a.i)[1]
-  if(a.i<11&&!islandLog(6).stars.includes(a.i))point(x,h+40,7,'#ffdf4b')
-  if(vaultUnlocked())point(x+163,h+30,7,'#f58bff')
+  if(a.i<11&&!islandLog(a.g).stars.includes(a.i))point(x,h+40,7,'#ffdf4b')
+  if(a.g===6&&vaultUnlocked())point(x+163,h+30,7,'#f58bff')
+  if(a.g===5)point(dock(a.i)-175,94,8,'#ff9e42')
  }
  for(const m of b.foes)if(m.vault||!cooldown(m.i))point(m.x,m.y+30,10,'#ff3d6c')
  point(a.x,a.y+22,12,'white');point(a.x,a.y+22,8,'#13c6bc')
 }
 const starfallRadius=240
 function castStarfall(a){
+ const useTicket=!saved.starReady
+ if(useTicket&&!ticketCount())return false
  const b=a.battle,w=W/scale,left=fieldCamera(a,w)
  const nearby=m=>m.x>=left&&m.x<=left+w&&Math.hypot(m.x-a.x,m.y-a.y)<=starfallRadius
  const targets=[...b.pack,...b.foes].filter(m=>!m.dead&&nearby(m)&&(m.hunt||m.vault||!cooldown(m.i)))
  if(!targets.some(m=>m.hunt?(!m.elite||m.hp>1):m.hp>(m.phases-m.phase-1)*m.segment+21))return false
- saved.starReady=false;saved.starEnergy=0
- b.delay=.55;b.grace=3;b.shots=b.shots.filter(s=>!nearby(s));b.held=false
- const bolts=[]
+ const job=saved.job,sword=job===0||job===5
+ const wind=novaMotion.matches?0:sword?.34:job===2?.25:0
+ const bolts=targets.map(m=>({x:m.x,y:522-m.y})).sort((u,v)=>Math.abs(u.x-a.x)-Math.abs(v.x-a.x))
+ const shots=new Set(b.shots.filter(nearby))
+ b.starfall={job,at:b.time,bolts,wind}
+ b.delay=.55;b.held=false
+ if(wind){
+  b.starfall.strike=strike
+  novaTone(job,false)
+ }else strike()
+ return true
+ function strike(){
+ if(useTicket)saved.novaTickets=ticketCount()-1
+ else{saved.starReady=false;saved.starEnergy=0}
+ b.grace=3;b.shots=b.shots.filter(s=>!shots.has(s))
+ if(!novaMotion.matches)b.shake=sword?.36:.18
+ if(job===3)b.delay=.12
+ if(job===4)life=Math.min(maxHP(),life+2)
+ if(job===5){
+  b.skill=Math.max(0,(b.skill||0)-1)
+  if(b.cd)b.cd=b.cd.map(t=>Math.max(0,t-1))
+ }
+ novaTone(job,true)
  for(const m of targets){
   // Leave one normal hit before a shield so the quiz cannot hide the lightning.
   const floor=m.hunt?(m.elite?1:0):(m.phases-m.phase-1)*m.segment+21
   const damage=Math.max(0,m.hp-floor)
-  m.hp-=damage;m.flash=.25;m.wind=0;m.dash=0;m.rest=2
+  m.hp-=damage;m.flash=.25;m.wind=0;m.dash=0;m.rest=job===0?3.5:2
   if(!m.hunt)m.combo++
-  bolts.push({x:m.x,y:522-m.y})
   if(damage)huntNumber(m.x,m.y+85,damage,true)
   if(m.hunt&&!m.elite&&!m.hp)defeatScout(m,true)
  }
- b.starfall={at:b.time,bolts}
- skyHint('⚡ 星陨天罚 · 范围雷击 · 护体 3 秒')
+ skyHint(`${novaStyles[job][0]} · 护体 3 秒`+(useTicket?` · 天罚券 −1，剩 ${ticketCount()}`:''))
  save()
- return true
+ }
 }
 function drawStarfall(a){
  const b=a.battle
- if(saved.starReady){
+ if(saved.starReady||ticketCount()){
   c.save();c.strokeStyle='#ffdf7399';c.lineWidth=2;c.setLineDash([9,12])
   c.beginPath();c.arc(a.x,545-a.y,starfallRadius,0,2*Math.PI);c.stroke();c.restore()
   for(let i=0;i<4;i++){
@@ -177,8 +213,9 @@ function drawStarfall(a){
   }
  }
  if(!b.starfall)return
- const p=(b.time-b.starfall.at)/.85
+ const age=b.time-b.starfall.at,p=(age-b.starfall.wind)/.82
  if(p>=1){delete b.starfall;return}
+ if(b.starfall.job!==1)return drawNovaEffect(b.starfall,age)
  c.save()
  c.globalAlpha=Math.min(1,(1-p)*2)
  for(const {x,y} of b.starfall.bolts){
@@ -203,7 +240,7 @@ function skyAttack(skill){
  b.cd??=[0,0,0,0]
  const slot=skill===true?1:skill===false?-1:Number(skill)
  const def=slot>=0?skillOf(slot):null
- if(slot>=0&&!def)return
+  if(slot>=0&&(!def||level()<def[3]))return
  if(slot===1&&b.skill>0)return
  if(slot>=0&&slot!==1&&b.cd[slot]>0)return
  const hunt=huntLog()
@@ -212,46 +249,124 @@ function skyAttack(skill){
   return guardianQuiz(huntChallenge(hunt.station))
  }
  const stats=gearProfile(),kind=def?def[4]:''
+ const dashHit=kind==='dash'&&def[5]>0
  const offensive=!def||kind==='strike'||kind==='aoe'||kind==='ulti'
- const reach=(def?(kind==='ulti'?430:kind==='aoe'?330:kind==='dash'?220:[185,290,335,195,165,280][saved.job]):135)+stats.range
- const distance=m=>Math.abs(m.x-a.x)
+ const j=saved.job,id=def?abilities().indexOf(def):-1,role=combatRoles[j]
+ const reach=classReach(j,id)+stats.range+(b.eagle>b.time?90:0)
+ const distance=m=>dashHit&&(m.x-a.x)*a.dir < -16?Infinity:Math.abs(m.x-a.x)
  const m=b.foes.filter(f=>(f.vault||!cooldown(f.i))&&distance(f)<=reach&&a.y<120&&Math.abs(a.y-f.y)<122)
   .sort((u,v)=>distance(u)-distance(v))[0]
- b.delay=def?(kind==='ulti'?.72:.48):.29
+ b.delay=def?(kind==='ulti'?.72:.48):role[2]
  b.fx=.24
  b.cast=slot===1
  b.end=m?m.x:a.x+a.dir*105
  const pack=b.pack.filter(f=>!f.dead&&distance(f)<=reach&&Math.abs(a.y-f.base)<(def?150:90))
-  .sort((u,v)=>distance(u)-distance(v)).slice(0,def?(kind==='ulti'?12:8):3)
- const nearest=m||pack[0]
+  .sort((u,v)=>distance(u)-distance(v)).slice(0,def?(kind==='ulti'?12:8):role[3])
+ const nearest=m||pack[0]||(j===5&&id===1?{x:a.x+a.dir*80,y:a.y}:null)
  if(offensive&&!nearest){skyHint('向怪物靠近再攻击');return}
- if(nearest){b.end=nearest.x;a.dir=Math.sign(nearest.x-a.x)||a.dir}
- if(offensive)animateHero(b.end,m?m.y:nearest.base,!!def)
+ if(offensive){b.end=nearest.x;a.dir=Math.sign(nearest.x-a.x)||a.dir}
+ const fx=b.action={j,id,sx:a.x,sy:477-a.y,x:offensive?b.end:a.x,y:offensive?495-(nearest.y??nearest.base):477-a.y,at:b.time,dir:a.dir,duration:def?(id===7?.72:.48):role[2]}
+ const interrupt=seconds=>{
+  for(const f of [...pack,...(m?[m]:[])]){f.rest=Math.max(f.rest||0,seconds);f.wind=f.dash=0}
+ }
+ if(offensive)animateHero(b.end,nearest.y??nearest.base,!!def)
+ if(j===4&&id===6)beginSignature(a,id,0,a.x,a.y,0)
  if(slot>=0){
   if(slot===1)b.skill=Math.max(1,def[2]-saved.growth.ranks[4]*.4)
   else b.cd[slot]=Math.max(1,def[2]-saved.growth.ranks[4]*.4)
-  if(slot===1){
+  if(id===1&&offensive){
    if(saved.job===0||saved.job===3)b.grace=Math.max(b.grace,2)
    if(saved.job===1||saved.job===5)for(const f of [...pack,...(m?[m]:[])]){f.rest=2;f.wind=0;f.dash=0}
    if(saved.job===2||saved.job===4)life=Math.min(maxHP(),life+(saved.job===4?3:1))
   }
-  if(kind==='guard'){b.grace=Math.max(b.grace,3.2);b.shots=[];skyHint('护盾展开 · 3 秒内免疫伤害');return}
-  if(kind==='heal'||kind==='buff'){const heal=kind==='heal'?4:2;life=Math.min(maxHP(),life+heal);b.grace=Math.max(b.grace,1.4);skyHint(`恢复 ${heal} 生命`);return}
-  if(kind==='control'){for(const f of [...b.pack,...b.foes]){f.wind=0;f.dash=0;f.rest=Math.max(f.rest||0,2)};b.grace=Math.max(b.grace,1.2);skyHint('打断蓄力 · 敌人停顿 2 秒');return}
-  if(kind==='dash'){if(!a.vault)a.x=Math.max(dock(a.i)-1075,Math.min(dock(a.i)+4950,a.x+a.dir*180));b.grace=Math.max(b.grace,1.2);return}
+  if(id===5&&[0,1,5].includes(j))interrupt(j===1?3:2)
+  if(j===4&&id===7)life=Math.min(maxHP(),life+2)
+  if(kind==='guard'){
+   const seconds=id===0?(j===3?6:5):j===4?4:3
+   b.grace=Math.max(b.grace,seconds);b.shots=[];skyHint(`护盾展开 · ${seconds} 秒内免疫伤害`);return
+  }
+  if(kind==='heal'||kind==='buff'){
+   if(j===2&&id===0){b.eagle=b.time+8;skyHint('鹰眼 · 8 秒内射程 +90');return}
+    if(kind==='buff'&&j!==4)b.boost=b.time+8
+    if(j===5&&id===0)launchDrone(a,reach,stats.attack*def[5])
+   const heal=kind==='heal'?def[5]:j===2||j===5?0:j===0?2:3
+   life=Math.min(maxHP(),life+heal);b.grace=Math.max(b.grace,j===4?3:1.4)
+   skyHint(def[0]+(heal?` · 恢复 ${heal} 生命`:'')+(b.boost>b.time?' · 伤害 +20%':''));return
+  }
+  if(kind==='control'){interrupt(5);b.grace=Math.max(b.grace,1.2);skyHint('冰冻 · 范围内敌人停止攻击 5 秒');return}
+  if(kind==='dash'){
+   if(!a.vault)a.x=Math.max(dock(a.i)-1075,Math.min(dock(a.i)+4950,a.x+a.dir*classReach(j,id)*(j===2?-1:1)))
+    fx.x=a.x;b.grace=Math.max(b.grace,1.2)
+    if(!dashHit||!nearest)return
+  }
  }
- const force=(def?(def[6]?stats.magic:stats.attack)*def[5]:stats.attack)*(huntBuff('power')?1.2:1)
- if(pack.length)hitPack(a,pack,force,stats)
- if(!m||!$('shade').hidden)return
+ const force=(def?(def[6]?stats.magic:stats.attack)*def[5]:j===1?stats.magic:stats.attack)*(huntBuff('power')?1.2:1)*(b.boost>b.time?1.2:1)
+ if(offensive&&def)beginSignature(a,id,reach,nearest.x,nearest.y??nearest.base,force/def[5])
+ if(pack.length)hitPack(a,pack,force,stats,j===3&&id===4)
+  if(!m||!$('shade').hidden)return
+  hitGuardian(a,m,force,stats,def)
+}
+function launchDrone(a,reach,power){
+ const b=a.battle
+ b.drone={until:b.boost,reach,power,next:0}
+ tickSkyDrone(a,0)
+}
+function tickSkyDrone(a,dt){
+ const b=a.battle,d=b.drone
+ if(!d||saved.job!==5||!$('shade').hidden)return
+ if(b.time>=d.until){delete b.drone;return}
+ if((d.next-=dt)>0||huntDue(huntLog()))return
+ const distance=f=>Math.hypot(f.x-a.x,(f.y??f.base)-a.y)
+ const pool=[...b.pack.filter(f=>!f.dead&&f.hp>0),...b.foes.filter(f=>f.vault||!cooldown(f.i))]
+ const m=pool.filter(f=>distance(f)<=d.reach).sort((u,v)=>distance(u)-distance(v))[0]
+ if(!m){d.next=0;return}
+ Object.assign(d,{next:1,x:m.x,y:495-(m.y??m.base)})
+ const force=d.power*1.2*(huntBuff('power')?1.2:1)
+ if(b.pack.includes(m))hitPack(a,[m],force)
+ else hitGuardian(a,m,force,gearProfile(),abilities()[0])
+}
+function tickIslandPoison(a,dt){
+ const b=a.battle
+ for(const f of b.pack){
+  if(!f.poison||f.dead)continue
+  const loss=tickPoison(f,dt)
+  if(!loss)continue
+  huntNumber(f.x,f.y+66,loss,false)
+  if(!f.hp){
+   delete f.poison
+   if(!f.elite){defeatScout(f);save()}
+   finishPackHit(b,huntLog(),f.elite?f:null)
+   if(!$('shade').hidden)return
+  }
+ }
+ for(const m of b.foes){
+  if(!m.poison)continue
+  if(!m.vault&&cooldown(m.i)){delete m.poison;continue}
+  const floor=(m.phases-m.phase-1)*m.segment+20
+  const loss=tickPoison(m,dt,floor)
+  if(!loss)continue
+  huntNumber(m.x,m.y+90,loss,false)
+  m.combo++
+  if(m.hp===floor){
+   delete m.poison;b.held=false
+   guardianQuiz(m)
+   return
+  }
+ }
+}
+function hitGuardian(a,m,force,stats,def){
+ const b=a.battle
   const critical=Math.random()<.16+stats.crit/100+comboCrit()
  const amount=Math.max(4,Math.floor(force*(critical?1.7+stats.impact/100:1)*(m.vault||m.i>=10?1+stats.boss/100:1))-m.type.armor)
  const floor=(m.phases-m.phase-1)*m.segment+20
- const dealt=Math.min(m.hp-floor,amount,m.combo?Infinity:m.hp-floor-1)
- m.hp-=dealt;m.flash=.18;m.combo++
+ const dealt=Math.max(0,Math.min(m.hp-floor,amount,m.combo?Infinity:m.hp-floor-1))
+  m.hp-=dealt;m.flash=.18;m.combo++
+  if(saved.job===3&&def===abilities()[4]&&m.hp>floor)applyPoison(m,dealt)
  b.shake=Math.max(b.shake||0,critical?.24:.14)
  if(dealt)huntNumber(m.x,m.y+90,dealt,critical)
  skyHint(`${def?def[0]:'命中'} −${dealt} · ${m.combo} 连击`)
  if(m.hp===floor&&m.combo>=2){
+  delete m.poison
   b.held=false
   guardianQuiz(m)
  }
@@ -261,9 +376,9 @@ function skyAnswer(m,id,ok,answer,fresh){
  if(!ok){
   b.streak=log.hunt.chain=0
   save()
-  const feedback=skyHurt(m,true)
+  const feedback=skyHurt(m,true,answer)
   if(feedback){
-   modal('魔法被反击',`<p>${feedback} · 已记入错题本</p><p>正确答案：${answer}</p>${g===6?studyHint(id):adaptiveHint()}`,
+   modal('魔法被反击',`<p>${feedback} · 已记入错题本</p><p>正确答案：${answer}</p>${g===6?studyHint(id):snowHint(id)||adaptiveHint()}`,
     [['再试一次',()=>guardianQuiz(m),true],['回到战场',closePanel]])
   }
   return
@@ -324,6 +439,11 @@ function drawSkyEnemies(a,cam,w){
   text(`Lv.${m.type.lv} ${m.type.name}`,x,top+18,15,'#fff5be')
   box(x-68,top+24,136,6,3,'#684565')
   box(x-68,top+24,136*m.hp/(m.phases*m.segment),6,3,'#ff7266')
+  if(m.vault){
+   box(x-78,top-21,156,23,8,'#281943ec')
+   text(`HP ${m.hp}/${m.segment*m.phases} · 盾 ${m.phases-m.phase}`,x,top-5,14,'#fff')
+   for(let j=1;j<m.phases;j++)box(x-68+136*j/m.phases,top+24,2,6,0,'#281943')
+  }
  }
  for(const s of b.shots){
   oval(s.x,545-s.y,18,13,'#ff5846')
@@ -332,6 +452,13 @@ function drawSkyEnemies(a,cam,w){
 }
 function drawSkyAttack(a){
  const b=a.battle
+ drawSignature(b)
+ if(b.drone&&saved.job===5&&b.time<b.drone.until){
+  const x=a.x+60,y=379-a.y+6*Math.sin(b.time*6)
+  drawDroneShot(b.drone,x,y)
+  box(x-18,y-11,36,22,8,plum);oval(x,y,6,6,'#64ffff')
+  line(plum,4,x-29,y-13,x+29,y-13)
+ }
  drawStarfall(a)
  drawHuntEffects(a)
  if(b.burst){
@@ -349,14 +476,10 @@ function drawSkyAttack(a){
    c.restore()
   }
  }
- if(!b.fx)return
- c.save();c.globalAlpha=b.fx/.24
- const y=477-a.y
-  if(b.cast)drawClassEffect(a,y)
-  line(b.cast?jobColors[saved.job]:'#ffe885',b.cast?18:10,a.x,y,b.end,y-12)
- line('#fffbea',4,a.x,y,b.end,y-12)
- text('✦',b.end,y+4,b.cast?65:42,'#fffac6')
- c.restore()
+ if(b.action){
+  const {j,id,sx,sy,x,y,at,dir,duration}=b.action
+  classCast(j,id,sx,sy,x,y,(b.time-at)/duration,dir)
+ }
 }
 function drawSkyStatus(a){
  const b=a.battle,g=a.g,log=islandLog(g),hunt=log.hunt,hp=maxHP(),xp=saved.xp%30
@@ -367,17 +490,21 @@ function drawSkyStatus(a){
  $('hpFill').style.width=100*life/hp+'%'
  $('xpFill').style.width=100*xp/30+'%'
  $('skyVitals').classList.toggle('danger',life*3<=hp)
- set('skyPlace',a.vault?`星门秘境 ${a.vault.stage+1}/3`:`${districts[g][a.i]} · ★ ${log.stars.length}/11`)
+ set('skyPlace',a.vault?`星门秘境 ${a.vault.stage+1}/${vaultBosses.length}`:`${districts[g][a.i]} · ★ ${log.stars.length}/11`)
  set('skyProgress',`连对 ${hunt.chain}  ·  ${a.vault?'幻影试炼':`击怪 ${hunt.kills}/${hunt.target}`}`)
  set('skyWallet',`🪙 ${saved.gold}   💎 ${saved.gems}`)
  set('skyDifficulty',adaptiveLabel())
  const boosts=['power','xp','loot'].map((key,i)=>huntBuff(key)?['攻击','经验','掉率'][i]+Math.ceil((hunt.bonus[key]-Date.now())/1000)+'s':'').filter(Boolean)
- const msg=b.hintTime?b.hint:saved.starReady?'⚡ 天罚就绪 · 按 U 或点天罚':boosts.join('  ')||(a.vault?'击破幻影护盾':g===6?(studyLog().unit==null?skyTopics[a.i]:huntSubject()):snowTopics[a.i])
- set('novaMeter',saved.starReady?'就绪 U':saved.starEnergy+'%')
+ const msg=b.hintTime?b.hint:saved.starReady?`${novaName()}就绪 · 按 U 释放`:boosts.join('  ')||(a.vault?'击破幻影护盾':g===6?(studyLog().unit==null?skyTopics[a.i]:huntSubject()):snowTopics[a.i])
+ const nova=$('skyNova'),label=novaName()
+ if(nova.firstElementChild.textContent!==label){
+  nova.firstElementChild.textContent=label;nova.setAttribute('aria-label',label+' U')
+ }
+ set('novaMeter',(saved.starReady?'就绪':saved.starEnergy+'%')+(ticketCount()?` 券×${ticketCount()}`:saved.starReady?' U':''))
  $('skyNova').style.setProperty('--charge',saved.starEnergy+'%')
  drawRadar(a)
  set('skyMessage',msg)
- $('skyPad').classList.toggle('charged',!!saved.starReady)
+ $('skyPad').classList.toggle('charged',!!saved.starReady||ticketCount()>0)
  $('skyDaily').classList.toggle('ready',g===6&&!!log.expedition?.daily&&!log.expedition.daily.claimed&&log.expedition.daily.kills>=5&&log.expedition.daily.correct>=3&&log.expedition.daily.date===dayKey())
 }
 $('skyStrike').onpointerdown=e=>{

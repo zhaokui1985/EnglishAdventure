@@ -75,6 +75,11 @@ function drawFieldGates(a,t){
   return
  }
  fieldGate(x-880,545,'回主城','#71eae7',t)
+ if(a.g===5){
+  at(x-175,545,1,()=>drawPip(c,t))
+  box(x-237,410,124,29,11,'#302158ea')
+  text('小皮的委托',x-175,430,16,'#ffe795')
+ }
  fieldGate(x+4730,545,a.i===11?(a.g===6?'回云端港':'回雪松镇'):'下一站','#ffcf76',t)
  if(a.g===6){
   const [u,v]=fieldDecks(a.i)[1]
@@ -88,7 +93,8 @@ function skyInteraction(a,activate){
  if(a.vault){
   label='退出秘境';action=()=>modal('离开星门？','<p>下次将从第一关重新挑战。</p>',[['退出秘境',exitVault],['继续战斗',closePanel,true]])
  }else if(x<-540){label='回主城';action=()=>embark(0,dock(5,0))}
- else if(x>=4430){label=a.i===11?(g===6?'回云端港':'回雪松镇'):'下一站';action=()=>embark(g,dock((a.i+1)%12,g))}
+  else if(g===5&&Math.abs(x+175)<69&&a.y<95){label='小皮委托';action=()=>pipQuest(a.i)}
+  else if(x>=4430){label=a.i===11?(g===6?'回云端港':'回雪松镇'):'下一站';action=()=>embark(g,dock((a.i+1)%12,g))}
  else if(g===6&&Math.abs(a.x-u-163)<57&&Math.abs(a.y-v)<47){label='星门';action=vaultClue}
  else return ''
  if(activate)action()
@@ -200,13 +206,27 @@ function expeditionBoard(){
   <small>${titles.map(([name,yes,rule])=>`${yes?'★':'◇'} ${name} · ${rule}`).join('<br>')}</small>`,
   [...actions,['每日学习',studyCamp],['怪物图鉴',monsterBook],['星门线索',vaultClue],['关闭',closePanel]])
 }
+// Name, field archetype, level and shield count. Keep the entrance dock as the map coordinate.
+const vaultBosses=[
+ ['云团王',0,1,1],['金翅蜂后',1,3,1],['星菇长老',2,5,1],
+ ['疾风翼王',1,7,1],['雷鸣精灵',3,8,2],['熔岩巨像',4,10,2],
+ ['寒晶守卫',4,12,2],['风暴领主',3,14,3],['暗影骑士',5,15,3],['星门龙皇',6,20,5]
+].map(([name,idx,lv,phases])=>({name,idx,lv,phases}))
+function vaultStats(stage,scale){
+ const boss=vaultBosses[stage],segment=enemySegment(boss.lv,scale)
+ return {...boss,segment,hp:segment*boss.phases}
+}
 function vaultUnlocked(){return islandLog(6).stars.length>=3}
 function vaultClue(){
  const d=expeditionDay(),ready=vaultUnlocked()
  const atGate=voyage?.g===6&&!voyage.vault&&skyInteraction(voyage,false)==='星门 · E'
  modal('星门秘境',`<p>收集 3 颗不同猎场的浮台星星，点亮上层平台右端的星门。</p>
   <p>已收集 ${islandLog(6).stars.length}/11 · ${ready?'星门已开启':'继续收集星星'}</p>
-  <small>连续挑战三只幻影，每关击破一次英语护盾。每日首次通关奖励 30 金币、8 星尘和 3 水晶。${d.vault?'今天已领取。':''}</small>`,
+  <small>连续挑战 ${vaultBosses.length} 位首领，每层护盾需答对一题。中途退出将从头挑战。每日首次通关奖励 30 金币、8 星尘和 3 水晶。${d.vault?'今天已领取。':''}</small>
+  <details><summary>查看首领等级与血量（当前难度）</summary>${vaultBosses.map((_,i)=>{
+   const s=vaultStats(i,adaptiveScale())
+   return `<div>${i+1}. Lv.${s.lv} ${s.name} · HP ${s.hp} · ${s.phases} 层盾</div>`
+  }).join('')}</details>`,
   [...(ready&&atGate?[['进入秘境',enterVault,true]]:[]),['选择猎场',()=>routePage(6)],['关闭',closePanel]])
 }
 function enterVault(){
@@ -214,26 +234,27 @@ function enterVault(){
  const a=voyage
  if(!a||a.g!==6||a.vault||!vaultUnlocked()||skyInteraction(a,false)!=='星门 · E')return
  if(huntDue(huntLog()))return guardianQuiz(huntChallenge(huntLog().station))
- a.vault={stage:0}
+ a.vault={stage:0,scale:adaptiveScale(),used:[]}
  nextVaultStage()
 }
 function nextVaultStage(){
  const a=voyage,b=a.battle
  stop();closePanel()
  a.x=guardianX(a.i)-165;a.y=a.speed=0;a.climb=null
- const m=newSkyEnemy(a.i),type=skyTypes[[3,5,6][a.vault.stage]]
- const hp=46+a.vault.stage*15
- Object.assign(m,{type:{...type,name:'幻影·'+type.name},segment:hp,hp,phases:1,vault:true})
+ const m=newSkyEnemy(a.i),{idx,name,lv,hp,segment,phases}=vaultStats(a.vault.stage,a.vault.scale)
+ Object.assign(m,{type:{...skyTypes[idx],idx,name,lv},segment,hp,phases,vault:true})
+ delete b.starfall
  Object.assign(b,{pack:[],foes:[m],shots:[],effects:[],grace:2,held:false,delay:0,skill:0,fx:0})
- skyHint('幻影出现 · 先攻击再施法')
+ skyHint(`${name} · Lv.${lv} · ${phases} 层护盾`)
 }
 function exitVault(){embark(6,dock(voyage.i,6))}
 function vaultQuiz(m){
  const book=expeditionLog(),stage=voyage.vault.stage
  book.trial??={}
- if(!book.trial[stage]){
-  const theme=stage*4+Math.floor(Math.random()*4)
-  book.trial[stage]=theme+12*(1+Math.floor(Math.random()*(skySets[theme].length-1)))
+ if(!book.trial[stage]||voyage.vault.used.includes(book.trial[stage])){
+  const theme=voyage.vault.used.length%skySets.length
+  const ids=skySets[theme].slice(1).map((_,j)=>theme+12*(j+1)).filter(id=>!voyage.vault.used.includes(id))
+  book.trial[stage]=drawBridge(book,'vault',voyage.vault.used)??ids[Math.floor(Math.random()*ids.length)]
   save()
  }
  lesson(6,book.trial[stage],false,m)
@@ -243,23 +264,33 @@ function vaultAnswer(m,id,ok,answer,fresh){
  if(!a?.vault||a.battle.foes[0]!==m||book.trial[a.vault.stage]!==id)return
  if(!ok){
   a.battle.streak=huntLog().chain=0;save()
-  const feedback=skyHurt(m,true)
+  const feedback=skyHurt(m,true,answer)
   if(feedback)modal('幻影反击',`<p>${feedback} · 正确答案：${answer}</p>${studyHint(id)}`,[['再试一次',()=>vaultQuiz(m),true],['退出秘境',exitVault]])
   return
  }
- delete book.trial[a.vault.stage]
- const reward=huntCombo(a.i)+(fresh?' · 新题 +2 金币':'')
- a.battle.foes=[];a.battle.shots=[]
- if(a.vault.stage<2){
-  a.vault.stage++;save()
-  modal('幻影消散',`<p>${reward}</p>`,[['进入下一关',nextVaultStage,true],['退出秘境',exitVault]])
+  delete book.trial[a.vault.stage]
+  a.vault.used.push(id)
+  const reward=huntCombo(a.i)+(fresh?' · 新题 +2 金币':'')
+  m.phase++;m.hp=(m.phases-m.phase)*m.segment;m.combo=0
+  if(m.hp>0){
+   m.wind=m.dash=0;m.rest=1.5
+   a.battle.shots=[];a.battle.grace=2
+   save();coinSound()
+   return modal('击破一层护盾',`<p>${m.type.name} · 剩余 ${m.phases-m.phase} 层护盾 · HP ${m.hp}</p><p>${reward}</p>`,
+    [['继续战斗',closePanel,true],['退出秘境',exitVault]])
+  }
+  a.battle.foes=[];a.battle.shots=[]
+  if(a.vault.stage<vaultBosses.length-1){
+   a.vault.stage++;save()
+   const next=vaultStats(a.vault.stage,a.vault.scale)
+   modal(`击败${m.type.name}`,`<p>${reward}</p><p>下一关：Lv.${next.lv} ${next.name} · HP ${next.hp} · ${next.phases} 层盾</p>`,[['进入下一关',nextVaultStage,true],['退出秘境',exitVault]])
   return
  }
  book.clears++
  const d=expeditionDay(),first=!d.vault
  if(first){d.vault=true;saved.gold+=30;saved.dust+=8;saved.gems+=3}
  // The final phantasm always drops a scaled boss weapon.
- const weapon=bossRelic({type:skyTypes[6]})
+ const weapon=bossRelic(m)
  const packed=put(weapon)
  save();coinSound()
  modal('星门秘境通关',`<p>${reward}</p><p>${first?'首次通关奖励：30 金币 · 8 星尘 · 3 水晶':'今日首通奖励已领取'}</p><p>掉落：${itemName(weapon)}${packed?' · 已放入背包':' · 已暂存'}</p><small>可在每日委托佩戴「星门旅者」称号。</small>`,[['返回猎场',exitVault,true]])

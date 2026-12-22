@@ -142,6 +142,14 @@ main.sailing:not(.skyBattle) #skyTop{justify-content:flex-end}
 #parentForm{display:grid;gap:12px;margin:12px auto;max-width:26em}
 #parentForm input{display:block;width:100%;padding:10px;border:2px solid #88718e;border-radius:10px;font-size:18px}
 #pinError{color:#a41c37}
+#panel .redClue{color:inherit;text-decoration:underline solid #ed2239 3px;text-underline-offset:4px;text-decoration-skip-ink:none}
+#panel .dictTerm:has(.redClue){border-bottom:0;text-decoration:none}
+#panel .retryNotice{font-size:.9em;margin:.6em auto;color:#a72b30;background:#fff0dc;padding:.35em .6em;border-radius:9px}
+.snowComic{padding:8px;border-radius:16px;background:linear-gradient(135deg,#d5efff,#c8e0ed);color:#173553}
+#panel .snowComic p{margin:6px 12% 0 0;background:white;text-align:left;border-radius:4px 14px 14px;padding:8px;font-size:clamp(15px,2.3vmin,20px)}
+#panel .snowComic p+p{margin:6px 0 0 12%;background:#fff3ca;border-radius:14px 4px 14px 14px}
+@media(prefers-reduced-motion:no-preference){.snowComic p{animation:snowTalk .28s ease-out backwards}.snowComic p+p{animation-delay:.22s}}
+@keyframes snowTalk{from{opacity:0;transform:translateY(8px)}}
 #lockGrades,#lockList{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:10px 0}
 #panel :is(#lockGrades,#lockList) button{margin:0;padding:9px 2px;font-size:.88em;min-height:42px}
 #panel #lockGrades [aria-pressed=true]{background:#225272;color:white}
@@ -237,12 +245,31 @@ main.skyBattle #visit.nearby{background:#ffd368;box-shadow:0 0 0 2px #8b4f42,0 0
 #skyPad.charged #skyMessage,#skyPad.charged #skyNova{background:linear-gradient(#fff4a4,#ffae33);color:#562458;border-color:white;box-shadow:0 0 15px #ffcb43}
 #skyPad #skyNova{bottom:calc(var(--base) + var(--size)*1.26);right:var(--edge);background:linear-gradient(#514b78,#29234b);display:grid;align-content:center;font-size:clamp(10px,2vmin,15px);gap:2px}
 #novaMeter{font-size:.88em}
+#skyPad #skyNova span{white-space:normal;line-height:1.1;text-wrap:balance}
 #skyPad:not(.charged) #skyNova{background:linear-gradient(to top,#927331 var(--charge,0%),#342958 var(--charge,0%))}
 #skyPad #skyRadar{top:calc(var(--top) + 74px);right:var(--edge);width:clamp(132px,18vw,230px);height:auto;aspect-ratio:400/132;border:1px solid #ffe1a9aa;border-radius:12px;overflow:hidden;background:#221f40dc;box-shadow:0 2px 4px #14173366}
 #skyPad #radarCanvas{position:static;display:block;width:100%;height:100%}
 @media(max-height:500px){#skyPad #skyRadar{top:calc(var(--top) + 60px)}}
 @media(max-width:540px){#skyPad #skyRadar{top:calc(var(--top) + 130px)}}
-#skyPad #skyStrike{width:calc(var(--size)*1.12);height:calc(var(--size)*1.12);font-size:calc(var(--size)*.24)}
+#skyPad #skyStrike,#controls #attack{
+ width:calc(var(--size)*var(--strike));height:calc(var(--size)*var(--strike));
+ background:radial-gradient(circle at 38% 18%,#ffbe58,#ef553e 49%,#ab204f 90%);
+ box-shadow:inset 0 0 0 3px #ffcd7380,inset 0 -6px #67103e55,0 3px 6px #26133680;
+ font-weight:900
+}
+#skyPad #skyStrike{--strike:1.68;font-size:calc(var(--size)*.33)}
+#controls #attack{--strike:1.83;font-size:calc(var(--size)*.58)}
+#controls #slot0{right:calc(var(--size)*3.05)}
+#controls #slot1{bottom:calc(var(--size)*1.96);right:calc(var(--size)*1.71)}
+#controls #slot2{bottom:calc(var(--size)*1.63);right:calc(var(--size)*.48)}
+#controls #slot3{right:calc(var(--size)*3.05);bottom:calc(var(--size)*1.27)}
+#skyPad #skySkill0,#skyPad #skySkill2,#skyPad #skySkill3{right:calc(var(--edge) + var(--size)*2.98)}
+#skyPad #skySkill{bottom:calc(var(--base) + var(--size)*1.86);right:calc(var(--edge) + var(--size)*1.46)}
+#heroBadge,#classFace{border-radius:50%;border:2px solid #ffe59c;box-shadow:0 2px 5px #1a102d88}
+#heroBadge{grid-row:1/4;width:clamp(34px,6vmin,54px);align-self:center}
+#classFace{width:clamp(60px,11vmin,98px);display:block;margin:4px auto}
+#skyTop #skyVitals{grid-template-columns:auto minmax(0,1fr);align-items:center}
+#skyName{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #skyPad #skySkill{font-size:clamp(11px,2.4vmin,16px)}
 .skyGrid,.skyAnswers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
 .skyAnswers{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -328,3 +355,21 @@ main.skyBattle #visit.nearby{background:#ffd368;box-shadow:0 0 0 2px #8b4f42,0 0
 #wordCard p{white-space:pre-line;font-size:19px;line-height:1.55;margin:12px 0}
 #wordCard button{margin:4px;padding:9px 16px}
 #wordCard,#wordCard *{touch-action:pan-y}
+.pipStage{position:relative;background:radial-gradient(circle at 80% 25%,#fffcd1 0 6%,transparent 6.4%),linear-gradient(#80caf3,#caefff 72%,#f6feff 73%);border-radius:16px;overflow:hidden;margin:0 auto .4em;max-width:460px}
+#panel .pipStage canvas{position:static;display:block;width:100%;height:auto}
+.pipStage span{position:absolute;left:58%;top:31%;font-size:clamp(28px,7vmin,50px);filter:drop-shadow(0 4px 1px #477ca455)}
+.labModes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.45em;margin:1em 0}
+#panel .labModes button{margin:0;padding:.85em .25em;color:white;background:linear-gradient(150deg,#146a80,#264672);font-size:clamp(14px,2.6vmin,20px)}
+#panel .labModes small{display:block;margin-top:.5em;color:#d5fbff;font-size:.78em}
+#panel .labModes button:nth-child(2){background:linear-gradient(150deg,#8a4981,#53447b)}
+#panel .labModes button:nth-child(3){background:linear-gradient(150deg,#087665,#165967)}
+.labTask,.labResult{padding:.8em;margin:.5em auto;background:linear-gradient(#dff3ff,#edf9fa);border:2px solid #abdbe8;border-radius:18px;line-height:1.55;color:#1a4366}
+.labResult>div:first-child{font-size:2em}
+#labCorrection{overflow-wrap:anywhere;color:#922249;font-size:.9em}
+#panel #labHint{margin:.25em;color:#802251}
+#panel #labInput{background:white;border:2px solid #3896ae;border-radius:12px;width:min(100%,22em);padding:10px;color:#133a64;font:bold 18px system-ui;touch-action:manipulation}
+#labLine{min-height:56px;background:white;border:2px dashed #6cb1be;border-radius:12px;margin:.6em 0}
+#panel :is(#labLine,#labWords) button{margin:4px;padding:.4em .6em;font-size:1em;min-height:40px}
+#panel #labLine button{background:#177767;color:white}
+#panel .labPicture{font-size:clamp(21px,5vmin,36px);min-width:23%;min-height:58px;padding:.4em}
+@media(max-width:450px){.labModes{grid-template-columns:1fr}#panel .labModes small{display:inline;margin-left:1em}}

@@ -2,7 +2,7 @@
 <html lang="zh">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>英语创世大陆 V22 · 点词查义</title>
+<title>英语创世大陆 V25 · 学习奖励</title>
 <link rel="stylesheet" href="src/game.css">
 <canvas id="world"></canvas>
 <main><button id="port">航海图 M</button><button id="visit">互动 E</button><button id="tracker" hidden></button><button id="atlas">地图 · 任务</button>
@@ -15,6 +15,7 @@
 <div id="skyPad">
  <div id="skyTop">
   <button id="skyVitals" aria-label="角色属性 C">
+   <canvas id="heroBadge" width="144" height="144" aria-hidden="true"></canvas>
    <span id="skyName"></span>
    <span class="meter"><i id="hpFill"></i><b id="hpValue"></b></span>
    <span class="meter"><i id="xpFill"></i><b id="xpValue"></b></span>
@@ -47,9 +48,12 @@
 <script src="src/growth.js"></script>
 <script src="src/game.js"></script>
 <script src="src/adaptive.js"></script>
- <script src="src/lessons.js"></script>
+  <script src="src/lessons.js"></script>
+  <script src="src/bridge-lessons.js"></script>
   <script src="src/words.js"></script>
-  <script src="src/snow.js"></script>
+   <script src="src/snow-dialogues.js"></script>
+   <script src="src/snow.js"></script>
+   <script src="src/snow-lab.js"></script>
   <script src="src/snow-combat.js"></script>
  <script src="src/study.js"></script>
 <script src="src/islands.js"></script>
@@ -60,4 +64,10 @@
 <script src="src/parents.js"></script>
 <script src="src/glossary.js"></script>
 <script src="src/dictionary.js"></script>
+<script src="src/clues.js"></script>
+<script src="src/ultimate.js"></script>
+<script src="src/class-art.js"></script>
+<script src="src/signatures.js"></script>
+<script src="src/academy-bank.js"></script>
+<script src="src/camp.js"></script>
 <script src="src/start.js"></script></html>

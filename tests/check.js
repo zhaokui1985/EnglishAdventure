@@ -123,7 +123,9 @@ function verify(){
  check(new Set([1,2,3].map(profileKey)).size===3,'separate profile keys')
  const hpBefore=life
  characterSheet();click('错题本 · 1');click('开始复习');click('red')
- check(JSON.parse(localStorage.groveV5).misses['0:0:0']===2,'review retry saved')
+  check(JSON.parse(localStorage.groveV5).misses['0:0:0']===2,'review retry saved')
+  check($('panel').querySelector('.redClue')&&!$('panel').textContent.includes('答案：'),'review clue before reveal')
+  click('red')
  click('再试一次');click('blue');click('查看结果')
  check(!Object.keys(JSON.parse(localStorage.groveV5).misses).length&&life===hpBefore&&area===2,'review cleared')
  click('继续冒险')
@@ -160,11 +162,17 @@ function verify(){
   for(let i=0;i<12;i++){
    embark(g,dock(i));islandFrame(.02);visitPort()
    const q=lessons[g][i],before=saved.gold
-   if(!i){click(q[2]);click('再试一次')}
+    if(!i){
+     click(q[2]);check($('panel').querySelector('.redClue')&&!$('panel').textContent.includes('正确答案'),'first clue '+g)
+     click(q[2]);check($('panel').textContent.includes('正确答案：'+q[1]),'second reveal '+g)
+     click('再试一次')
+    }
    click(q[1])
    check(saved.gold===before+5,'reward')
-    click('返回岛屿');visitPort();click(q[1])
-   check(saved.gold===before+5,'no farm')
+    click('返回岛屿');visitPort()
+    const secondId=g===6?islandLog(6).mixes[i].dock:i
+    click(g===5?snowSets[i][1][1]:g===6?skyRow(secondId)[1]:q[1])
+   check(saved.gold===before+5+(secondId>=bridgeStart?2:0),'no farm')
    if(i===1){
     lesson(g,0);click(lessons[g][0][1]);click('下一站')
     check(voyage.i===2,'skip completed')
@@ -179,14 +187,67 @@ function verify(){
    check(!islandLog(g).review.length&&gold===saved.gold,'review cleared without extra reward')
    if(g===5){
     const rows=snowSets.flat()
-    check(new Set(rows.map(r=>r[0])).size===624&&rows.every(r=>r.length===4&&r.every(Boolean)&&new Set(r.slice(1)).size===3),'snow bank')
+    check(new Set(rows.map(r=>r[0])).size===1008&&rows.every(r=>r.length===4&&r.every(Boolean)&&new Set(r.slice(1)).size===3),'snow bank')
     lesson(5,snowQuestion(0))
     const id=snowQuestion(0)
     click(snowSets[0][Math.floor(id/12)][2])
     check(islandLog(5).review.includes(id),"snow error recorded")
     routePage(5);click("复习错题（1）");click(snowSets[0][Math.floor(id/12)][1]);click("完成复习")
     check(!islandLog(5).review.includes(id)&&islandLog(5).mastered.includes(id),"snow review")
-    routePage(5);click("新增专项练习")
+    routePage(5);click('冰雪剧场');$('panel').querySelector('.route button').click()
+    for(let j=0;j<4;j++){
+     check($('panel').querySelector('.snowComic')&&$('panel').textContent.includes('听对话'),'dialogue '+j)
+     click(snowSets[0][52+j][1]);click(j===3?'本集完成':'下一条线索')
+    }
+    check($('panel').textContent.includes('4/4'),'episode complete')
+    $('skyLearn').click()
+    check($('panel').querySelectorAll('[data-mode]').length===3,'snow learning shortcut')
+    check(labPool('listen').length===36&&labPool('order').length===12&&labPool('spell').length===120,'snow lab pool')
+    for(let station=0;station<12;station++){
+     const mission=snowMissions[station]
+     check(new Set(mission.icons).size===3&&mission.words.length===3&&mission.zh.length===3,'listening pictures')
+     labRun('order',[`order:${station}:0`])
+     $('labWords').firstChild.click();$('labLine').firstChild.click()
+     for(const token of mission.sentence.slice(0,-1).split(' ')){
+      ;[...$('labWords').children].find(b=>b.textContent===token).click()
+     }
+     click('提交答案');check($('panel').textContent.includes('挑战成功'),'ordering '+station)
+    }
+    labRun('listen',['listen:0:0']);click('显示字幕');click('🧤')
+    check(labLog().cards['listen:0:0'].step===0,'subtitle assist')
+    labRun('spell',['spell:0:0'])
+    $('labInput').value='wrong';click('提交答案')
+    check($('labInput')&&$('panel').querySelector('.redClue')&&!$('labCorrection'),'lab clue only')
+    click('提交答案')
+    check(labLog().cards['spell:0:0'].due===dayKey(1),'spelling review due')
+    labLog().cards['spell:0:0'].due=dayKey()
+    labRun('review');$('labInput').value='Classmate ';click('提交答案');click('查看本轮')
+    check(labLog().cards['spell:0:0'].step===1&&!labPool('review').length,'spelling review complete')
+    click('查看记录');click('返回英语营');click('返回路线')
+    embark(5);$('skyRadar').click()
+    check($('panel').textContent.includes('冰雪英语营'),'snow radar route')
+    closePanel();voyage.x=dock(0,5)-175;visitPort()
+    check($('pipCanvas'),'pip npc')
+    const oldGems=saved.gems
+    click('开始委托');click('🧤');click('继续挑战')
+    for(const t of ['These','are','my','gloves'])click(t)
+    click('提交答案');click('继续挑战');$('labInput').value='grandfather'
+    click('提交答案');click('查看委托')
+    check(pipStamps().length===3&&saved.gems===oldGems+1,'pip once')
+    click('贴纸册');$('panel').querySelector('.route button').click()
+    check(saved.gems===oldGems+1&&!$('panel').textContent.includes('开始委托'),'completed stamp')
+    routePage(5);click('生活英语 120 题')
+    const asked=new Set()
+    for(let n=0;n<5;n++){
+     const prompt=$('panel').querySelector('.spell b').textContent
+     const row=snowDialogs.flat().find(r=>r[0]===prompt)
+     check(row&&!asked.has(prompt),'new daily dialogue '+n);asked.add(prompt)
+     click(row[1])
+     check($('panel').querySelector('.studyNote').textContent===row[4],'dialogue explanation')
+     click(n===4?'本轮结果':'继续练习')
+    }
+    check($('panel').textContent.includes('5/5'),'dialogue score')
+    click('返回路线');click("新增专项练习")
     check(islandLog(5).tries>0,"snow practice opens")
     closePanel()
     const beforeSnow=[saved.gold,saved.gems,saved.xp,life]
@@ -221,6 +282,18 @@ function verify(){
  }
   const sky=islandLog(6),startGold=saved.gold,startXP=saved.xp
   check(new Set(skySets.flat().map(row=>row[0])).size===132,'unique prompts')
+  check(new Set(bridgeSets.flat().map(row=>row[0])).size===48,'unique grade five spring prompts')
+  for(let i=0;i<12;i++){
+   const temp={},picked=[]
+   for(let j=0;j<4;j++){
+    const batch=Array.from({length:10},()=>drawBridge(temp,i)).filter(id=>id!=null)
+    check(batch.length===1&&batch[0]%12===i,'ten percent per map '+i)
+    const id=batch[0],card=studyCard('q'+id)
+    check(card.prompt&&card.answer&&new Set([card.answer,...card.others]).size===3&&studyHint(id).includes(skyRow(id).hint),'bridge study support')
+    picked.push(id)
+   }
+   check(new Set(picked).size===4,'bridge rotation '+i)
+  }
   check(new Set(skySets.flat().map(row=>row.source)).size===132,'unique worksheet numbers')
   check(skySets.flat().filter(row=>row.source.startsWith('07-')).length===96,'worksheet 07')
   check(skySets.flat().filter(row=>row.source.startsWith('03-')).length===36,'worksheet 03')
@@ -231,7 +304,7 @@ function verify(){
    const battle=voyage.battle
    battle.pack=[] // Isolate the captain's question rotation from ordinary combat.
    let count=0
-   while(count<11){
+   while(count<12){
     const foe=battle.foes[0]
     islandFrame(.02)
     for(let phase=0;phase<foe.phases;phase++){
@@ -240,7 +313,7 @@ function verify(){
       battle.delay=0;skyAttack(!n&&!battle.skill)
      }
      check(foe.hp<hp&&!$('shade').hidden,'hit to cast')
-     const state=sky.guards[i],id=state.id,q=skySets[i][Math.floor(id/12)]
+     const state=sky.guards[i],id=state.id,q=skyRow(id)
      check(id%12===i&&[4,5].includes(q.length)&&new Set(q.slice(1)).size===q.length-1,'guardian choices')
      check(count>=10?id!==state.last:!seen.has(id),'rotation')
      seen.add(id)
@@ -248,6 +321,7 @@ function verify(){
       click('离开');battle.delay=0;skyAttack(false)
       check(id===state.id,'same encounter')
       life=maxHP();saved.shield=false
+      click(q[2]);check(life===maxHP()&&$('panel').querySelector('.redClue'),'free hint')
       click(q[2]);check(life<maxHP(),'counter')
       click('回到战场');routePage(6);click('复习错题（1）')
       check($('panel').textContent.includes(q[0]),'exact review')
@@ -265,7 +339,7 @@ function verify(){
     sky.guards[i].until=0
    }
   }
-  check(sky.mastered.length===132&&saved.gold>startGold+240&&saved.xp>startXP,'rewards')
+  check(sky.mastered.filter(id=>id<bridgeStart).length===132&&saved.gold>startGold+240&&saved.xp>startXP,'rewards')
   embark(6,guardianX(0)-120)
   const enemy=voyage.battle.foes[0],home=enemy.x
   for(let n=0;n<25;n++)tickSkyCombat(voyage,.02)
@@ -304,7 +378,8 @@ function verify(){
   check(voyage.y===135,'descend')
   stop()
   hunt.kills=0;hunt.target=3;hunt.chain=0;hunt.drops=[]
-  const group=b.pack.slice(0,5)
+  const group=b.pack.slice(0,5),priorJob=saved.job
+  saved.job=0
   voyage.x=group[0].x;voyage.y=0
   group.forEach((m,i)=>{m.x=m.home=voyage.x+i*100;m.base=0;m.y=0;m.hp=1})
   skyAttack(false)
@@ -315,18 +390,23 @@ function verify(){
   check(!hunt.drops.length&&saved.gold===beforePickup+2,'pet pickup')
   b.delay=0;skyAttack(true)
   check(hunt.kills===3&&$('panel').textContent.includes('猎场挑战'),'third kill quiz')
+  saved.job=priorJob
   const challenge=hunt.pending[0].id
   click('离开');b.delay=0;skyAttack(false)
   check(hunt.pending[0].id===challenge,'cannot reroll')
-  click(skySets[0][challenge/12][1]);check($('shade').hidden,'auto resume hunt')
+  click(skyRow(challenge)[1]);check($('shade').hidden,'auto resume hunt')
   check(hunt.kills===0&&hunt.chain===1&&[3,4,5].includes(hunt.target),'hunt answered')
   hunt.target=5
   hitPack(voyage,b.pack.filter(m=>!m.dead),100)
-  check(hunt.kills===5&&$('panel').textContent.includes('猎场挑战'),'fifth kill quiz')
-  const second=hunt.pending[0].id
-  click(skySets[0][second/12][2]);click('再试一次')
-  check(hunt.kills===5&&hunt.pending[0].id===second,'retry keeps quota')
-  click(skySets[0][second/12][1]);check($('shade').hidden,'auto resume retry')
+  check(hunt.kills===5&&$('panel').textContent.includes('训练营'),'fifth kill camp quiz')
+  const second=hunt.pending[0].campId
+  const synced=campRows(6).find(x=>x.id===second)
+  check(synced,'matched grade six bank')
+  click('离开');guardianQuiz(huntChallenge(0))
+  const card=campCard(synced)
+  click(card.options.find(o=>o!==card.answer));check($('panel').querySelector('.redClue'),'hunt retry')
+  check(hunt.kills===5&&hunt.pending[0].campId===second,'retry keeps quota')
+  click(card.answer);check($('shade').hidden&&islandLog(6).campDone[second],'auto resume retry')
   check(hunt.kills===0&&[3,4,5].includes(hunt.target),'reset quota')
   const fallen=b.pack.filter(m=>m.dead)
   const random=Math.random
@@ -338,7 +418,7 @@ function verify(){
   check(fallen.length===8&&elite&&!elite.dead&&fallen.every(m=>m.hp===m.max),'elite respawn')
   elite.hp=1;hitPack(voyage,[elite],100)
   check(!elite.dead&&$('panel').textContent.includes('精英破盾'),'elite shields')
-  click(skySets[0][hunt.pending[0].id/12][1]);click('继续冒险')
+  click(skyRow(hunt.pending[0].id)[1]);click('继续冒险')
   check(elite.dead&&hunt.drops.some(d=>d.gear!=null),'elite reward')
   for(let n=3;n<=20;n++)huntCombo(0)
   check(huntBuff('power')&&huntBuff('xp')&&huntBuff('loot')&&b.wave>b.time&&hunt.drops.some(d=>d.chest),'chain milestones')
@@ -499,23 +579,34 @@ function verify(){
     atGate();click('进入秘境')
     check(voyage.vault.stage===0&&!voyage.battle.pack.length,'vault isolation')
     const gems=saved.gems,dust=saved.dust
-    for(let stage=0;stage<3;stage++){
+    const vaultIds=new Set()
+    let lastHP=0,lastLevel=0
+    for(let stage=0;stage<10;stage++){
+     const boss=voyage.battle.foes[0]
+     check(boss.hp>lastHP&&boss.type.lv>lastLevel&&boss.hp===Math.round((48+boss.type.lv)*voyage.vault.scale)*boss.phases,'vault progression '+stage)
+     lastHP=boss.hp;lastLevel=boss.type.lv
+     for(let phase=0;phase<boss.phases;phase++){
      islandFrame(.02)
      const b=voyage.battle
      voyage.x=b.foes[0].x
      for(let n=0;n<20&&$('shade').hidden;n++){b.delay=0;skyAttack(false)}
-     const id=book.trial[stage],q=skySets[id%12][Math.floor(id/12)]
-     check($('panel').textContent.includes(q[0]),'vault question')
+     const id=book.trial[stage],q=skyRow(id)
+     check(!vaultIds.has(id)&&$('panel').textContent.includes(q[0]),'vault question')
+     vaultIds.add(id)
      if(!stage&&!run){
-      click(q[2]);click('再试一次')
+      click(q[2]);check($('panel').querySelector('.redClue'),'vault clue')
       check(book.trial[stage]===id&&log.review.includes(id),'vault retry saved')
      }
-     click(q[1]);click(stage===2?'返回猎场':'进入下一关')
+     click(q[1]);click(phase+1<boss.phases?'继续战斗':stage===9?'返回猎场':'进入下一关')
+     }
     }
+    check(vaultIds.size===21&&lastLevel===20,'ten bosses and 21 shields')
     check(saved.gems===gems+(run?0:3)&&saved.dust===dust+(run?0:8),'vault daily reward')
     check(!voyage.vault&&voyage.i===11&&JSON.stringify(log.guards[11])===original,'guardian preserved')
    }
-   check(book.clears===2,'vault clears')
+    check(book.clears===2,'vault clears')
+    check(log.hunt.drops.some(d=>d.chest),'vault combo chest')
+    collectHuntLoot(voyage)
    daily.date=dayKey(-1)
    check(!expeditionDay().claimed&&!expeditionDay().vault&&!expeditionDay().kills,'new day')
   }
@@ -564,7 +655,14 @@ function verify(){
   click('本单元打怪')
   check(practice.unit===0&&voyage.i===0,'hunt unit')
   const trial=huntChallenge(0)
-  huntLog().pending={}
+   huntLog().pending={}
+   sky.mixes[0]={count:1,slot:1,bag:[]}
+   guardianQuiz(trial)
+   const mixed=huntLog().pending[0].id
+   check(mixed>=bridgeStart,'unit mode includes bridge lessons')
+   click('离开');guardianQuiz(trial)
+   check(huntLog().pending[0].id===mixed&&sky.mixes[0].count===2,'mixed retry keeps slot')
+   click(skyRow(mixed)[1])
   practice.recent=[0,0,0,0,0]
   saved.starEnergy=0;saved.starReady=false;huntLog().chain=0
   guardianQuiz(trial)
@@ -589,6 +687,8 @@ function verify(){
    b.shots.push({x:target.x,y:20},distant)
    skyAttack(true)
    check(saved.starReady&&!target.dead,'skill does not use nova')
+   const oldJob=saved.job
+   saved.job=1
    $('skyNova').click()
    check(!saved.starReady&&target.dead&&b.grace===3&&b.shots.length===1&&b.shots[0]===distant,'starfall clears nearby shots only')
    check(!b.pack[2].dead&&!b.pack[6].dead&&boss.hp===boss.segment*boss.phases,'starfall respects horizontal and vertical distance')
@@ -597,8 +697,30 @@ function verify(){
    check(b.starfall.bolts.length>0,'lightning visible')
    lesson(6,0)
    check($('panel').textContent.includes('星陨天罚')&&!/年级|专题|第\d+题/.test($('panel').textContent),'skill replaces question number')
-   click(lessons[6][0][2])
-   check(!saved.starReady,'wrong answer does not charge')
+    click(lessons[6][0][2])
+    check(!saved.starReady,'wrong answer does not charge')
+    check([...$('panel').querySelectorAll('.redClue')].map(n=>n.textContent).join(' ')==='old people','context words')
+    closePanel()
+    for(const jobId of [0,1,2,3,4,5]){
+     saved.job=jobId
+     const testTarget={...target,hunt:true,elite:true,hp:90,dead:false,x:voyage.x,y:voyage.y}
+     const testBattle={...b,pack:[testTarget],foes:[],shots:[],time:0,delay:0,skill:3,cd:[1,2,3,4]}
+     const testMap={...voyage,battle:testBattle}
+     saved.starReady=true;saved.starEnergy=100
+     check(castStarfall(testMap)&&testBattle.starfall.job===jobId,'class nova '+jobId)
+     testBattle.time=.16;drawStarfall(testMap)
+     if(testBattle.starfall.wind){
+      check(testTarget.hp===90,'sword descends before hit')
+      tickSkyCombat(testMap,.2)
+     }
+     check(testTarget.hp===1&&!saved.starReady,'nova impact '+jobId)
+     if(jobId===5)check(testBattle.skill===2&&testBattle.cd.join()==='0,1,2,3','mechanical recharge')
+     if(jobId===0)check(testTarget.rest===3.5,'warrior stagger')
+     testBattle.time=.5;drawStarfall(testMap)
+     testBattle.time=1.3;drawStarfall(testMap)
+     check(!testBattle.starfall,'nova expires')
+    }
+    saved.job=oldJob
    delete practice.due.q0 // Keep the spelling review below isolated.
    closePanel()
   }
@@ -774,7 +896,24 @@ function verify(){
    check(b.skill>0,'slot one skill cooldown')
    b.skill=0;b.delay=0
    skyAttack(0)
-   check(b.cd[0]>0,'first slot fires')
+    check(b.cd[0]>0,'first slot fires')
+    for(let j=0;j<6;j++){
+     saved.job=j
+     avatar($('heroBadge'),j,2,true)
+     const originalBar=saved.bars[j]
+     saved.bars[j]=[1,0,2,3]
+     b.foes=[];b.pack=[{x:voyage.x+90,home:voyage.x+90,base:0,y:0,hp:99999,type:skyTypes[0]}]
+     for(let id=-1;id<8;id++){
+      if(id>=0)saved.bars[j][0]=id
+      b.cd[0]=b.delay=0
+      skyAttack(id<0?false:0)
+      check(b.action?.id===id&&b.action.j===j,'class action '+j+'/'+id)
+      b.time+=b.action.duration*.45
+      drawSkyAttack(voyage)
+      if(id>=0)check(!fieldSkillNote(j,id).includes('undefined'),'field description')
+     }
+     saved.bars[j]=originalBar
+    }
    leaveSea()
    saved.job=oldJob;saved.xp=oldXP
   }

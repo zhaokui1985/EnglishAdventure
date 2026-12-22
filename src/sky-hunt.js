@@ -6,7 +6,7 @@ const huntBuff=key=>huntLog().bonus[key]>Date.now()
 const huntXP=n=>gain(n*(huntBuff('xp')?2:1))
 function huntGuide(){
  modal('云海猎场',`<p>每站右侧有 8 只小怪。靠近梯子或绳索，用 ↑↓、W/S 或摇杆攀爬。按住 J 攻击至多 3 只，K 最多 8 只。</p>
-  <p>⚡ 普通题 +25、精英 +40、守卫 +50，战斗连对额外 +5。错题到期前重答 +5。满 100 按 U 或点天罚，雷击身边 ${starfallRadius} 范围内的敌人、清除附近飞弹、护体 3 秒。精英和守卫仍须答题破盾。</p>
+  <p>⚡ 普通题 +25、精英 +40、守卫 +50，战斗连对额外 +5。满 100 按 U 或点「${novaName()}」，攻击身边 ${starfallRadius} 范围内的敌人、清除附近飞弹、护体 3 秒。精英和守卫仍须答题破盾。</p>
   <small>小地图：青色是自己，红色是敌人，金色是精英或星星，紫色是星门。点击打开传送路线。</small>
   <p>每轮击败 3～5 只普通怪挑战一题。金色精英答对必掉装备，守卫需用英语魔法破盾。暗影骑士 3 层，天空巨龙 5 层。</p>
   <p>每连对一题暴击率 +2 个百分点，上限 +10。单元营地可切换小怪题库、复习到期错题。</p>
@@ -111,6 +111,7 @@ function tickHunt(a,dt){
   if(m.dead){
    if(m.dead<=b.time){
     const elite=Math.random()<.12&&!b.pack.some(f=>f.i===m.i&&f.elite&&!f.dead)
+    delete m.poison
     Object.assign(m,spawnScout(m.i,m.k,elite))
    }else continue
   }
@@ -186,22 +187,27 @@ function defeatScout(m,bonus=false){
  scatterHuntLoot(m,m.elite?8:1,m.elite)
  if(!m.elite&&!bonus&&++log.kills===log.target)log.station=m.i
 }
-function hitPack(a,targets,force,stats=gearProfile()){
+function hitPack(a,targets,force,stats=gearProfile(),poison=false){
  const b=a.battle,log=huntLog()
  let elite=null
  for(const f of targets){
   const crit=Math.random()<.18+stats.crit/100+comboCrit()
   const damage=Math.min(f.hp,Math.max(2,Math.floor(force*(crit?1.75+stats.impact/100:1))-f.type.armor))
   f.hp-=damage;f.flash=.16
+  if(poison&&f.hp>0)applyPoison(f,damage)
   f.x=Math.max(f.home-70,Math.min(f.home+70,f.x+Math.sign(f.x-a.x)*20))
   if(damage)huntNumber(f.x,f.y+66,damage,crit)
   if(!f.hp){
+   delete f.poison
    if(f.elite){elite=f;break}
    defeatScout(f)
    if(huntDue(log))break
   }
  }
  if(targets.some(f=>f.dead))save()
+ finishPackHit(b,log,elite)
+}
+function finishPackHit(b,log,elite){
  if(elite||huntDue(log)){
   b.held=false
   const miss=!elite&&islandLog(voyage?.g||6).review.length&&Math.random()<.4
@@ -238,11 +244,12 @@ function huntAnswer(m,id,ok,answer,fresh){
  const log=huntLog(),b=voyage.battle,g=voyage?.g||6
  if(!ok){
   b.streak=log.chain=0;save()
-  const feedback=skyHurt(m,true)
-   if(feedback)modal('再来一次',`<p>${feedback} · 已安排复习</p><p>正确答案：${answer}</p>${g===6?studyHint(id):adaptiveHint()}`,
+  const feedback=skyHurt(m,true,answer)
+   if(feedback)modal('再来一次',`<p>${feedback} · 已安排复习</p><p>正确答案：${answer}</p>${g===6?studyHint(id):snowHint(id)||adaptiveHint()}`,
    [['再试一次',()=>guardianQuiz(m),true],['返回猎场',closePanel]])
   return
  }
+ if(!m.elite&&!m.miss)islandLog(g).campNext=!log.pending[m.i]?.campId
  delete log.pending[m.i]
  if(typeof id==='number')islandLog(g).guards[m.i].last=id
  if(m.elite)defeatScout(m)

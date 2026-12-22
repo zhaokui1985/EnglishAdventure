@@ -1,42 +1,47 @@
-# 英语创世大陆 V22 · 点词查义
+# 英语创世大陆 V35 · 探索世界
 
-在源码目录执行 `pwsh -File build.ps1` 生成独立版 Adventure-V22.html。旧版已蓄好的天罚会转换为满能量。按 U 释放，J、K 保留各自攻击。右侧 4 个技能槽可自由装配，1-4 键释放。五年级与六年级采用同一套猎场 + 守卫玩法，仅主题与题库不同。右上角小地图可点开传送路线。航海图里的「荣耀家园」按进度自动点亮 8 枚成就徽章。
+面向小学生的浏览器英语冒险游戏：六个年级各有一座岛，每岛 12 站。回答英语题、收集装备、培养职业与宠物，再用学习积分兑换奖励。V35 起五、六年级 24 站升级为多层探索地图：31+ 平台、10 条攀爬路线、升降平台、地下暗道、机关天气、双向传送门，每站 10 项探索目标与英语委托任务，进度随角色保存。
+
+家庭版（V30 起）在同一入口整合训练营与冒险：学生、家长、开发者三级账户；家长任务与学习换冒险时间；学习报告、家庭积分与奖励审批；开发者题库与参数管理；学习等级与专属装备。训练营客户端与题库位于 [EnglishAcademy](https://github.com/zhaokui1985/EnglishAcademy) 仓库。
 
 [English](README_EN.md) · [试玩说明](docs/play.md) · [参与开发](CONTRIBUTING.md) · [路线图](ROADMAP.md)
 
-面向小学生的浏览器英语冒险游戏。六个年级各有一座岛，每岛 12 站。探索浮台、收集水晶、回答英语题，也可以回到经典三地图体验战斗与装备系统。
-
 ## 开始游戏
 
-下载并解压整个项目，用 Edge 或 Chrome 打开 `index.html`。无需安装依赖。新角色保存造型后选择岛屿，已有角色按 M 打开航海图。A/D 移动，空格跳跃，E 互动。手机建议横屏。
+下载并解压整个项目，用 Edge 或 Chrome 打开 `index.html` 进入开放版；家庭版由 `v30/build.py` 或 `v35/build.py` 生成独立 HTML。无需安装依赖。A/D 移动、空格跳跃、E 互动，触屏用摇杆。进度保存在当前浏览器，换路径或设备前请先导出存档。
 
-进度保存在当前浏览器。换网址、文件路径或设备可能无法读取旧存档，请保留原版。朗读依赖设备的英语语音支持。
+## 构建家庭版
 
-六年级有 12 张独立猎场地图，每轮击败 3～5 只普通怪触发一次答题。六年级路线可进入单元营地和家长报告。按 M 进入主城商街、查看每日委托，按 N 查怪物图鉴，按 G 学习天赋、进阶职业、技能库或培养星龙。收集 3 颗浮台星星解锁星门秘境。按 B 打开背包和星铸工坊。用 `pwsh -File tests/run.ps1` 运行 Edge 回归测试，加 `-Migration` 验证旧档和刷新恢复，加 `-Mobile` 验证手机视口与摇杆触控。
+```powershell
+py -X utf8 v35/build.py      # 生成 Adventure-V35.html 与家庭 / 手机 / 源码包
+py -X utf8 v30/build.py      # 生成 V30 版（不含 V35 探索地图）
+```
 
-## 从哪里开始修改
+构建输入为训练营客户端与商品目录，自动按以下顺序查找：`../英语训练营`、仓库内 `EnglishAcademy`、相邻目录 `../EnglishAcademy`；题库目录为 `academy/catalog.json`，同样支持相邻仓库。请先克隆 [EnglishAcademy](https://github.com/zhaokui1985/EnglishAcademy) 到相邻目录。
 
-| 文件 | 内容 |
+自动化测试需要 Python Playwright 与 Windows Edge：
+
+```powershell
+py -X utf8 v35/test.py            # 账户、商城、奖励、迁移、24 图探索路线
+py -X utf8 v30/test_mobile.py     # 手机包离线启动
+```
+
+## 目录
+
+| 路径 | 内容 |
 | --- | --- |
-| `src/lessons.js` | 192 道岛屿题，其中六年级 132 道 |
-| `src/words.js`、`src/study.js` | 六上百词竞赛、八个单元、间隔复习与家长报告 |
-| `src/islands.js` | 航海图、地点、浮台与答题奖励 |
-| `src/sky-combat.js` | 六年级实时战斗、英语魔法、怪物与掉落 |
-| `src/sky-hunt.js` | 多层猎场、随机精英、拾取和连答奖励 |
-| `src/relics.js` | 装备套装、职业武器、属性计算、分解与制作 |
-| `src/expedition.js` | 独立猎场、主城商街、图鉴、委托与星门秘境 |
-| `src/growth.js` | 天赋技能树、职业进阶、宠物培养与猎场技能特效 |
-| `src/adaptive.js` | 自适应难度：首答正确率、四档数值调节与家长固定 |
-| `src/home.js` | 荣耀家园：8 枚成就徽章与家园展示 |
-| `src/game.js` | 角色、战斗、装备、绘制与存档 |
-| `src/game.css`、`index.html` | 样式与页面结构 |
-| `src/start.js` | 启动与恢复进度 |
-| `balance.txt` | 网站部署时读取的战斗参数，本地文件模式使用存档或默认值 |
+| `src/` | 游戏源码：地图、战斗、装备、职业、题库与存档 |
+| `v30/` | 家庭版构建系统、账户中心与测试 |
+| `v35/` | 五、六年级探索地图与委托任务（`world.js`） |
+| `phone/` | 家庭版音效与图标 |
+| `assets/` | 图片素材与 Kenney 许可 |
+| `tests/` | 开放版 Edge 回归测试 |
+| `docs/`、`CHANGELOG.md`、`ROADMAP.md` | 说明、变更与路线图 |
 
-## 发布试玩页
+## 发布
 
-推送到 GitHub 后，在 Settings → Pages 选择 **GitHub Actions**，再到 Actions → Pages → Run workflow 手动部署。工作流先运行 Edge 测试，再发布游戏所需的静态文件。后续更新也需手动部署。
+推送到 GitHub 后，在 Settings → Pages 选择 GitHub Actions，再到 Actions → Pages → Run workflow 手动部署开放版页面。工作流先运行 Edge 测试再发布。家庭版独立 HTML 与压缩包请在 Releases 手动上传，或本地构建后分发。
 
-## 授权
+## 许可
 
-项目代码与文档采用 [MIT](LICENSE)。21 张 PNG 来自 [Kenney New Platformer Pack 1.1](https://kenney.nl/assets/new-platformer-pack)，使用 [CC0](assets/Kenney-License.txt)。
+游戏代码按仓库内 LICENSE 开源；部分美术素材来自 Kenney，见 `assets/Kenney-License.txt`；词库摘录自 [ECDICT](https://github.com/skywind3000/ECDICT)。学习题库版权归原作者所有，请仅用于家庭学习。

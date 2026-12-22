@@ -97,6 +97,7 @@ function nextWord(u,mode='',exclude=[]){
  return list.sort((a,b)=>(s.done[a]||0)-(s.done[b]||0))[0]
 }
 function studyTopic(k){
+ if(k[0]==='q'&&Number(k.slice(1))>=bridgeStart)return '五下衔接复习'
  return k[0]==='q'?skyTopics[Number(k.slice(1))%12]:`U${Number(k[1])+1} ${studyModes[k[0]]}`
 }
 const studyPercent=(n,d)=>d?Math.round(n*100/d)+'%':'—'
@@ -156,8 +157,8 @@ function unitRun(u,mode=''){
   }
   const k=nextWord(u,boss?'wlsrs'[seen.length]:mode,seen)
   const title=boss?`${skyTypes[Math.min(u,6)].name} · 已破盾 ${score}/4`:unitNames[u]+' · '+(studyModes[k[0]]||'练习')
-  presentStudy(k,title,(ok,answer)=>{
-   seen.push(k);score+=Number(ok)
+  presentStudy(k,title,(ok,answer,first,retried)=>{
+   seen.push(k);score+=Number(ok&&(!boss||!retried))
    studyFeedback(k,ok,answer,step,()=>unitMenu(u),boss)
   },()=>unitMenu(u))
  }
@@ -193,7 +194,7 @@ function wordBattle(k,m){
 function studyCard(k){
  const mode=k[0]
  if(mode==='q'){
-  const id=Number(k.slice(1)),[prompt,answer,...others]=skySets[id%12][Math.floor(id/12)]
+  const id=Number(k.slice(1)),[prompt,answer,...others]=skyRow(id)
   return {prompt,answer,others,audio:prompt}
  }
  const [u,i]=k.slice(1).split(':').map(Number)
@@ -220,7 +221,14 @@ function presentStudy(k,title,finish,exit,enemy=null){
   const ok=spell?card.answer.split('/').some(a=>spellingForm(a)===spellingForm(value)):value===card.answer
   if(ok)chargeNova(k,enemy)
   recordStudy(k,ok,started);save()
-  finish(ok,card.answer,first)
+  const prompt=$('panel').querySelector('.spell b')
+  if(!ok&&firstMiss(prompt,$('studyInput'))){
+   submitted=false
+   if(enemy){voyage.battle.streak=huntLog().chain=0;save()}
+   if(listen)read()
+   return
+  }
+  finish(ok,card.answer,first,!!prompt.dataset.retry)
  }
  function submit(){
   const input=$('studyInput')
@@ -228,7 +236,12 @@ function presentStudy(k,title,finish,exit,enemy=null){
   answer(input.value)
  }
  const choices=spell?[['提交拼写',submit,true],['暂时不会',()=>answer('')]]:shuffledStudy([card.answer,...card.others]).map(o=>[o,()=>answer(o)])
- const reveal=()=>{$('panel').querySelector('.spell b').textContent=card.audio;enableDictionary()}
+  const reveal=()=>{
+   const prompt=$('panel').querySelector('.spell b')
+   prompt.textContent=card.audio
+   if(prompt.dataset.retry)prompt.classList.add('redClue')
+   enableDictionary()
+  }
  const read=()=>listen&&!window.speechSynthesis?reveal():speak(card.audio)
  modal(title,`<div class="spell">${starPrompt(enemy,k)}<b>${card.prompt}</b>
  ${spell?'<input id="studyInput" aria-label="英文拼写" placeholder="输入英文" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off"><br>按百词表拼写，某人用 sb.，某事用 sth.':''}</div>`,
@@ -282,7 +295,8 @@ const grammarNotes={
 function studyHint(id){
  const key=String(id)
  if(/^[wlsr]/.test(key))return `<p class="studyNote">${studyCard(key).hint}</p>`
- const n=Number(key.replace(/^q/,''))
+  const n=Number(key.replace(/^q/,''))
+ if(n>=bridgeStart)return `<p class="studyNote">解析 · ${skyRow(n).hint}</p>`
  const [sheet,num]=skySets[n%12][Math.floor(n/12)].source.split('-')
  return `<p class="studyNote">解析 · ${grammarNotes[sheet][num]}</p>`
 }

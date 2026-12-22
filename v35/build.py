@@ -1,0 +1,36 @@
+from pathlib import Path
+here=Path(__file__).resolve().parent
+base=here.parent/'v30'
+source=(base/'build.py').read_text(encoding='utf8')
+pre,post=source.split("html=read(base/'index.html')")
+import json,re,zipfile
+root=base.parent
+exec(pre[pre.index('camp='):])
+game=edit(game,'function fieldDecks(i){','function originalDecks(i){')
+game=cut(game,'function skyClimbs(i){','function climbSky(a,dt)',read(here/'world.js')+'\n')
+game=cut(game,'function drawHuntDecks(i,t){','const patrolBase=', '')
+game=edit(game,'const [offset,layer]=patrolSlots[k]',"""const [offset,layer]=scoutPlace(i,k)
+ if(k===24)elite=true""")
+game=edit(game,'function trailStep(a,dt){','function trailStep(a,dt){if(a.g>=5&&!a.vault)return worldStep(a,dt)')
+game=edit(game,'function skyInteraction(a,activate){','function skyInteraction(a,activate){if(!a.vault){const hit=worldAction(a,activate);if(hit)return hit}')
+game=edit(game,'  box(0,465,w,295',"""  const rise=g>=5&&!a.vault?a.rise||0:0
+ c.save();c.translate(0,rise)
+  box(0,465,w,295""")
+game=edit(game,'if(g>=5)drawHuntDecks(i,t)','')
+game=edit(game,'if(g>=5)drawFieldDecor(a,cam,w,t)','if(g>=5){}')
+game=edit(game,'if(g>=5){drawFieldGates(a,t);','if(g>=5){if(!a.vault)drawWorld(a,cam,w,t);drawFieldGates(a,t);')
+game=edit(game,'drawPlayerHits(a.x-cam,545-a.y','c.restore();drawPlayerHits(a.x-cam,545+rise-a.y')
+game=edit(game,'y=545-a.y\n  if(Math.abs(e.clientX','y=545-a.y+(a.vault?0:a.rise||0)\n  if(Math.abs(e.clientX')
+game=edit(game,'drawFieldSky(a,w,t)\n','drawFieldSky(a,w,t)\n  if(!a.vault)worldBackdrop(a,w,t,cam)\n')
+game=edit(game,"if(g>=5&&$('shade').hidden)tickSkyCombat(a,dt)","if(g>=5&&!a.below&&$('shade').hidden)tickSkyCombat(a,dt)")
+game=edit(game,'const dy=y=>111-y*.29','const dy=y=>99-y*.137')
+game=edit(game,'r.fillRect(10,113,380,6)','r.fillRect(10,100,380,4)')
+game=edit(game,'(l.hi-l.lo)*.29','(l.hi-l.lo)*.137')
+game=edit(game,'const entries=[[\'角色 C\'',"""const entries=[...(voyage.g>=5&&!voyage.vault?[['探索手册',worldBook]]:[]),['角色 C'""")
+game=edit(game,'${districts[g][a.i]} · ★ ${log.stars.length}/11','${districts[g][a.i]} · ${worldPercent(a)}%')
+game=game.replace('每站右侧有 8 只小怪','每站有多层巡逻怪与高空精英').replace('V30 · 家庭版','V35 · 家庭版')
+html=read(base/'index.html')
+post=post.replace('V30','V35').replace("base/'README.md'","here/'README.md'").replace('for path in files:',"files.extend(here/n for n in ['build.py','world.js','README.md','test.py'])\n    for path in files:")
+post=post.replace('out.write_text',"""html=html.replace('V30 家庭版','V35 家庭版').replace(' /　V30',' /　V35').replace('大陆 V30','大陆 V35').replace('-V30-', '-V35-').replace('V30 学生备份','V30 / V35 学生备份')
+out.write_text""")
+exec(post)

@@ -10,3 +10,9 @@ node_modules/
 Thumbs.db
 .DS_Store
 _site/
+Adventure-V*.html
+EnglishAdventure-V*-Family.zip
+EnglishAdventure-V*-Mobile.zip
+EnglishAdventure-V*-Source.zip
+EnglishAdventure-V*-Portable.zip
+__pycache__/

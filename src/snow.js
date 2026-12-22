@@ -202,6 +202,77 @@ sweater|毛衣|It is cold. I wear a warm knitted top with long sleeves. It is a 
 scarf|围巾|I wrap a long piece of woollen cloth around my neck. It is a ___.
 schoolbag|书包|I put all my textbooks in a bag and carry it to school. It is my ___.`
 ].map(text=>text.split('\n').map(line=>line.split('|')))
+// Each scene has two speakers and four comprehension checks.
+const snowScenes=[
+`🧤|谁的手套|Is this your red glove, Pip?|No, mine is blue. The red one is my sister's.
+What did Mia find?|A glove|A cap|A sock
+What colour is Pip's glove?|Blue|Red|Green
+Who owns the red glove?|Pip's sister|Pip|Mia
+What does “mine” mean here?|My glove|My sister|My hand`,
+`⛄|雪人缺了什么|I'm making a snowman. Can you bring me a carrot?|Sure! I'm getting one for its nose now.
+What is Mia making?|A snowman|A cake|A kite
+What does Mia need?|A carrot|An apple|A banana
+Who is getting the carrot?|Pip|Mia|A farmer
+Where will the carrot go?|On the snowman's face|In a soup pot|Under a hat box`,
+`🏕️|周末营地|Let's camp by the lake on Saturday.|Good idea! I'll bring a tent. You can bring some food.
+When will they camp?|On Saturday|On Monday|On Sunday
+Where will they camp?|By the lake|At school|On a farm
+What will Pip bring?|A tent|A bike|A boat
+What should Mia pack?|Some food|A desk|A piano`,
+`⏰|早晨的钟声|I get up at seven and read for twenty minutes.|I get up at six. I run before breakfast.
+When does Mia get up?|At seven|At six|At eight
+How long does Mia read?|Twenty minutes|Ten minutes|An hour
+Who gets up earlier?|Pip|Mia|They get up together
+What does Pip do before breakfast?|He runs.|He sleeps until eight.|He cooks lunch.`,
+`🎂|生日邀请|Today is Friday, May 9. My party is tomorrow.|I'll be there at three in the afternoon with a cake!
+What day is the party?|Saturday|Friday|Sunday
+What is the date of the party?|May 10|May 9|May 11
+When will Pip arrive?|3 p.m.|3 a.m.|9 a.m.
+What will Pip take to the party?|A cake|A clock|A map`,
+`🐟|冰湖钓鱼|My fish is thirty centimetres long.|Mine is ten centimetres longer. Let's put them both back in the lake.
+How long is Mia's fish?|30 cm|10 cm|40 cm
+Whose fish is longer?|Pip's|Mia's|They are the same length.
+How long is Pip's fish?|40 cm|20 cm|10 cm
+Where will the fish go next?|Back into the lake|Into a bag|To a shop`,
+`🔑|小屋的钥匙|Where is the key? I can see a book on the desk.|Look under the book. The key is there, next to a coin.
+What is on the desk?|A book|A ball|A boat
+Where is the key hidden?|Under the book|Inside a shoe|Behind the door
+What is beside the key?|A coin|A cup|A pencil
+How can Mia see the key?|Lift the book.|Open the window.|Move the chair.`,
+`🚏|去图书馆|How can I get to the library from here?|Take Bus 8. Get off at the park and turn left. The library is next to the bank.
+Where does Mia want to go?|The library|The hospital|The cinema
+Which bus should Mia take?|Bus 8|Bus 6|Bus 18
+Where should Mia get off?|At the park|At the zoo|At school
+Which way should Mia turn?|Left|Right|Back`,
+`🦷|糖果店门口|My tooth hurts. I can't eat this sweet.|Let's tell your mum and see a dentist. Put the sweet away for now.
+What hurts?|Mia's tooth|Mia's foot|Pip's nose
+What can't Mia eat?|A sweet|A sandwich|A pear
+Who can check Mia's teeth?|A dentist|A driver|A farmer
+What should Mia do with the sweet now?|Put it away.|Eat it quickly.|Buy another one.`,
+`🐇|雪地脚印|I see two long ears and a short tail in the snow.|It's a white rabbit! Look, it's jumping towards that tree.
+Which animal is in the snow?|A rabbit|A duck|A fish
+What colour is the animal?|White|Black|Brown
+Which part is short?|Its tail|Its ears|Its name
+Where is the rabbit going?|Towards a tree|Into a boat|Towards a shop`,
+`🍽️|晚饭后|I'll wash the dishes after dinner. Can you dry them?|Yes. Then we can play cards together.
+When will they do the dishes?|After dinner|Before breakfast|At noon
+Who will wash the dishes?|Mia|Pip|Their teacher
+What will Pip do with the dishes?|Dry them.|Buy them.|Hide them.
+What will they do after the chores?|Play cards|Go shopping|Play football`,
+`🏮|灯笼里的信|The note says, “Meet me at the north gate at eight tonight.”|It's from Grandpa! Let's take the red lantern so he can see us.
+Who wrote the note?|Grandpa|Mia|Pip
+Which gate does the note mention?|The north gate|The west gate|The south gate
+When should they meet Grandpa?|At 8 p.m.|At 8 a.m.|At noon
+Why take a lantern?|To help Grandpa see them.|To cook dinner.|To catch fish.`
+].map(s=>s.split('\n').map(line=>line.split('|')))
+const snowClues=['mine 代替 my glove，指小皮自己的手套。','am getting 表示正在去拿，for its nose 说的是胡萝卜的用途。','I’ll 是 I will 的缩写，说话人小皮负责带帐篷。','before breakfast 是早饭前，注意区分两个人的起床时间。','明天是星期五的后一天，日期也要加一天。','ten centimetres longer 表示长十厘米，用 30 加 10。','under 表示在下方，next to 表示在旁边。','先 get off 下车，再 turn left 向左转。','tooth 是一颗牙，teeth 是多颗牙，dentist 是牙医。','towards 表示朝着某个方向。','them 指前面提过的 dishes，then 表示接下来。','so he can see us 说明带灯笼的目的：让爷爷看见我们。']
+function snowSpelling([word,zh]){
+ const letters=[...word].map((ch,i)=>/[a-z]/i.test(ch)?i:-1).filter(i=>i>=0)
+ const pos=letters[Math.floor(letters.length/2)],key=word[pos]
+ const pool='aeiou'.includes(key)?'aeiou':'bcdghklmnprst'
+ const choices=[...pool].filter(ch=>ch!==key)
+ return [`补字母 · ${zh}：${word.slice(0,pos)}＿${word.slice(pos+1)}`,key,choices[pos%choices.length],choices[(pos+2)%choices.length]]
+}
 const snowSets=snowWords.map((list,i)=>{
  const words=list.split(' '),grammar=snowGrammar[i].split('\n').map(s=>s.split('|'))
  const rows=[lessons[5][i]]
@@ -220,7 +291,10 @@ const snowSets=snowWords.map((list,i)=>{
    rows.push([extra[j][mode],...choices])
   }
  }
- return rows
+  rows.push(...snowScenes[i].slice(1))
+  rows.push(...[...extra,...words.map(w=>[w,snowDictionary.get(w)])].map(snowSpelling))
+  rows.push(...snowDialogs[i].map(row=>row.slice(0,4)))
+  return rows
 })
 function snowQuestion(i){
  const log=islandLog(5),size=snowSets[i].length
@@ -231,11 +305,47 @@ function snowQuestion(i){
  }
  return i+12*start
 }
-function startSnowPractice(){
+function snowTheatre(){
  const log=islandLog(5)
- const ids=snowSets.flatMap((rows,i)=>stageLocked(5,i)?[]:rows.slice(22).map((_,j)=>i+12*(22+j)))
+ modal('冰雪剧场',`<p>听米娅和小皮说英语，找出对话中的线索。每集 4 题。</p><div class="route"></div>`,[['返回路线',()=>routePage(5)]])
+ snowScenes.forEach((scene,i)=>{
+  const b=document.createElement('button'),[icon,name]=scene[0]
+  const ids=[52,53,54,55].map(n=>i+12*n)
+  const pending=ids.filter(q=>!log.mastered.includes(q)||log.review.includes(q))
+  b.disabled=stageLocked(5,i)
+  b.textContent=`${b.disabled?'🔒':icon} ${name} ${4-pending.length}/4`
+  b.onclick=()=>{embark(5,dock(i,5));lesson(5,pending[0]??ids[0],false,null,true)}
+  $('panel').querySelector('.route').append(b)
+ })
+}
+function snowHint(id){
+ const i=id%12,n=Math.floor(id/12)
+ const tip=n>=74?snowDialogs[i][n-74]?.[4]:n>=56?snowSets[i][n][0].split('：').at(-1).replace('＿',snowSets[i][n][1]):n>=52?snowClues[i]:n>=22?snowPractice[i][(n-22)%10].slice(0,2).join(' · '):''
+ return tip?`<div class="studyNote">${tip}</div>`:''
+}
+function startSnowPractice(dialogue=false){
+ const log=islandLog(5)
+ const from=dialogue===true?74:22
+ const ids=snowSets.flatMap((rows,i)=>stageLocked(5,i)?[]:rows.slice(from).map((_,j)=>i+12*(from+j)))
  if(!ids.length)return embark(5)
- const id=ids.find(q=>!log.mastered.includes(q))??ids[log.tries%ids.length]
- embark(5,dock(id%12,5))
- lesson(5,id)
+ const mastered=new Set(log.mastered),wrong=new Set(log.review)
+ const priority=id=>wrong.has(id)?0:mastered.has(id)?2:1
+ const batch=shuffledStudy(ids).sort((a,b)=>priority(a)-priority(b)).slice(0,5)
+ const title=dialogue===true?'生活英语':'专项练习'
+ let score=0,n=0
+ function next(){
+  if(n===batch.length)return modal('本轮完成',`<p>${title} · 答对 ${score}/${n} 题</p><small>未答对的题已加入冰雪岛错题本。</small>`,
+   [['再练五题',()=>startSnowPractice(dialogue),true],['返回路线',()=>routePage(5)]])
+  const id=batch[n++]
+  if(stageLocked(5,id%12))return routePage(5)
+  lesson(5,id,false,null,false,{
+   title:`${title} · ${n}/${batch.length}`,
+   finish(ok,answer,prompt){
+    if(ok)score++
+    modal(ok?'回答正确！':'已记入错题本',`<p>${prompt}<br>正确答案：${answer}</p>${snowHint(id)}`,
+     [[n===batch.length?'本轮结果':'继续练习',next,true],['返回路线',()=>routePage(5)]])
+   }
+  })
+ }
+ next()
 }

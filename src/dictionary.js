@@ -124,6 +124,51 @@ we're 我们是`.split('\n')){
  const space=entry.indexOf(' ')
  schoolWords.set(entry.slice(0,space),entry.slice(space+1))
 }
+for(const m of snowMissions)m.words.forEach((w,i)=>{
+ if(!schoolWords.has(w)&&!/\s/.test(w)&&!['six','seven','eight','ten','thirty','forty'].includes(w))schoolWords.set(w,m.zh[i])
+})
+for(const pair of `mia 米娅
+pip 小皮
+mine 我的（东西）
+glove 手套
+i'll 我将会
+centimetres 厘米
+centimetre 厘米
+grandpa 爷爷；外公
+tomorrow 明天
+tonight 今晚
+let's 让我们
+o'clock ……点钟
+lake 湖
+camp 露营
+tent 帐篷
+dentist 牙医
+sweet 糖果；甜的
+towards 朝着
+hurts 疼
+dry 擦干；干的
+dishes 餐具；菜肴
+gloves 手套
+socks 袜子
+spoon 勺子
+together 一起
+snowman 雪人
+carrot 胡萝卜
+beside 在……旁边
+straight 笔直地
+ahead 向前
+north 北方
+note 便条
+tail 尾巴
+crossing 路口
+coin 硬币
+bank 银行
+longer 更长的
+short 短的；矮的
+lantern 灯笼`.split('\n')){
+ const [key,value]=pair.split(' ')
+ schoolWords.set(key,value)
+}
 function schoolMeaning(word){
  const key=word.toLowerCase().replaceAll('’',"'")
  if(schoolWords.has(key))return schoolWords.get(key)
@@ -158,7 +203,7 @@ function enableDictionary(){
  const pattern=/[A-Za-z]+(?:['’][A-Za-z]+)*/g
  const roots=panel.querySelectorAll('.spell b,.studyNote,p,button[data-answer]')
  for(const root of roots){
-  if(root.matches('p')&&!root.textContent.includes('正确答案'))continue
+   if(root.matches('p')&&!root.closest('.snowComic')&&!root.textContent.includes('正确答案'))continue
   if(root.closest('.dictTerm')||root.querySelector('.dictTerm,.dictOption'))continue
   if(root.matches('button')){
    const label=root.textContent.trim()

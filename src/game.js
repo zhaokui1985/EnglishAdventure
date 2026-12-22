@@ -58,14 +58,20 @@ function update(){
 update()
 let timer
 function say(s){clearTimeout(timer);$('tip').hidden=false;$('tip').textContent=s;timer=setTimeout(()=>$('tip').hidden=true,3800)}
-function speak(s=lines[step]){
- if(!window.speechSynthesis)return say(s)
- speechSynthesis.cancel();let u=new SpeechSynthesisUtterance(s);u.lang='en-US';u.rate=.83;u.onerror=e=>{if(e.error!=='canceled'&&e.error!=='interrupted')say(s)};speechSynthesis.speak(u)
+function speak(s=lines[step],fallback=null,rate=.83){
+ const unavailable=()=>typeof fallback==='function'?fallback():say(s)
+ if(!window.speechSynthesis||!window.SpeechSynthesisUtterance)return unavailable()
+ speechSynthesis.cancel()
+ const u=new SpeechSynthesisUtterance(s)
+ u.lang='en-US';u.rate=rate
+ u.onerror=e=>{if(e.error!=='canceled'&&e.error!=='interrupted')unavailable()}
+ speechSynthesis.speak(u)
 }
 $('sound').onclick=()=>step===0?playClue():speak()
 function stop(){dx=dy=0;stickId=null;keys={};$('nub').style.transform=''}
 onblur=stop
 function modal(title,body,actions,choiceCount=0){
+ if($('panel').querySelector('.labTask,.labResult,.snowComic'))window.speechSynthesis?.cancel()
  stop();$('shade').hidden=false
  $('panel').innerHTML=`<h2>${title}</h2>${body}`
  $('panel').scrollTop=0
@@ -84,7 +90,10 @@ function modal(title,body,actions,choiceCount=0){
  }
  if(typeof enableDictionary==='function')enableDictionary()
 }
-function closePanel(){$('shade').hidden=true;$('wordCard')?.close()}
+function closePanel(){
+ if($('panel').querySelector('.labTask,.labResult,.snowComic'))window.speechSynthesis?.cancel()
+ $('shade').hidden=true;$('wordCard')?.close()
+}
 saved.gold??=0
 saved.gems??=0
 saved.paid??={}
@@ -137,17 +146,22 @@ function battle(i,round=0,note=''){
    const source=deck?deck[round]:[area,i,round]
    return [options[n],()=>{recordAnswer(...source,!n);
     if(!n){
+     const before=saved.starEnergy
      chargeNova('classic')
+     const gained=saved.starEnergy-before
+     if(gained)say(`答对了！能量 +${gained} · ${saved.starEnergy}/100`)
     if(skillUsed&&saved.job===2)life=Math.min(maxHP(),life+1)
     saved.wordsSeen[source.join(":")]=true;save();cut=false;coinSound();if(advanceBoss(i,round))return;battle(i,round+1,'✨ 命中！敌方 −1');return
    }
-   recordMiss(source[1],source[2],source[0]);if(block){block=false;battle(i,round,'技能挡住了反击！');return}
+   recordMiss(source[1],source[2],source[0])
+   if(firstMiss($('panel').querySelector('.spell b')))return
+   if(block){block=false;battle(i,round,'技能挡住了反击！答案：'+options[0]);return}
    const feedback=hit(i)
    if(!life){
     life=maxHP()
     modal('休息一下',`<p>${prompt}<br>答案：${options[0]}</p>`,[['恢复再战',()=>battle(i,round),true],['离开',closePanel]]);return
    }
-   battle(i,round,'敌人反击！'+feedback)
+   battle(i,round,'敌人反击！'+feedback+' · 答案：'+options[0])
   },true]
  }).filter(([label])=>!cut||label!==options[2]),
  ...skillUsed?[]:[['✦ '+job()[3],()=>useBattleSkill(i,round)]],['撤退',closePanel]],cut?2:3)
@@ -209,7 +223,8 @@ function spell(review=false){
   if(!answer)return
   if(answer!=='bridge'){
    progress.errors++;save()
-   $('msg').textContent='再试一次，注意最后两个字母。';return
+   if(!firstMiss($('msg'),$('word')))$('msg').textContent='正确答案：bridge'
+   return
   }
   const result=progress.hints?'提示后完成':progress.errors?'重试后拼对':'独立拼对'
   if(review){saved.review=!progress.hints;saved.date=day();saved.result=result}
@@ -301,7 +316,7 @@ const jobs=[
  ['🏹 弓箭手','鹰眼','8 秒内远距离挑战怪物','多重箭','之后每次命中恢复 1 点生命','向对岸射出绳索','Shoot|a rope|across|the river'],
  ['🗡️ 刺客','隐身','6 秒内避开巡逻攻击','分身','分身替你抵挡一次反击','跃过河流','Jump|across|the river'],
  ['🛡️ 圣骑士','护盾','5 秒内抵挡地图伤害','治疗','立即恢复 4 点生命','架起光桥','Make|a bridge|of light'],
- ['⚙️ 机械师','无人机','8 秒内吸取附近平台金币','炮台','自动排除本题一个干扰项','建一座桥','Build|a|bridge']
+ ['⚙️ 机械师','无人机','8 秒内每秒自动射击并吸取附近平台金币','炮台','自动排除本题一个干扰项','建一座桥','Build|a|bridge']
 ]
 saved.job??=5
 saved.xp??=0
@@ -341,15 +356,22 @@ function training(selected=0){
   saved.bars[saved.job]=pick.slice(0,4).sort((a,b)=>a-b)
   save();skillTick(0);training(selected)
  }
- modal(`${name} · 技能库`,`
+  modal(`${name} · 技能库`,`
+  <div>${combatRoles[saved.job][0]} · 普攻距离 ${classReach(saved.job,-1)} · 间隔 ${combatRoles[saved.job][2]} 秒</div>
  <div id="skillList"></div>
- <div id="skillInfo">${kindIcon[chosen[4]]||'✦'} ${chosen[0]} · Lv.${chosen[3]}${locked?' <b>未解锁</b>':' 已解锁'} · 冷却 ${chosen[2]} 秒 · ${chosen[1]}</div>
+  <div id="skillInfo">${kindIcon[chosen[4]]||'✦'} ${chosen[0]} · Lv.${chosen[3]}${locked?' <b>未解锁</b>':' 已解锁'} · 冷却 ${chosen[2]} 秒 · ${voyage?.battle?fieldSkillNote(saved.job,selected):chosen[1]}</div>
  <div>点选技能，再点下方 4 个技能槽装配。经典战斗按 Q W R F，天空与冰雪战斗按 1 2 3 4 或点右侧圆钮释放。</div>
  <div id="skillSlots"></div>
  <div class="skillMeta">Lv.${lv}　经验 ${saved.xp%30}/30　技能点 ${spare()}　体魄 +${saved.points[1]}</div>`,[
   ...[field+' 冷却 −1 秒','体魄 +1'].flatMap((s,i)=>spare()>0&&saved.points[i]<6?[[s,()=>spend(i),true]]:[]),
   ['自动装配',autoLoad],['重置加点',()=>{saved.points=[0,0];life=Math.min(life,maxHP());save();training(selected)}],
   ['学习难度',adaptiveReport],['角色成长',growthMenu],['职业 / 换装',dress],['返回地图',closePanel,true]])
+ const note=signatureNote(saved.job,selected)
+ if(note){
+  const detail=document.createElement('div')
+  detail.textContent='✦ '+note
+  $('skillInfo').append(detail)
+ }
  list.forEach(([title],i)=>{
   const button=document.createElement('button')
   const l=lv<list[i][3]
@@ -409,7 +431,7 @@ function miniMap(w){
  })
 }
 const job=()=>jobs[saved.job]
-let active=0,freezeTime=0,skillUsed=false,block=false,cut=false
+let combatBoost=0,active=0,freezeTime=0,skillUsed=false,block=false,cut=false
 function skillArt(){
  drawCasts()
  if(!active)return
@@ -428,6 +450,7 @@ function skillArt(){
  if(saved.job===4)path(`M${x} ${y-73}l58 20v51q0 57 -58 79q-58 -22 -58 -79v-51Z`,'#ffe47944',milk,4)
  if(saved.job===5){
   const a=x+60,b=y-98+6*Math.sin(clock*6)
+  drawDroneShot(classicDrone,a,b)
   box(a-18,b-11,36,22,8,plum);oval(a,b,6,6,color)
   line(plum,4,a-29,b-13,a+29,b-13)
  }
@@ -455,17 +478,17 @@ const hotkeys=['Q','W','R','F']
 const kindIcon={dash:'💨',strike:'⚔️',aoe:'💥',buff:'✨',guard:'🛡️',heal:'💚',control:'❄️',ulti:'🌟'}
 // 每个职业 8 个技能：[名称, 说明, 冷却秒, 解锁等级, 类型, 倍率, 是否魔攻]
 const skillKits=[
- [['冲锋','向前突进，短暂无敌',12,1,'dash',0,0],['重击','击退敌人，抵挡一次反击',9,1,'strike',1.6,0],['跃斩','向前跃起，短暂免伤',5,1,'dash',0,0],['旋风斩','卷起剑风，范围伤害',14,1,'aoe',2.0,0],
+ [['冲锋','向前突进，沿途造成 1.2 倍物攻伤害，短暂无敌',12,1,'dash',1.2,0],['重击','击退敌人，抵挡一次反击',9,1,'strike',1.6,0],['跃斩','向前跃起，斩击前方敌人（1.5 倍物攻），短暂免伤',5,1,'dash',1.5,0],['旋风斩','卷起剑风，范围伤害',14,1,'aoe',2.0,0],
   ['战吼','恢复 2 生命，攻击提升',16,3,'buff',0,0],['裂地斩','震击周围敌人，打断蓄力',11,5,'aoe',2.4,0],['铁壁','3 秒内抵挡所有伤害',18,7,'guard',0,0],['狂龙斩','召唤龙魂横扫全场',26,9,'ulti',3.6,0]],
  [['冰冻','冻结巡逻怪 5 秒',12,1,'control',0,1],['火球','烧掉一个干扰项，重击敌人',9,1,'strike',2.2,1],['瞬移','向前闪现一段距离',5,1,'dash',0,1],['雷降','落雷锁定前方目标',14,1,'aoe',2.4,1],
   ['魔力涌动','恢复 3 生命，魔攻提升',16,3,'buff',0,1],['冰霜新星','冻结并震击周围敌人',11,5,'aoe',2.0,1],['奥术护盾','3 秒内抵挡所有伤害',18,7,'guard',0,1],['流星火雨','召唤流星轰击全场',26,9,'ulti',4.0,1]],
  [['鹰眼','8 秒内远距离挑战怪物',12,1,'buff',0,0],['多重箭','命中并恢复 1 生命',9,1,'strike',1.8,0],['后跃','向后跳开，拉开距离',5,1,'dash',0,0],['穿云箭','射出穿云箭，破甲重击',14,1,'strike',2.6,0],
   ['疾风步','短暂免伤并提升移速',16,3,'guard',0,0],['箭雨','覆盖前方大片区域',11,5,'aoe',2.2,0],['猎手印记','暴击与首领伤害提升',18,7,'buff',0,0],['贯星箭','贯穿全场的一箭',26,9,'ulti',3.8,0]],
  [['隐身','6 秒内避开巡逻攻击',12,1,'guard',0,0],['分身','分身抵挡一次反击',9,1,'strike',1.6,0],['影步','闪到前方并留下残影',5,1,'dash',0,0],['飞镖','投出旋转飞镖',14,1,'aoe',2.2,0],
-  ['毒刃','附加中毒持续伤害',16,3,'strike',1.4,0],['影袭','瞬移到敌群中爆发',11,5,'aoe',2.4,0],['暗影护体','3 秒内抵挡伤害',18,7,'guard',0,0],['千影乱舞','召唤影分身连续斩击',26,9,'ulti',4.2,0]],
+  ['毒刃','命中后每秒追加首击伤害的 25%，持续 3 秒',16,3,'strike',1.4,0],['影袭','瞬移到敌群中爆发',11,5,'aoe',2.4,0],['暗影护体','3 秒内抵挡伤害',18,7,'guard',0,0],['千影乱舞','召唤影分身连续斩击',26,9,'ulti',4.2,0]],
  [['护盾','5 秒内抵挡地图伤害',12,1,'guard',0,0],['治疗','立即恢复 4 点生命',9,1,'heal',4,0],['圣跃','腾空并获得短暂保护',5,1,'dash',0,0],['光锤','召唤光锤，范围伤害',14,1,'aoe',2.2,1],
   ['祝福','恢复 3 生命并提升防御',16,3,'buff',0,0],['圣光审判','净化周围敌人',11,5,'aoe',2.4,1],['神圣壁垒','4 秒内抵挡所有伤害',18,7,'guard',0,0],['天堂之怒','降下光柱并恢复生命',26,9,'ulti',3.6,1]],
- [['无人机','8 秒内吸取附近金币',12,1,'buff',0,0],['炮台','自动排除一个干扰项',9,1,'strike',1.8,0],['喷射','喷射升空，可在空中使用',5,1,'dash',0,0],['电弧','释放电弧，连锁伤害',14,1,'aoe',2.2,0],
+ [['无人机','8 秒内每秒自动射击最近敌人（60% 物攻，射程 320），同时吸取附近金币',12,1,'buff',.6,0],['炮台','自动排除一个干扰项',9,1,'strike',1.8,0],['喷射','喷射升空，可在空中使用',5,1,'dash',0,0],['电弧','释放电弧，连锁伤害',14,1,'aoe',2.2,0],
   ['维修','修复机甲，恢复 3 生命',16,3,'heal',3,0],['电磁脉冲','震停周围敌人',11,5,'aoe',2.0,0],['力场','3 秒内抵挡所有伤害',18,7,'guard',0,0],['轨道炮','呼叫轨道炮轰击',26,9,'ulti',4.0,0]]
 ]
 const tint=['#ffac45','#9deaff','#b7ff71','#d8a3ff','#ffea77','#55f6ff']
@@ -509,10 +532,12 @@ addEventListener('keydown',e=>{
  if(e.code==='Space')e.preventDefault()
 })
 function resetActions(){
- casts=[];swing=0;active=0
+ delete foes.signature
+ casts=[];swing=0;active=combatBoost=0
  skillTick(0)
 }
 function skillTick(dt){
+ combatBoost=Math.max(0,combatBoost-dt)
  active=Math.max(0,active-dt);swing=Math.max(0,swing-dt)
  for(const bar of timers)for(let i=0;i<bar.length;i++)bar[i]=Math.max(0,bar[i]-dt)
  const skills=abilities(),lv=level()
@@ -552,8 +577,11 @@ function cast(slot=0){
  const id=loadout()[slot],j=saved.job,sk=abilities()[id]
  if(!$('shade').hidden||!sk||level()<sk[3]||timers[j][id])return
  const kind=sk[4]
+ const dashHit=kind==='dash'&&sk[5]>0
+ const origin=px
  const offensive=kind==='strike'||kind==='aoe'||kind==='ulti'
- if(offensive&&swing)return
+ if((offensive||dashHit)&&swing)return
+ if(offensive&&findTarget(classicReach(id))<0&&!(j===5&&id===1))return skillNotice('射程内没有敌人 · 未消耗冷却')
  if(id===2||id===0&&j===0){climbing=null;grabDelay=.3}
  timers[j][id]=id===0?sk[2]-saved.points[0]:sk[2]
  if(offensive)strike(id)
@@ -575,15 +603,37 @@ function cast(slot=0){
   }else if(kind==='guard'){
    grace=Math.max(grace,2.6);danger=0;skillNotice('🛡️ 防护就绪')
   }else if(kind==='heal'||kind==='buff'){
-   const add=kind==='heal'?3:2
-   life=Math.min(maxHP(),life+add);grace=Math.max(grace,1.1);danger=0;skillNotice(`✨ 恢复 ${add} 生命`)
+   const add=kind==='heal'?sk[5]:[2,3,0,0,3,0][j]
+   if(kind==='buff'&&j!==4)combatBoost=8
+   life=Math.min(maxHP(),life+add);grace=Math.max(grace,j===4?3:1.1);danger=0
+   skillNotice([add?`恢复 ${add} 生命`:'',combatBoost?'8 秒内伤害 +20%':'',j===4?'保护 3 秒':''].filter(Boolean).join(' · '))
   }else if(kind==='control'){
    active=[1,5,8,6,5,8][j];freezeTime=clock;danger=0;grace=Math.max(grace,1);skillNotice('❄️ 控场发动')
   }else if(kind==='dash'){
    grace=Math.max(grace,1.2);danger=0;shiftPlayer(facing*220)
   }
  }
+ if(j===4&&id===6)beginSignature(null,id,0,px,py,0)
+ if(j===5&&id===0){
+  classicDrone={next:0}
+  tickClassicDrone(0)
+ }
+ if(dashHit){
+  const reach=Math.max(classicReach(id),Math.abs(px-origin))
+  const targets=nearbyFoes(origin,reach,facing)
+  if(targets.length)dealBlow(targets[0],id,targets)
+ }
  skillTick(0)
+}
+function classicReach(id){
+ const distance=classReach(saved.job,id)+stat('range')
+ return active&&saved.job===2?distance+90:distance
+}
+function nearbyFoes(origin,reach,dir=0){
+ const distance=i=>Math.hypot(enemyX(i,clock)-origin,py-enemyAltitude(i))
+ return [0,1,2].filter(i=>alive(i)&&(i!==2||bossOpen())&&
+  (enemyX(i,clock)-origin)*dir>=-16&&distance(i)<=reach)
+  .sort((a,b)=>distance(a)-distance(b))
 }
 function shiftPlayer(distance){
  px=Math.max(40,Math.min(!area&&(step<2||clock-build<1.1)?1400:2590,px+distance))
@@ -592,14 +642,19 @@ function strike(id=-1){
  if(!$('shade').hidden||swing)return
  const j=saved.job
  const kind=id>=0?abilities()[id][4]:''
- const distance=(id<0?[136,225,275,146,142,220]:id===1?[192,370,430,280,0,365]:id>=4?(kind==='ulti'?520:400):[240,405,490,365,335,410])[j]+stat('range')
- const reach=active&&j===2?Math.max(330,distance):distance
+ const reach=classicReach(id)
  const target=findTarget(reach)
  const x=target<0?px+facing*reach:enemyX(target,clock)
  if(target>=0)facing=Math.sign(x-px)||facing
- swing=id<0?.38:.55
+ swing=id<0?combatRoles[j][2]:.55
  animateHero(x,py,id>=0)
  const fx={id,x:px,y:py,dir:facing,age:0,duration:swing,end:x,target}
+ if(id>=0&&(signatures[j].id===id||j===3&&id===5)){
+  const stats=gearProfile()
+  const power=(abilities()[id][6]?stats.magic:stats.attack)*(combatBoost?1.2:1)
+  beginSignature(null,id,reach,x,target>=0?enemyAltitude(target):py,power)
+ }
+ if(kind==='aoe'||kind==='ulti')fx.targets=nearbyFoes(px,reach)
  casts.push(fx)
  fx.reach=reach
 }
@@ -614,12 +669,18 @@ function resolveStrike(){
   if(sealed())return say('先击败两只巡逻怪，解除封印')
  }
  casts=[]
- if(Math.hypot(enemyX(target,clock)-px,py-enemyAltitude(target))<=hit.reach+48)dealBlow(target,id)
+ if(id>=0||Math.hypot(enemyX(target,clock)-px,py-enemyAltitude(target))<=hit.reach+48){
+  dealBlow(target,id,hit.targets)
+ }
 }
 function drawCasts(){
  const j=saved.job,color=tint[j]
  for(const fx of casts){
-  const p=fx.age/fx.duration,dx=(fx.end-fx.x)*fx.dir
+  const p=fx.age/fx.duration
+  if(fx.id<0||abilities()[fx.id][4]!=='dash'){
+   classCast(j,fx.id,fx.x,483-fx.y,fx.end??fx.x,fx.target>=0?495-enemyAltitude(fx.target):483-fx.y,p,fx.dir)
+   continue
+  }
   at(fx.x,483-fx.y,1,()=>{
    c.scale(fx.dir,1);c.globalAlpha=Math.min(1,(1-p)*5)
    if(fx.id===0||fx.id===2){
@@ -631,41 +692,6 @@ function drawCasts(){
     if(fx.id===2&&j===5)for(const side of [-1,1])path(`M${travel+side*12} ${dy+55}l10 0l-5 ${55+20*Math.sin(28*p)}Z`,'#ffbf34',milk,3)
     return
    }
-   if(fx.id===1&&j===4){
-    for(let i=0;i<5;i++)at(52*Math.sin(5*i),40-125*p+20*Math.cos(i),1,()=>{
-     line('#baff82',7,-10,0,10,0);line('#baff82',7,0,-10,0,10)
-    })
-    return
-   }
-   const t=Math.min(1,p/.76),x=dx*t,y=fx.target<0?0:fx.y*t+12*t
-   if(fx.id===3&&[1,5].includes(j)){
-    const a=j===1?dx:12,b=j===1?-320:0
-    for(let i=0;i<8;i++){
-     const u=i/8
-     line(color,6,a+(dx-a)*u,b+(y-b)*u,a+(dx-a)*(u+.06)+14*Math.sin(i+p*60),b+(y-b)*(u+.06),a+(dx-a)*(u+.125),b+(y-b)*(u+.125))
-    }
-   }else if(fx.id===3&&j===4){
-    at(dx,y-230*(1-t),1,()=>{line('#ffc542',12,0,0,0,-86);box(-41,-32,82,40,9,color)})
-   }else if(fx.id===3&&j===0){
-    for(let i=0;i<4;i++)egg(0,i*20-24,55+dx*t*.75,19,null,i%2?milk:color,6,Math.sin(12*p)*.18)
-   }else if(j===2){
-    const count=fx.id===1?3:1
-    for(let i=0;i<count;i++){
-     const b=y+(i-1)*(count===3?23:0)
-     line(color,fx.id===3?10:4,x-56,b,x,b,x-13,b-9);line(milk,4,x,b,x-13,b+9)
-    }
-   }else if(j===3&&fx.id===3){
-    at(x,y,1,()=>{c.rotate(p*17);path('M0 -32 L7 -7 L32 0 L7 7 L0 32 L-7 7 L-32 0 L-7 -7Z',color,milk,3)})
-   }else if(j===1||j===5){
-    if(j===5&&fx.id===1){box(12,21,54,29,9,plum);line(color,12,38,20,67,2)}
-    const hue=j===1&&fx.id===1?'#ff7838':color
-    line(hue,9,x-60,y,x,y);egg(x,y,fx.id<0?12:23,fx.id<0?10:21,hue,milk,4)
-   }else{
-    for(let i=0;i<(j===3?2:1);i++)at(8+i*45,0,1,()=>{
-     c.rotate(-1.1+2.2*t);path('M20 -58 Q175 0 20 58 Q117 0 20 -58',color,milk,3)
-    })
-   }
-   if(t>.78)for(let i=0;i<8;i++)sparkle(dx+42*Math.sin(i*2.4),y+42*Math.cos(i*2.4),.85)
   })
  }
 }
@@ -737,6 +763,7 @@ function dress(){
  },true],['取消',()=>{look=old;saved.outfits=oldOutfits;closePanel()}]])
  $('nickname').value=saved.nickname||''
  $('profession').value=saved.job
+ $('jobinfo').before(document.createRange().createContextualFragment(classFace))
  const ob=document.createElement('button')
  $('slots').append(ob)
  const refreshOutfit=()=>{
@@ -937,7 +964,11 @@ function reviewBook(){
    [...choices.map((_,j)=>{
     const n=(start+j)%choices.length
     return [choices[n],()=>{
-     if(n){saved.misses[key]++;queue.push(key)}
+     if(n){
+      saved.misses[key]++;save()
+      if(firstMiss($('panel').querySelector('b')))return
+      queue.push(key)
+     }
      else delete saved.misses[key]
      save()
      if(!n)coinSound()
@@ -975,7 +1006,7 @@ function attackBonus(id){
 function power(){return gearProfile().attack}
 function characterSheet(){
  const pet=petStage()
- modal('冒险家档案 · Lv.'+level(),`<p>${job()[0]}　经验 ${saved.xp%30}/30</p>
+ modal('冒险家档案 · Lv.'+level(),`${classFace}<p>${job()[0]} · ${combatRoles[saved.job][0]}　经验 ${saved.xp%30}/30</p>
  <div class="vitals"><b>生命 ${life} / ${maxHP()}</b><b>攻击 ${power()}</b>
  <b>减伤 ${stat('guard')}</b><b>胜利回血 ${stat('heal')}</b>
  <b>移动 ${294+stat('speed')}</b><b>攻击范围 +${stat('range')}</b></div>
@@ -1383,6 +1414,14 @@ function collectDrop(){
 function fieldEffects(){
  if(saved.drop){
   const {x,id,gold}=saved.drop,p=Math.min(1,dropAge/1.1)
+  if(id!==null&&!novaMotion.matches){
+   c.save();c.globalAlpha=(1-p)*.7
+   const beam=c.createLinearGradient(x,360,x,540)
+   beam.addColorStop(0,'transparent');beam.addColorStop(1,'#ffdc68')
+   c.fillStyle=beam;c.fillRect(x-16,360,32,180)
+   for(let j=-1;j<=1;j++)sparkle(x+j*19,510-110*p-20*Math.abs(j),.8)
+   c.restore()
+  }
   const ax=x+(px-x)*p,ay=495-Math.sin(pi*p)*112-p*py
   if(gold)text('🪙',ax-22,ay,35)
   if(id!==null)text(itemName(id).split(' ')[0],ax+22,ay,40)
@@ -1431,7 +1470,7 @@ function patrol(dt){
  if(saved.drop&&(dropAge+=dt)>=1.1)collectDrop()
  grace=Math.max(0,grace-dt);flash=Math.max(0,flash-dt)
  if(active&&![2,5].includes(saved.job)){danger=0;return}
- const next=monsters.findIndex((_,i)=>alive(i)&&(i!==2||(!sealed()&&(area||saved.opened)))&&Math.abs(py-enemyAltitude(i))<64&&Math.abs(px-enemyX(i,clock))<108)
+ const next=monsters.findIndex((_,i)=>alive(i)&&!foes[i].stun&&(i!==2||(!sealed()&&(area||saved.opened)))&&Math.abs(py-enemyAltitude(i))<64&&Math.abs(px-enemyX(i,clock))<108)
  if(next!==attacker||grace||next<0){attacker=next;danger=0;return}
  danger+=dt
  if(danger<1)return
@@ -1930,9 +1969,15 @@ function tickEnemies(dt){
    }
    continue
   }
-  if(active&&saved.job===1)continue
+  if(active&&saved.job===1||foes[i].stun>0)continue
   const delta=px-m.x,dist=Math.abs(delta)
   const limit=fields[area].spawns[i].radius
+  if(foes[i].recoil>0){
+   const step=Math.min(dt,foes[i].recoil)
+   foes[i].recoil-=step
+   m.x=Math.max(home-limit,Math.min(home+limit,m.x+m.dir*step*135))
+   continue
+  }
   m.chasing=Math.abs(py-enemyAltitude(i))<96&&dist<(m.chasing?255:175)&&Math.abs(px-home)<limit+95&&!(active&&saved.job===3)
   if(m.chasing){
    if(dist<48)continue
@@ -2006,7 +2051,7 @@ function talk(){if(saved.errands[area]?.done)return courierQuest()
  else if(q.found.length===3){
   body='最后帮我核对一下颜色吧！<br>'+item+' 的颜色用英语怎么说？'
   actions=['blue','red','yellow'].map(color=>[color,()=>{
-   if(color!==word){$('reply').textContent='再看看晶石的颜色，试一次吧。';return}
+   if(color!==word){if(!firstMiss($('panel').querySelector('p')))$('reply').textContent='正确答案：'+word;return}
    if(q.done)return
    q.done=true;saved.gold+=15;saved.gems++;save();coinSound()
    modal(who+' · 委托完成',`<p>Thank you! ${word} 是${item.slice(0,2)}。</p><p>金币 +15　水晶 +1</p>`,[['继续冒险',closePanel,true]])
@@ -2410,6 +2455,7 @@ function walk(dt){
  viewY=Math.min(py+36,Math.max(py-320,viewY+(Math.max(0,py-218)-viewY)*Math.min(1,dt*10)));scrollXGame+=(Math.max(0,Math.min(2750-W/scale,px-W/scale*.39))-scrollXGame)*Math.min(1,dt*7)
 }
 function animate(ms){
+ tickFaces(ms/1000)
  let dt=Math.min(.034,(ms-previous)/1000);previous=ms;clock=ms/1000
  if($('shade').hidden)for(const hit of playerHits)hit.age+=dt
  if(voyage){islandFrame(dt);requestAnimationFrame(animate);return}
@@ -2515,7 +2561,7 @@ function skyCache(){
  const options=[...wrong];options.splice(Math.floor(Math.random()*3),0,answer)
  modal('天空星匣',`<p>${sentence}</p><small id="skyNote">选出合适的单词 · 30 金币和 2 水晶</small>`,[
   ...options.map(label=>[label,()=>{
-   if(label!==answer){$('skyNote').textContent='再读一遍句子，试试别的词。';return}
+   if(label!==answer){if(!firstMiss($('panel').querySelector('p')))$('skyNote').textContent='正确答案：'+answer;return}
    if(!atCache())return
    saved.skyCaches[area]=true;saved.gold+=30;saved.gems+=2
    const result=gain(15);save();closePanel();coinSound();say(result+' · 金币 +30 · 水晶 +2')
@@ -2529,6 +2575,7 @@ function resetFoe(i){
  foes[i]={max,hp:max,phase:0,cool:2.2,wind:0,age:0,aim:0}
 }
 function resetCombat(){
+ delete foes.signature
  shots=[];numbers=[];chain=chainTime=0;lastFoe=-1
  for(let i=0;i<3;i++)resetFoe(i)
 }
@@ -2542,7 +2589,7 @@ function enemyAltitude(i){
 function findTarget(reach){
  let target=-1,best=Infinity
  for(let i=0;i<3;i++){
-  if(!alive(i))continue
+  if(!alive(i)||i===2&&!bossOpen())continue
   const diff=enemyX(i,clock)-px
   const distance=Math.hypot(diff,py-enemyAltitude(i))
   const score=distance+(diff*facing<0?80:0)
@@ -2554,19 +2601,27 @@ function readyForQuiz(i,round){
  const f=foes[i]
  return f.hp===0&&(i!==2||round===f.phase||round===questions[i].length&&f.phase===round-1)
 }
-function dealBlow(i,id){
+function dealBlow(i,id,targets=null){
  if(!alive(i)||i===2&&!bossOpen())return
  const f=foes[i]
  if(f.hp>0){
-  chain=chainTime>0&&lastFoe===i?Math.min(12,chain+1):1
+  chain=chainTime>0&&lastFoe===i?chain+1:1
   chainTime=1.65;lastFoe=i
-  const stats=gearProfile(),crit=chain%3===0||Math.random()*100<stats.crit
-  const def=id>=4?abilities()[id]:null
-  const base=def?(def[6]?stats.magic:stats.attack):(id<0?stats.attack:stats.magic)
-  const mult=def?def[5]:id===3?2.5:id===1?1.75:1
-  const amount=Math.round(base*mult*(crit?1.65+stats.impact/100:1)*(i===2?1+stats.boss/100:1))
+  const stats=gearProfile(),crit=f.exposed||chain%3===0||Math.random()*100<stats.crit
+  f.exposed=false
+  if(crit&&i!==2)f.recoil=.14
+  const def=id>=0?abilities()[id]:null
+  const base=(def?def[6]:saved.job===1)?stats.magic:stats.attack
+  const mult=def?def[5]:1
+  const amount=Math.round(base*mult*(combatBoost?1.2:1)*(crit?1.65+stats.impact/100:1)*(i===2?1+stats.boss/100:1))
+  const interrupt=id===5&&[0,1,5].includes(saved.job)?(saved.job===1?3:2):0
+  if(interrupt)stunFoe(f,interrupt)
+  if(targets||def&&['aoe','ulti'].includes(def[4])){
+   splashDamage(i,targets||nearbyFoes(px,classicReach(id)),amount,.55,interrupt)
+  }
   f.hp=Math.max(0,f.hp-amount)
-  numbers.push({target:i,x:enemyX(i,clock),y:(i===2?304:365)-enemyAltitude(i),amount,crit,age:0})
+  if(saved.job===3&&id===4&&f.hp>0)applyPoison(f,amount)
+  numbers.push({target:i,x:enemyX(i,clock),y:(i===2?304:365)-enemyAltitude(i),amount,crit,skill:id>=0,age:0})
   if(i!==2)scouts[i].dir=Math.sign(enemyX(i,clock)-px)||1
   if(f.hp>0)return
  }
@@ -2574,21 +2629,69 @@ function dealBlow(i,id){
  const round=f.phase
  skillUsed=block=cut=false
  if(id===1)useBattleSkill(i,round)
- else if(id===3){skillUsed=block=true;battle(i,round,'终结技能 · 抵挡一次反击')}
+ else if(id>=0&&abilities()[id][4]==='ulti'){skillUsed=block=true;battle(i,round,'终结技能 · 抵挡一次反击')}
   else battle(i,round,i===2?'答对击破封印':'护盾已破！答对英语题完成击败。')
+}
+function applyPoison(f,damage){
+ f.poison={left:3,wait:1,damage:Math.max(1,Math.round(damage*.25))}
+}
+function tickPoison(f,dt,floor=0){
+ const p=f.poison
+ if(!p)return 0
+ if(f.hp<=floor){delete f.poison;return 0}
+ p.wait-=dt
+ if(p.wait>1e-8)return 0
+ p.wait+=1
+ if(!--p.left)delete f.poison
+ const loss=Math.min(f.hp-floor,p.damage)
+ f.hp-=loss
+ return loss
+}
+function stunFoe(f,seconds){
+ f.stun=Math.max(f.stun||0,seconds)
+ f.wind=0
+}
+function splashDamage(primary,targets,amount,ratio,interrupt=0){
+ for(const k of targets){
+  if(k===primary||!alive(k)||k===2&&!bossOpen()||foes[k].hp<=0)continue
+  if(interrupt)stunFoe(foes[k],interrupt)
+  if(foes[k].hp<=1)continue
+  // Only the primary hit can trigger a quiz.
+  const loss=Math.min(foes[k].hp-1,Math.max(1,Math.round(amount*ratio)))
+  foes[k].hp-=loss
+  numbers.push({target:k,x:enemyX(k,clock),y:345-enemyAltitude(k),amount:loss,crit:false,skill:true,age:0})
+ }
 }
 function advanceBoss(i,round){
  if(i!==2||round+1===questions[i].length)return false
  const f=foes[i]
- f.phase++;f.hp=f.max;f.wind=0;f.cool=1.35
- chain=chainTime=0;grace=1.2;danger=0;shots=[]
- closePanel();say(`首领阶段 ${f.phase+1}/3 · ${f.phase===1?'跳过冲击波':'离开红色落点'}`)
+  f.phase++;f.hp=f.max;f.wind=0;f.cool=1.35;f.stun=0;delete f.poison
+  chain=chainTime=0;grace=1.2;danger=0;shots=[];f.exposed=true
+  closePanel();say(`破盾！下击必暴 · ${f.phase===1?'跳过双波':'离开红色落点'} · 能量 ${saved.starEnergy}/100`)
  return true
 }
 function finishFight(i){
  chain=chainTime=0;shots=shots.filter(s=>s.i!==i)
 }
+let classicDrone=null
+function drawDroneShot(drone,x,y){
+ if(!drone||drone.next<.8||drone.x==null)return
+ line('#22bde8',5,x,y,drone.x,drone.y)
+ line('#edffff',2,x,y,drone.x,drone.y)
+}
+function tickClassicDrone(dt){
+ if(!active||saved.job!==5||!classicDrone||!$('shade').hidden)return
+ if((classicDrone.next-=dt)>0)return
+ const i=nearbyFoes(px,classicReach(0)).find(k=>foes[k].hp>0)
+ if(i===undefined){classicDrone.next=0;return}
+ Object.assign(classicDrone,{next:1,x:enemyX(i,clock),y:486-enemyAltitude(i)})
+ dealBlow(i,0)
+}
 function tickCombat(dt){fadeFoes(dt)
+ tickSignature(null,dt)
+ if(!$('shade').hidden)return
+ tickClassicDrone(dt)
+ if(!$('shade').hidden)return
  chainTime=Math.max(0,chainTime-dt)
  if(!chainTime)chain=0
  numbers=numbers.filter(n=>(n.age+=dt)<.78)
@@ -2596,6 +2699,12 @@ function tickCombat(dt){fadeFoes(dt)
  for(let i=0;i<3;i++){
   if(!alive(i)||i===2&&!bossOpen()||frozen)continue
   const f=foes[i],x=enemyX(i,clock)
+  const loss=tickPoison(f,dt)
+  if(loss){
+   numbers.push({target:i,x,y:355-enemyAltitude(i),amount:loss,crit:false,age:0,poison:true})
+   if(!f.hp){dealBlow(i,4);return}
+  }
+  if(f.stun>0){f.stun=Math.max(0,f.stun-dt);continue}
   f.age+=dt
   if(i!==2&&fields[area].spawns[i].type!=='fly')continue
   if(!f.hp||Math.abs(px-x)>425||py>235||active&&saved.job===3){f.wind=0;continue}
@@ -2638,6 +2747,7 @@ function drawEnemyBar(i){
  if(f.hp>0)box(x-w/2,y-5,w*f.hp/f.max,8,4,i===2?'#ff9060':'#fd638a')
  else text('英语挑战',x,y-10,15,milk)
  if(f.wind>0){
+  if(i===2)text(`${['跳过火球','跳过双波','离开红圈'][f.phase]} · ${f.wind.toFixed(1)}秒`,x,y-43,17,'#84203c')
   if(f.phase===2){
    for(const d of [-135,0,135]){
     egg(f.aim+d,537,45,11,'#fa365598','#ff5155',2)
@@ -2651,15 +2761,24 @@ function drawEnemyBar(i){
  }
 }
 function drawImpacts(){
+ drawSignature(foes)
  for(const s of shots){
   const y=545-s.y
   egg(s.x,y,23,23,'#ff49654a')
   egg(s.x,y,14,14,'#ff7c45','#ac2356',3)
   sparkle(s.x,y,.83)
  }
- for(const n of numbers){burst(n)
+  for(const n of numbers){burst(n)
+   if(n.age<.22&&!novaMotion.matches&&(n.crit||n.skill)){
+    const p=n.age/.22
+    c.save();c.globalAlpha=1-p
+    c.strokeStyle=n.crit?'#ffe566':novaStyles[saved.job][1]
+    c.lineWidth=6*(1-p)+1
+    c.beginPath();c.arc(n.x,n.y+94,18+53*p,0,Math.PI*2);c.stroke()
+    c.restore()
+   }
   c.save();c.globalAlpha=Math.min(1,(.78-n.age)*3)
-  const y=n.y-n.age*94,label=(n.crit?'✦ ':'')+n.amount
+  const y=n.y-n.age*94,label=(n.poison?'中毒 ':n.crit?'暴击 ':'')+n.amount
   text(label,n.x+2,y+3,n.crit?39:31,'#5b233d')
   text(label,n.x,y,n.crit?39:31,n.crit?'#ffdf43':'#fff6cd')
   c.restore()
@@ -2670,6 +2789,10 @@ function combatHUD(w){
  box(w/2-86,56,172,42,18,'#39204cda')
  text(chain+' 连击  ·  '+foes[lastFoe].hp+' HP',w/2,83,20,'#ffe9ac')
  box(w/2-72,91,144*chainTime/1.65,4,2,'#ff9f67')
+ if(chain%3===2){
+  box(w/2-56,100,112,24,10,'#502143e6')
+  text('下击必暴',w/2,118,16,'#ffdd62')
+ }
 }
 
 // The delivery chain is independent from main-story and monster resets.
@@ -2721,7 +2844,7 @@ function drawRecipient(t){
   text('✉',0,-137+Math.sin(t*4)*4,26,'#ffd970')
  })
 }
-function deliverLetter(chosen=[]){
+function deliverLetter(chosen=[],errors=0){
  if(!atRecipient())return
  const [,,name,meaning,parts]=letters[area]
  const full=chosen.length===parts.length
@@ -2731,9 +2854,11 @@ function deliverLetter(chosen=[]){
   return
  }
  const order=[parts.length-1,...parts.slice(0,-1).map((_,i)=>i)]
- modal(name+' · 排列词块',`<p>${meaning}</p><b>${chosen.map(i=>parts[i]).join(' ')||'…'}</b><small>${full?'再试一次，开头是 '+parts[0]:'按英文顺序选择词块'}</small>`,[
-  ...order.filter(i=>!chosen.includes(i)).map(i=>[parts[i],()=>deliverLetter([...chosen,i]),true]),
-  ['重排',()=>deliverLetter()],['退出',closePanel]])
+ if(full)errors++
+ modal(name+' · 排列词块',`<p>${meaning}</p><b>${chosen.map(i=>parts[i]).join(' ')||'…'}</b><small>${full&&errors>=2?'正确答案：'+parts.join(' '):'按英文顺序选择词块'}</small>`,[
+  ...order.filter(i=>!chosen.includes(i)).map(i=>[parts[i],()=>deliverLetter([...chosen,i],errors),true]),
+  ['重排',()=>deliverLetter([],errors)],['退出',closePanel]])
+ if(full&&errors===1)firstMiss($('panel').querySelector('p'))
 }
 const tracker=$('tracker')
 tracker.onclick=journal

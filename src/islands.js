@@ -85,20 +85,20 @@ function seaChart(){
 }
 function routePage(g){
  const log=islandLog(g)
- const info=g===6?`<br>专项答对 ${log.mastered.length}/${skySets.flat().length} · 每 3～5 只小怪一题 · ${huntSubject()}<br>↑↓ 攀爬 · J 群攻 · 1-4 技能`:''
+ const info=g===6?`<br>六上专项 ${log.mastered.filter(id=>id<bridgeStart).length}/${bridgeStart} · 五下复习 ${log.mastered.filter(id=>id>=bridgeStart).length}/${bridgeSets.flat().length}（每 10 题穿插 1 题）<br>每 3～5 只小怪一题 · ${huntSubject()}<br>↑↓ 攀爬 · J 群攻 · 1-4 技能`:''
   const snow=g===5?`<br>冰雪猎场 · 已答对 ${log.mastered.length}/${snowSets.flat().length} 题 · 击败守卫通关 · ↑↓ 攀爬 · J 群攻 · 1-4 技能`:''
   modal(ports[g],`<p>${g} 年级 · 探索 ${log.seen.length}/12 · 通过 ${log.won.length}/12 · 作答 ${log.tries} 次<br>跳上浮台收集星星 ${log.stars.length}/11 · 每颗 +1 水晶${info}${snow}</p><div class="route"></div>`,
    [['继续探索',()=>embark(g,log.x),true],
-   ...(g===5?[['新增专项练习',startSnowPractice],[`冰雪讨伐 ${log.cleared.length}/12`,snowBook]]:[]),
+    ...(g===5?[['冰雪英语营',snowLab,true],['冰雪剧场',snowTheatre],['生活英语 120 题',()=>startSnowPractice(true)],['新增专项练习',startSnowPractice],['家长报告',snowReport],[`冰雪讨伐 ${log.cleared.length}/12`,snowBook]]:[]),
    ...(log.review.length?[[`复习错题（${log.review.length}）`,()=>lesson(g,log.review[0],true)]]:[]),
    ...(g===6?[['单元营地',studyCamp],['家长报告',studyReport],['猎场指南',huntGuide],['怪物图鉴',monsterBook],['星门线索',vaultClue]]:[]),
-   ...(g>=5?[['学习难度',adaptiveReport]]:[]),['荣耀家园',homeMenu],['返回航海图',seaChart]])
+    ...(g>=5?[['训练营同步题 · 天罚券 × '+ticketCount(),()=>campPage(g)],['学习难度',adaptiveReport]]:[]),['荣耀家园',homeMenu],['返回航海图',seaChart]])
  districts[g].forEach((name,i)=>{
   const b=document.createElement('button')
   b.textContent=(log.review.some(id=>id%12===i)?'↻ ':log.won.includes(i)?'✓ ':log.seen.includes(i)?'◆ ':'')+name
    if(g===5)b.append(document.createElement('br'),`${snowTopics[i]} ${log.mastered.filter(id=>id%12===i).length}/${snowSets[i].length}`,document.createElement('br'),`${log.cleared.includes(i)?'🏆 ':i%4===3?'BOSS ':'⚔ '}${snowNames[i]}`)
    if(g===6){
-    const count=log.mastered.filter(id=>id%12===i).length
+     const count=log.mastered.filter(id=>id<bridgeStart&&id%12===i).length
    b.append(document.createElement('br'),`${skyTopics[i]} ${count}/${skySets[i].length}`,document.createElement('br'),`${log.guards[i]?.kills?'★ ':''}${skyType(i).name}`)
   }
   if(stageLocked(g,i))b.prepend('🔒 ')
@@ -139,7 +139,17 @@ function guardianQuiz(enemy){
  }
  if(!enemy.hunt&&cooldown(i))return routePage(g)
  const guard=log.guards[i]??={}
- const holder=enemy.hunt?(log.hunt.pending[i]??={}):guard
+  const holder=enemy.hunt?(log.hunt.pending[i]??={}):guard
+ if(enemy.hunt&&!enemy.elite&&holder.id==null&&!holder.word&&(holder.campId||log.campNext&&(g===5||studyLog().unit==null))){
+  const x=campRows(g).find(row=>row.id===holder.campId)||pickCamp(g)
+  holder.campId=x.id;save()
+  return campQuiz(g,x,enemy)
+ }
+ if(g===6&&holder.id==null&&!holder.word){
+  const mixed=drawBridge(log,i,[guard.id,log.hunt.pending[i]?.id,log.mixes?.[i]?.dock])
+  if(mixed!=null)holder.id=mixed
+  save()
+ }
  if(g===6&&enemy.hunt&&!holder.id&&(holder.word||studyLog().unit!=null)){
   holder.word??=nextWord(studyLog().unit)
   save()
@@ -203,22 +213,33 @@ function visitPort(){
  if(g===0&&marketAt(x)>=0)return cityShop(marketAt(x))
  if(g>=5&&skyInteraction(voyage,true))return
  if(Math.abs(x-dock(i))>105)return g?routePage(g):seaChart()
- if(!g)return embark(i+1)
-  lesson(g,i)
+  if(!g)return embark(i+1)
+ if(g===6){
+  const log=islandLog(6)
+  if(log.mixes?.[i]?.dock==null){
+   const id=drawBridge(log,i,[log.guards[i]?.id,log.hunt.pending[i]?.id])
+   log.mixes[i].dock=id??i
+   save()
+  }
+  return lesson(g,log.mixes[i].dock)
+ }
+  lesson(g,g===5?snowQuestion(i):i)
 }
-function lesson(g,id,review=false,enemy=null){
+function lesson(g,id,review=false,enemy=null,theatre=false,round=null){
  const log=islandLog(g)
   const i=id%12,guard=g===6&&id>=12
-  const row=g===6?skySets[i][Math.floor(id/12)]:g===5?snowSets[i][Math.floor(id/12)]:lessons[g][i]
- const [prompt,answer,...others]=row
+  const row=g===6?skyRow(id):g===5?snowSets[i][Math.floor(id/12)]:lessons[g][i]
+  const [prompt,answer,...others]=row
+ const part=Math.floor(id/12)-52,scene=g===5&&part>=0&&part<4?snowScenes[i][0]:null
+ const comic=scene?`<div class="snowComic"><strong>${scene[0]} ${scene[1]} · ${part+1}/4</strong><p>👧 Mia: ${scene[2]}</p><p>🦊 Pip: ${scene[3]}</p></div>`:''
  const started=studyClock()
  const options=[...others]
  options.splice(Math.floor(Math.random()*(others.length+1)),0,answer)
  const title=enemy?.miss?'错题怪 · 英语魔法':enemy?.vault?'星门试炼':enemy?.hunt?(enemy.elite?'精英破盾':'猎场挑战'):enemy?`${enemy.type.name} · 英语魔法`:review?'错题复习':districts[g][i]
  const chargeKey=g===6?'q'+id:`grade${g}-${id}`
-  modal(title,`<div class="spell">${enemy?.snow?`❄️ 破盾挑战 · 第 ${enemy.phase+1}/${enemy.phases} 题<br>`:starPrompt(enemy,chargeKey)}<b>${prompt}</b></div>`,
+    modal(round?.title||title,`${comic}<div class="spell">${enemy?.snow?`❄️ 破盾挑战 · 第 ${enemy.phase+1}/${enemy.phases} 题<br>`:scene?'':starPrompt(enemy,chargeKey)}<b>${prompt}</b></div>`,
  [...options.map(o=>[o,()=>{
-   const ok=o===answer,first=ok&&!guard&&!log.won.includes(i)
+    const ok=o===answer,first=ok&&!guard&&!round&&!log.won.includes(i)
    if(ok)chargeNova(chargeKey,enemy)
   const fresh=ok&&g===6&&!log.mastered.includes(id)
   if(fresh)log.mastered.push(id)
@@ -228,27 +249,39 @@ function lesson(g,id,review=false,enemy=null){
   log.tries++
   if(g===5&&ok){
    if(!log.mastered.includes(id))log.mastered.push(id)
-   if(!review)log.snowNext[i]=(Math.floor(id/12)+1)%snowSets[i].length
+    if(!review&&!round&&!theatre)log.snowNext[i]=(Math.floor(id/12)+1)%snowSets[i].length
   }
-  if(g===6){
+   if(g===6){
+    if(ok&&!enemy&&!review&&log.mixes?.[i]?.dock===id)delete log.mixes[i].dock
    adaptiveFirst('q'+id,ok)
    recordStudy('q'+id,ok,started)
    if(ok)expeditionDay().correct++
   }
-  if(g===5)adaptiveFirst('g5-'+id,ok)
+   if(g===5){
+    adaptiveFirst('g5-'+id,ok)
+    noteSnowLesson(id,ok,started)
+   }
+   if(!ok&&firstMiss($('panel').querySelector('.spell b'))){
+    if(enemy){voyage.battle.streak=log.hunt.chain=0}
+    save();return
+   }
   if(first){log.won.push(i);saved.gold+=5;coinSound()}
   if(enemy?.vault)return vaultAnswer(enemy,id,ok,answer,fresh)
   if(enemy)return enemy.hunt?huntAnswer(enemy,id,ok,answer,fresh):skyAnswer(enemy,id,ok,answer,fresh)
-  save()
-  const next=districts[g].map((_,j)=>(i+j+1)%districts[g].length).find(id=>!log.won.includes(id))
+   save()
+    if(round)return round.finish(ok,answer,prompt)
+    if(theatre)return modal(ok?'找到线索！':'再听一遍',`${comic}<p>${prompt}<br>正确答案：${answer}</p><small>${snowClues[i]}</small>`,
+    [[ok?(part===3?'本集完成':'下一条线索'):'再试一次',()=>ok&&part===3?snowTheatre():lesson(5,ok?id+12:id,false,null,true),true],['返回剧场',snowTheatre]])
+    const next=districts[g].map((_,j)=>(i+j+1)%districts[g].length).find(id=>!log.won.includes(id)&&!stageLocked(g,id))
   const back=()=>routePage(g)
   const action=!ok?['再试一次',()=>lesson(g,id,review)]:
    review?(log.review.length?['下一题',()=>lesson(g,log.review[0],true)]:['完成复习',back]):
    next===undefined?['查看岛屿进度',back]:['下一站',()=>embark(g,dock(next,g))]
   const note=!ok?'已记入错题本':(guard&&fresh?'金币 +2 · ':'')+(review?(log.review.length?`还剩 ${log.review.length} 题`:'本岛错题全部答对！'):'')
-  modal(ok?'回答正确！':'再试试吧',`<p>${prompt}<br>正确答案：${answer}</p>${!ok?((g===6?studyHint(id):'')+(adaptiveTier()===0?adaptiveHint(g===6?id:undefined):'')):''}<p>${first?'金币 +5 · ':''}通过 ${log.won.length}/12 ${log.won.length===12?'🏅 岛屿守护者':''}</p><small>${note}</small>`,
+  const tip=g===5?snowHint(id):!ok&&g===6?studyHint(id):''
+  modal(ok?'回答正确！':'再试试吧',`<p>${prompt}<br>正确答案：${answer}</p>${tip||(!ok&&adaptiveTier()===0?adaptiveHint(g===6?id:undefined):'')}<p>${first?'金币 +5 · ':''}通过 ${log.won.length}/12 ${log.won.length===12?'🏅 岛屿守护者':''}</p><small>${note}</small>`,
   [[...action,true],...(g===5&&ok&&!review?[[`本站下一题（${log.mastered.filter(q=>q%12===i).length}/${snowSets[i].length}）`,()=>lesson(5,snowQuestion(i))]]:[]),...(review?[['返回路线',back]]:[['返回岛屿',closePanel]]),['航海图',seaChart]])
- }]),...(g===5&&/[\u4e00-\u9fff]/.test(prompt[0])?[]:[['🔊 朗读',()=>speak(prompt)]]),['离开',enemy?.snow?()=>embark(5,dock(i,5)):review?()=>routePage(g):closePanel]],options.length)
+  }]),...(scene?[['🔊 听对话',()=>speak(scene.slice(2).join(' '))]]:[]),...(g===5&&/[\u4e00-\u9fff]/.test(prompt[0])?[]:[['🔊 朗读',()=>speak(prompt)]]),['离开',theatre?snowTheatre:enemy?.snow?()=>embark(5,dock(i,5)):review||round?()=>routePage(g):closePanel]],options.length)
  if(g===1)speak(prompt)
 }
 $('visit').onclick=visitPort
@@ -257,26 +290,27 @@ $('visit').onclick=visitPort
  $('skyGear').onclick=()=>equippedView()
  document.querySelector('main').addEventListener('click',e=>{
   const a=voyage
-  if(a?.g!==6||e.target.tagName!=='MAIN'||!$('shade').hidden)return
+  if(!a||a.g<5||e.target.tagName!=='MAIN'||!$('shade').hidden)return
+  if(a.g===5&&Math.abs(e.clientX/scale+fieldCamera(a,W/scale)-dock(a.i,5)+175)<55&&e.clientY/scale>=405&&e.clientY/scale<=550)return pipQuest(a.i)
   const x=a.x-fieldCamera(a,W/scale),y=545-a.y
   if(Math.abs(e.clientX/scale-x)<50&&e.clientY/scale>y-144&&e.clientY/scale<y)equippedView()
  })
  $('skyVitals').onclick=characterSheet
  $('skyGrow').onclick=growthMenu
   $('skyDaily').onclick=()=>voyage?.g===5?snowBook():expeditionBoard()
-  $('skyLearn').onclick=()=>voyage?.g===5?routePage(5):studyCamp()
+  $('skyLearn').onclick=()=>voyage?.g===5?snowLab():studyCamp()
  $('skyMore').onclick=skyMenu
  function skyMenu(){
   modal('冒险菜单',`<p>${ports[voyage.g]} · ${districts[voyage.g][voyage.i]}</p><div class="skyGrid"></div>
-  <small>方向键或 WASD 移动攀爬 · 空格跳跃 · E 互动<br>按住 J 连击 · 1-4 技能 · U 天罚 · 数字键答题 · Esc 返回</small>`,
+  <small>方向键或 WASD 移动攀爬 · 空格跳跃 · E 互动<br>按住 J 连击 · 1-4 技能 · U ${novaName()} · 数字键答题 · Esc 返回</small>`,
   [['继续冒险',closePanel,true]])
   const entries=[['角色 C',characterSheet],['装备 I',equippedView],['工坊',()=>workshop()],['宠物',petMenu],['图鉴 N',monsterBook],['传送 R',()=>routePage(6)],['星门',vaultClue],['家长报告',studyReport],['猎场指南',huntGuide]]
   entries.push(['学习难度',adaptiveReport],['家园',homeMenu],['关卡管理',()=>parentGate()],['存档备份',()=>backupMenu()],['切换角色',profiles])
    if(voyage.g!==6)entries[5]=['传送 R',()=>voyage.g?routePage(voyage.g):seaChart()]
    if(voyage.g===5){
     entries[4]=['冰雪讨伐 N',snowBook]
-    entries.splice(6,3,['专项练习',startSnowPractice])
-    $('panel').querySelector('small').textContent='按住 J 连击 · 1-4 技能 · 空格跳跃 · U 天罚 · E 互动'
+    entries.splice(6,3,['专项练习',startSnowPractice],['小皮的委托',pipAlbum],['家长报告',snowReport])
+    $('panel').querySelector('small').textContent='按住 J 连击 · 1-4 技能 · 空格跳跃 · U '+novaName()+' · E 互动'
    }
   const grid=$('panel').querySelector('.skyGrid')
   for(const [name,open] of entries){
@@ -312,7 +346,7 @@ $('jump').addEventListener('pointerdown',e=>{
  if(voyage){e.stopImmediatePropagation();hop()}
 },true)
  window.addEventListener('keydown',e=>{
- if(e.metaKey||e.ctrlKey||e.altKey||e.isComposing)return
+ if(e.metaKey||e.ctrlKey||e.altKey||e.isComposing||$('wordCard')?.open)return
  if(($('shade').hidden||$('paperDoll')||$('packGrid'))&&['KeyB','KeyI'].includes(e.code)){
   e.preventDefault();e.stopImmediatePropagation()
   if(e.repeat)return
@@ -482,7 +516,7 @@ function islandFrame(dt){
  c.save()
  if($('skyTools').getBoundingClientRect().left<(bw+30)*scale)c.translate(0,$('skyTools').getBoundingClientRect().bottom/scale)
  box(18,22,bw,80,20,'#203553e8')
- text(a.vault?`星门秘境 · 第 ${a.vault.stage+1}/3 关`:(g===6?districts[6][a.i]:ports[g])+(g?' · '+islandLog(g).won.length+'/12 · ★ '+islandLog(g).stars.length+'/11':''),18+bw/2,53,21,milk)
+ text(a.vault?`星门秘境 · 第 ${a.vault.stage+1}/${vaultBosses.length} 关`:(g===6?districts[6][a.i]:ports[g])+(g?' · '+islandLog(g).won.length+'/12 · ★ '+islandLog(g).stars.length+'/11':''),18+bw/2,53,21,milk)
   text(g===6?`J 攻击 · K ${job()[3]} · N 图鉴 · 空格跳跃`:g?'← → 移动 · 空格跳跃 · E 互动':'码头间有商店 · 靠近按 E 互动',18+bw/2,81,16,'#ffdd89')
  c.restore()
 }

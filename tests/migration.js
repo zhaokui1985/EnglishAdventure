@@ -36,6 +36,11 @@ window.onload=()=>{
    expeditionLog().title='初露锋芒'
    expeditionDay().claimed=true
    saved.growth.ranks[0]=2;saved.growth.paths[2]=1;saved.growth.bond=3
+   const snow=islandLog(5)
+   snow.mastered=[0,12*73];snow.snowNext[0]=74
+   noteSnowLesson(0,false,studyClock());noteSnowLesson(0,true,studyClock())
+   labNote('spell:0:0',false,false)
+   pipStamps().push('listen:0:0')
    save()
    sessionStorage.reloadCheck=JSON.stringify(items[id].potential)
    location.reload()
@@ -47,6 +52,9 @@ window.onload=()=>{
   check(expeditionLog().counts[3]===1&&expeditionLog().title==='初露锋芒','persistent collection')
   check(expeditionDay().claimed,'persistent daily claim')
   check(className()==='鹰眼游侠'&&saved.growth.ranks[0]===2&&saved.growth.bond===3,'persistent growth')
+  check(snowQuestion(0)===888&&islandLog(5).mastered.includes(876),'snow legacy index and appended bank')
+  check(labLog().cards['spell:0:0'].step===0&&pipStamps().length===1,'snow lab progress reload')
+  check(islandLog(5).lessonDays[dayKey()].first[0]===false,'first attempt survives retry')
   check(voyage.battle.foes.length===1&&voyage.battle.pack.every(f=>f.i===3),'restored field')
   islandFrame(.02);equippedView();workshop(6)
   check(!!document.querySelector('.recipes'),'workshop')
