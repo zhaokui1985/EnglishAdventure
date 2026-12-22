@@ -304,7 +304,7 @@ $('visit').onclick=visitPort
   modal('冒险菜单',`<p>${ports[voyage.g]} · ${districts[voyage.g][voyage.i]}</p><div class="skyGrid"></div>
   <small>方向键或 WASD 移动攀爬 · 空格跳跃 · E 互动<br>按住 J 连击 · 1-4 技能 · U ${novaName()} · 数字键答题 · Esc 返回</small>`,
   [['继续冒险',closePanel,true]])
-  const entries=[...(voyage.g>=5&&!voyage.vault?[['探索手册',worldBook]]:[]),['角色 C',characterSheet],['装备 I',equippedView],['工坊',()=>workshop()],['宠物',petMenu],['图鉴 N',monsterBook],['传送 R',()=>routePage(6)],['星门',vaultClue],['家长报告',studyReport],['猎场指南',huntGuide]]
+  const entries=[...(voyage.g>=5&&!voyage.vault?[['探索手册',worldBook]]:[]),['角色 C',characterSheet],['装备 I',equippedView],['装备图鉴',relicBook],['工坊',()=>workshop()],['宠物',petMenu],['图鉴 N',monsterBook],['传送 R',()=>routePage(6)],['星门',vaultClue],['家长报告',studyReport],['猎场指南',huntGuide]]
   entries.push(['学习难度',adaptiveReport],['家园',homeMenu],['关卡管理',()=>parentGate()],['存档备份',()=>backupMenu()],['切换角色',profiles])
    if(voyage.g!==6)entries[5]=['传送 R',()=>voyage.g?routePage(voyage.g):seaChart()]
    if(voyage.g===5){

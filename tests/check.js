@@ -388,6 +388,13 @@ function verify(){
   voyage.x=midRope.x;voyage.y=midRope.hi;voyage.climb=null;keys.ArrowUp=false;keys.ArrowDown=true
   for(let j=0;j<36;j++)trailStep(voyage,.02)
   check(voyage.y===midRope.lo,'descend')
+  relicBook()
+  check($('panel').querySelectorAll('.setRow').length===7&&$('panel').textContent.includes('已收集'),'relic book')
+  click('继续冒险')
+  if(!saved.bag.some(v=>v!=null))saved.bag[saved.bag.indexOf(null)]=makeRelic(0,0,2)
+  backpack()
+  check($('panel').textContent.includes('战力'),'gear score badge')
+  click('返回游戏')
   stop()
   hunt.kills=0;hunt.target=3;hunt.chain=0;hunt.drops=[]
   const group=b.pack.slice(0,5),priorJob=saved.job

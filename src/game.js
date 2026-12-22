@@ -1177,7 +1177,7 @@ function backpack(index=-1,slot=null,filter='全部'){
  const back=()=>equippedView(slot)
  const controls=picking?
   [['返回身上装备',back],['装备店',()=>gearShop('常用',slot)]]:
-  [['整理',sortBag],['快速穿戴',quickGear],['身上装备',equippedView],['星铸工坊',()=>workshop()],['强化',forge],['返回游戏',closePanel]]
+  [['整理',sortBag],['快速穿戴',quickGear],['身上装备',equippedView],['装备图鉴',relicBook],['星铸工坊',()=>workshop()],['强化',forge],['返回游戏',closePanel]]
  modal(picking?`🎒 背包 · ${slots[slot]}（${candidates.length}）`:`🎒 背包 ${used()}/${capacity}　🪙 ${saved.gold}　✦ ${saved.dust}`,`
   ${pending?`<div>暂存 ${pending} 件 · 腾出空格后自动补收</div>`:''}
   ${picking?'':'<nav id="bagFilters"></nav>'}
@@ -1202,12 +1202,13 @@ function backpack(index=-1,slot=null,filter='全部'){
   }
   b.setAttribute('aria-label',b.title)
    b.textContent=b.disabled?i+1:picking?itemName(value):itemName(value).split(' ')[0]
+   if(!b.disabled&&!picking){const score=document.createElement('small');score.textContent='战力 '+gearScoreOf(value);b.append(score)}
    if(picking){
     const gear=items[value]
     b.dataset.index=i
     b.setAttribute('aria-pressed',String(i===index))
     const status=document.createElement('small')
-    status.textContent=!fitsJob(value)?'职业不符':levelLocked(value)?`需要 Lv.${gear.required}`:`${grades[gear.grade||0]} · ${statNames[gear.stat]} +${gear.value}`
+    status.textContent=!fitsJob(value)?'职业不符':levelLocked(value)?`需要 Lv.${gear.required}`:`${grades[gear.grade||0]} · ${statNames[gear.stat]} +${gear.value} · 战力 ${gearScoreOf(value)}`
     b.append(status)
    }
    if(items[value]?.setId!=null){
