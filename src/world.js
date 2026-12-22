@@ -143,6 +143,7 @@ function worldAction(a,activate){
    if(v!==answer){$('feedback35').textContent='再想一想，试试别的选项。';return}
    window.v30?.adventureAnswer?.();done();if(id==='door')go('return')
   }]),['稍后',closePanel]],3)
+  if(a.g===6)showSixHint($('panel').querySelector('p'))
  }
  return p.name
 }

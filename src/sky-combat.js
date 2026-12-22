@@ -485,7 +485,9 @@ function drawSkyStatus(a){
  }
  set('novaMeter',(saved.starReady?'就绪':saved.starEnergy+'%')+(ticketCount()?` 券×${ticketCount()}`:saved.starReady?' U':''))
  $('skyNova').style.setProperty('--charge',saved.starEnergy+'%')
- drawRadar(a)
+ if(!b.nextRadar||b.time>=b.nextRadar){
+  drawRadar(a);b.nextRadar=b.time+1/15
+ }
  set('skyMessage',msg)
  $('skyPad').classList.toggle('charged',!!saved.starReady||ticketCount()>0)
  $('skyDaily').classList.toggle('ready',g===6&&!!log.expedition?.daily&&!log.expedition.daily.claimed&&log.expedition.daily.kills>=5&&log.expedition.daily.correct>=3&&log.expedition.daily.date===dayKey())

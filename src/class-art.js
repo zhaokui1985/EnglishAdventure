@@ -104,6 +104,8 @@ function avatar(canvas,j,time,alert=false){
  }finally{c=old}
 }
 function tickFaces(t){
+ if(tickFaces.next>t)return
+ tickFaces.next=t+1/15
  const badge=$('heroBadge'),portrait=$('classFace')
  if(voyage?.battle&&$('shade').hidden)avatar(badge,saved.job,t,life*3<=maxHP())
  if(portrait&&!$('shade').hidden)avatar(portrait,Number($('profession')?.value??saved.job),t)

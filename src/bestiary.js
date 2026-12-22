@@ -170,4 +170,5 @@ guardianQuiz=function(m){
  if(m.i%2)choices.reverse()
  if(listen)choices.push(['🔊 播放',()=>speak(word)])
  modal(m.type.name+' · '+(listen?'听力':spell?'拼写':'词义'),`<p>${listen?'播放后选单词，静音提示：'+zh:spell?'选择正确拼写：'+zh:word}</p>`,choices)
+ if(voyage?.g===6)showSixHint($('panel').querySelector('p'),listen?'l':spell?'s':'',word)
 }

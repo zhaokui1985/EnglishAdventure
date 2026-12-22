@@ -1,6 +1,8 @@
 # 英语创世大陆 · 英语学习冒险 RPG
 
-**[直接试玩（免登录）](https://zhaokui1985.github.io/EnglishAdventure/)** · [V39.2 家庭版（含训练营和学习商城）](https://zhaokui1985.github.io/EnglishAdventure/mobile/)
+**[直接试玩（免登录）](https://zhaokui1985.github.io/EnglishAdventure/)** · [V39.3 家庭版（含训练营和学习商城）](https://zhaokui1985.github.io/EnglishAdventure/mobile/)
+
+V39.3：六年级题目提前标出线索，优化触屏摇杆。iPad 用户请保留原主屏幕图标，登录家长账户后进入「本地资源 → 检查更新」，避免删除本机存档。
 
 试玩版已同步 V39.2 职业天罚：弓箭手「流星箭雨」分三波落箭，魔法师「滚焰爆星」滚动、爆炸并留下火焰。进入冰雪岛或天空岛，答题蓄满能量，靠近怪物按 **U** 或轻点职业大招。试玩版与家庭版分别保存进度。
 

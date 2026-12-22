@@ -286,21 +286,37 @@ $('jump').onpointerdown=jump
 onkeydown=e=>{if(!$('shade').hidden||e.repeat)return;keys[e.code]=true;if(e.code==='Space')jump();if(e.code==='KeyE')interact()}
 onkeyup=e=>keys[e.code]=false
 const pad=$('stick')
+let padBounds=null,padFrame=0,nubX=0,nubY=0
+const stickKnob=$('nub')
+stickKnob.style.willChange='transform'
+function paintStick(){
+ padFrame=0
+ if(stickId!==null)stickKnob.style.transform=`translate3d(${nubX}px,${nubY}px,0)`
+}
+addEventListener('resize',()=>{padBounds=null})
 function drag(e){
  if(e.pointerId!==stickId)return
- const r=pad.getBoundingClientRect()
+ const r=padBounds??=pad.getBoundingClientRect()
  const x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2
- const radius=pad.clientWidth*.25,distance=Math.hypot(x,y)
- const scale=Math.max(radius,distance)
- dx=distance<radius*.15||Math.abs(x)<Math.abs(y)*.25?0:x/scale
- dy=distance<radius*.15||Math.abs(y)<Math.abs(x)*.25?0:y/scale
- $('nub').style.transform=`translate(${dx*radius}px,${dy*radius}px)`
+ const radius=r.width*.25,distance=Math.hypot(x,y)
+ const scale=Math.max(1,radius,distance)
+ // A smaller release threshold keeps slight finger drift from stopping a run.
+ const idle=distance<radius*((dx||dy) ? .09 : .15)
+ const horizontal=Math.abs(y)<Math.abs(x)*(dx&&!dy ? .55 : .36)
+ const vertical=Math.abs(x)<Math.abs(y)*(dy&&!dx ? .55 : .36)
+ dx=idle||vertical?0:x/scale
+ dy=idle||horizontal?0:y/scale
+ const nx=Math.round(dx*radius),ny=Math.round(dy*radius)
+ if(nx===nubX&&ny===nubY&&stickKnob.style.transform)return
+ nubX=nx;nubY=ny
+ if(!padFrame)padFrame=requestAnimationFrame(paintStick)
 }
 pad.onpointerdown=e=>{
  if(e.button!==0||stickId!==null||!$('shade').hidden)return
  e.preventDefault()
  pad.setPointerCapture(e.pointerId)
  stickId=e.pointerId
+ padBounds=null
  drag(e)
 }
 pad.onpointermove=drag

@@ -91,4 +91,5 @@ function campQuiz(g,x,enemy=null,term=x.g){
  }
  modal(`训练营 · ${x.g} · ${x.t}`,`${x.p?`<p>${x.p}</p><small>阅读判断：T 正确，F 错误</small>`:''}<div class="spell">${enemy||!log.campDone?.[x.id]?starPrompt(enemy,key):'已掌握 · 复习'}<b>${card.prompt}</b></div>${x.context?`<p>情境：${x.context}</p>`:''}`,
   [...options.map(v=>[v,()=>choose(v)]),['离开',enemy?closePanel:()=>campPage(g)]],options.length)
+ if(g===6)showSixHint($('panel').querySelector('.spell b'),x.p?'r':'')
 }

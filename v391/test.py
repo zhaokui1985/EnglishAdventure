@@ -10,7 +10,7 @@ root=Path(__file__).resolve().parents[1]
 def read(ver):
     with ZipFile(root/f'EnglishAdventure-V{ver}-Mobile.zip') as z:
         return {k:z.read(k) for k in z.namelist()}
-old,new=read('39'),read('39.2')
+old,new=read('39'),read('39.3')
 assert not any(k.lower().endswith('.pdf') for k in new)
 requests=[]
 broken=set()
@@ -89,7 +89,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),Handler) as server,sync_playwright() as
     assets=dict(new)
     assets[changed]+=b'<!-- update -->'
     m=json.loads(assets['offline.json'])
-    m['version']='V39.3'
+    m['version']='V39.4'
     next(x for x in m['files'] if x['name']==changed).update(size=len(assets[changed]),hash=hashlib.sha256(assets[changed]).hexdigest())
     assets['offline.json']=json.dumps(m).encode()
     requests.clear()
@@ -119,12 +119,37 @@ with ThreadingHTTPServer(('127.0.0.1',0),Handler) as server,sync_playwright() as
     page.get_by_role('button',name='登录',exact=True).click()
     page.get_by_role('button',name='⭐ 学习商城',exact=True).click()
     page.frame_locator('iframe').locator('.goods39').first.wait_for()
+    assert page.frames[1].evaluate("""()=>{
+      for(const grade of ['五上','六上','六下']){
+       const x=bank.find(x=>x.g===grade&&x.o.length)
+       d.run={ids:[x.id],i:0,n:0,first:0,pts:0};quiz()
+       if(!!$('#question .redClue')!==(grade[0]==='六')||r.help||r.n)return false
+       if(grade[0]==='六'&&!$('#question .hint'))return false
+      }
+      const before=d.points
+      answer(question().a)
+      return d.points-before>=hub.rules.score
+    }""")
     page.locator('#back').click()
     page.get_by_role('button',name='⚔ 进入冒险',exact=True).click()
     page.locator('iframe').wait_for()
     page.frames[1].wait_for_function("typeof v30save==='function'")
     assert page.frames[1].evaluate("""()=>{
      closePanel();embark(6,320);closePanel()
+     lesson(6,12,true)
+     const prompt=$('panel').querySelector('.spell b')
+     if(!prompt.querySelector('.redClue')||prompt.dataset.retry||!firstMiss(prompt)||firstMiss(prompt))return false
+     closePanel()
+     const bounds=pad.getBoundingClientRect.bind(pad),rect=bounds()
+     let reads=0
+     pad.getBoundingClientRect=()=>{reads++;return bounds()}
+     stickId=7;padBounds=null
+     for(let i=0;i<120;i++){
+      drag({pointerId:7,clientX:rect.left+rect.width*.85,clientY:rect.top+rect.height*(.5+.12*Math.sin(i))})
+      if(dx<.9||dy!==0)return false
+     }
+     stop();delete pad.getBoundingClientRect
+     if(reads!==1||dx||dy)return false
      const a=voyage,b=a.battle
      for(const job of [1,2]){
       saved.job=job;saved.starReady=true;saved.starEnergy=100
@@ -148,6 +173,6 @@ with ThreadingHTTPServer(('127.0.0.1',0),Handler) as server,sync_playwright() as
     page.locator('#back').click()
     assert not [k for k in requests if k in new and k!='sw.js'],requests
     assert not errors,errors
-    print('PASS offline launch, login, shop, adventure and audio byte ranges')
+    print('PASS offline launch, login, automatic hints, scoring, joystick, combat and audio')
     browser.close()
     server.shutdown()

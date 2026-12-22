@@ -282,6 +282,7 @@ function lesson(g,id,review=false,enemy=null,theatre=false,round=null){
   modal(ok?'回答正确！':'再试试吧',`<p>${prompt}<br>正确答案：${answer}</p>${tip||(!ok&&adaptiveTier()===0?adaptiveHint(g===6?id:undefined):'')}<p>${first?'金币 +5 · ':''}通过 ${log.won.length}/12 ${log.won.length===12?'🏅 岛屿守护者':''}</p><small>${note}</small>`,
   [[...action,true],...(g===5&&ok&&!review?[[`本站下一题（${log.mastered.filter(q=>q%12===i).length}/${snowSets[i].length}）`,()=>lesson(5,snowQuestion(i))]]:[]),...(review?[['返回路线',back]]:[['返回岛屿',closePanel]]),['航海图',seaChart]])
   }]),...(scene?[['🔊 听对话',()=>speak(scene.slice(2).join(' '))]]:[]),...(g===5&&/[\u4e00-\u9fff]/.test(prompt[0])?[]:[['🔊 朗读',()=>speak(prompt)]]),['离开',theatre?snowTheatre:enemy?.snow?()=>embark(5,dock(i,5)):review||round?()=>routePage(g):closePanel]],options.length)
+ if(g===6)showSixHint($('panel').querySelector('.spell b'))
  if(g===1)speak(prompt)
 }
 $('visit').onclick=visitPort
