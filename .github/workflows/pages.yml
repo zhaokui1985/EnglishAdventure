@@ -31,9 +31,10 @@ jobs:
           repository: zhaokui1985/EnglishAcademy
           path: EnglishAcademy
       - run: python3 v35/build.py
+      - run: python3 build-v37.py
       - run: |
           mkdir -p _site/mobile
-          python3 -m zipfile -e EnglishAdventure-V36-Mobile.zip _site/mobile/
+          python3 -m zipfile -e EnglishAdventure-V37-Mobile.zip _site/mobile/
           cp -r index.html balance.txt assets src LICENSE _site/
       - uses: actions/upload-pages-artifact@v3
         with:
