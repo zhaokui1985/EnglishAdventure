@@ -1,0 +1,21 @@
+<style>
+#offlineBar{width:min(1140px,94%);margin:10px auto 0;text-align:right}
+#localOpen{font-size:14px;padding:7px 12px;color:#166459}
+#localBox{width:min(470px,94vw);max-height:88vh;overflow:auto;border:none;border-radius:21px;color:#173d35;padding:22px}
+#localBox::backdrop{background:#0d302c99}
+#localBox progress{width:100%;accent-color:#177764}
+#localFiles>div{display:flex;gap:8px;align-items:center;border-bottom:1px solid #e4ede9;padding:9px 0}
+#localFiles span{flex:1}#localBox p{margin:10px 0}
+#localBox button:disabled{opacity:.55}
+</style>
+<div id="offlineBar"><button id="localOpen">本地资源 · 正在检查</button></div>
+<dialog id="localBox" aria-labelledby="localTitle">
+ <div class="row"><h2 id="localTitle" class="space">本地资源管理</h2><button id="localClose">关闭</button></div>
+ <small id="localVersion">V39.1 · 此设备</small>
+ <p id="localStatus" role="status">正在检查本地存储…</p>
+ <progress id="localProgress" max="100" value="0"></progress>
+ <div id="localFiles"></div>
+ <p><small>首次安装请保持联网，并将应用留在前台。资源保存在此主屏幕应用内，学习档案单独保存。设备空间不足时系统可能清理网站数据，请定期导出学生备份。</small></p>
+ <div class="row"><button id="localRepair">修复资源</button><button id="localCheck">检查更新</button><button id="localApply" hidden>安装更新</button></div>
+ <small id="localParent">请登录家长或开发者账户检查更新。</small>
+</dialog>

@@ -1,0 +1,130 @@
+from http.server import ThreadingHTTPServer,BaseHTTPRequestHandler
+from threading import Thread
+from urllib.parse import unquote,urlsplit
+from zipfile import ZipFile
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+import mimetypes,json,hashlib,sys
+
+root=Path(__file__).resolve().parents[1]
+def read(ver):
+    with ZipFile(root/f'EnglishAdventure-V{ver}-Mobile.zip') as z:
+        return {k:z.read(k) for k in z.namelist()}
+old,new=read('39'),read('39.1')
+requests=[]
+broken=set()
+class Handler(BaseHTTPRequestHandler):
+    def log_message(self,*args):pass
+    def do_GET(self):
+        k=unquote(urlsplit(self.path).path).removeprefix('/mobile/') or 'index.html'
+        requests.append(k)
+        if k in broken:return self.send_error(503)
+        if k not in assets:return self.send_error(404)
+        self.send_response(200)
+        self.send_header('Content-Type','application/javascript' if k.endswith('.js') else mimetypes.guess_type(k)[0] or 'application/octet-stream')
+        self.send_header('Content-Length',str(len(assets[k])))
+        self.end_headers()
+        self.wfile.write(assets[k])
+
+with ThreadingHTTPServer(('127.0.0.1',0),Handler) as server,sync_playwright() as p:
+    Thread(target=server.serve_forever,daemon=True).start()
+    base=f'http://127.0.0.1:{server.server_port}/mobile/'
+    browser=p.webkit.launch() if '--webkit' in sys.argv else p.chromium.launch(executable_path=r'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe')
+    errors=[]
+    def open_app():
+        page=browser.new_page(viewport={'width':1080,'height':810},has_touch=True)
+        page.set_default_timeout(18000)
+        page.on('pageerror',lambda e:errors.append(str(e)))
+        page.on('dialog',lambda d:d.accept())
+        page.goto(base)
+        return page
+    def wait(text):
+        try:page.wait_for_function("s=>document.querySelector('#localOpen')?.textContent.includes(s)",arg=text,timeout=10000)
+        except Exception:
+            print(page.title(),errors,requests,page.evaluate("async()=>[document.querySelector('#localStatus')?.innerText,await caches.keys(),location.href]"),flush=True)
+            server.shutdown()
+            raise
+    assets=old
+    page=open_app()
+    page.wait_for_function('!!navigator.serviceWorker.controller')
+    requests.clear()
+    assets=new
+    page.evaluate("""async()=>{
+     const sw=navigator.serviceWorker
+     const updated=new Promise(resolve=>sw.addEventListener('controllerchange',()=>resolve(true),{once:true}))
+     await (await sw.getRegistration()).update()
+     return updated
+    }""")
+    page.wait_for_function("caches.keys().then(keys=>keys.some(k=>k.startsWith('adventure-local:')))")
+    page.wait_for_function("async()=>{const r=await navigator.serviceWorker.getRegistration();return !r.installing&&!r.waiting&&r.active.state==='activated'}")
+    page.reload()
+    wait('可离线使用')
+    assert not any(k.endswith(('.pdf','.wav')) for k in requests),requests
+    print('PASS upgrade: reused all V39 textbooks and audio')
+    page.close()
+    broken.add('五下.pdf')
+    page=open_app()
+    wait('需修复')
+    page.locator('#localOpen').click()
+    assert page.locator('#localCheck').is_hidden()
+    requests.clear()
+    broken.clear()
+    page.locator('#localRepair').click()
+    wait('可离线使用')
+    assert [k for k in requests if k in new and k!='sw.js']==['五下.pdf'],requests
+    print('PASS interrupted install and single-file repair')
+    page.locator('#localClose').click()
+    for k,v in [('devpw','dev-pass1'),('parentpw','parent-pw2'),('studentpw','2345')]:page.locator(f'[name="{k}"]').fill(v)
+    page.get_by_role('button',name='创建家庭并登录家长端').click()
+    page.locator('nav').wait_for()
+    page.get_by_role('button',name='时间与权限',exact=True).click()
+    page.locator('[name=from]').fill('00:00')
+    page.locator('[name=to]').fill('23:59')
+    page.get_by_role('button',name='保存权限',exact=True).click()
+    page.locator('#localOpen').click()
+    page.locator('#localCheck').click()
+    page.get_by_text('当前已是最新版本。').wait_for()
+    changed='职业与换装图鉴.html'
+    assets=dict(new)
+    assets[changed]+=b'<!-- update -->'
+    m=json.loads(assets['offline.json'])
+    m['version']='V39.2'
+    next(x for x in m['files'] if x['name']==changed).update(size=len(assets[changed]),hash=hashlib.sha256(assets[changed]).hexdigest())
+    assets['offline.json']=json.dumps(m).encode()
+    requests.clear()
+    page.locator('#localCheck').click()
+    page.locator('#localApply').wait_for()
+    assert changed not in requests
+    broken.add(changed)
+    page.locator('#localApply').click()
+    wait('需修复')
+    assert page.evaluate("fetch('职业与换装图鉴.html').then(r=>r.arrayBuffer()).then(b=>b.byteLength)") == len(new[changed])
+    broken.clear()
+    requests.clear()
+    page.locator('#localApply').click()
+    wait('更新完成')
+    assert [k for k in requests if k not in ['sw.js','offline.json']]==[changed],requests
+    print('PASS parent update, rollback on failure, one changed file')
+    requests.clear()
+    page.context.set_offline(True)
+    page.goto(base+'index.html?offline=1')
+    wait('可离线使用')
+    assert page.locator('#login').count()==1
+    assert page.evaluate("fetch('五下.pdf').then(r=>r.arrayBuffer()).then(b=>b.byteLength)")==len(new['五下.pdf'])
+    assert page.evaluate("fetch('find.wav',{headers:{Range:'bytes=2-17'}}).then(async r=>[r.status,(await r.arrayBuffer()).byteLength])")==[206,16]
+    assert page.evaluate("fetch('职业与换装图鉴.html').then(r=>r.arrayBuffer()).then(b=>b.byteLength)")==len(assets[changed])
+    page.locator('[name=name]').first.fill('学生')
+    page.locator('[name=pw]').first.fill('2345')
+    page.get_by_role('button',name='登录',exact=True).click()
+    page.get_by_role('button',name='⭐ 学习商城',exact=True).click()
+    page.frame_locator('iframe').locator('.goods39').first.wait_for()
+    page.locator('#back').click()
+    page.get_by_role('button',name='⚔ 进入冒险',exact=True).click()
+    page.locator('iframe').wait_for()
+    page.frames[1].wait_for_function("typeof v30save==='function'")
+    page.locator('#back').click()
+    assert not [k for k in requests if k in new and k!='sw.js'],requests
+    assert not errors,errors
+    print('PASS offline launch, login, shop, adventure, PDF and audio byte ranges')
+    browser.close()
+    server.shutdown()
