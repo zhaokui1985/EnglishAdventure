@@ -39,6 +39,9 @@ function validName(name){return /^[\p{L}\p{N}_-]{1,20}$/u.test(name)}
 function makeStudent(){
  return {study:{g:'五下',goal:10,points:0,days:{},log:{},v:{},codes:[]},game:{},policy:limits(),days:{},tasks:[],prizes:[],requests:[],family:0,history:[],xp:0}
 }
+const guestKey='english.family.v30.guest'
+const guestStudy=()=>{try{const g=JSON.parse(localStorage.getItem(guestKey)||'null');if(g?.d?.days)return g.d}catch{}return makeStudent().study}
+const guestSave=d=>{try{localStorage.setItem(guestKey,JSON.stringify({d}))}catch{}}
 async function account(role,name,pw,owner=''){
  requireOk(validName(name)&&!db?.users.some(u=>u.name===name),'名称重复或格式错误，请用 1～20 个汉字、字母、数字、短横线或下划线')
  const min=role==='student'?4:8
@@ -86,16 +89,18 @@ function setup(){
   const child=await account('student',f.student,f.studentpw,parent.id)
   db={rev:0,version:30,users:[dev,parent,child],rules:{...defaults},prices:clients.catalog.map(c=>c[2]),edits:{},log:[]}
   persist('创建家庭');login(parent)
- },'setup'))
+ },'setup')+
+ card('免登录 · 训练营',button('📚 直接进入训练营',()=>launch('study',null,null,true),'gold')+'<p class="dim">游客模式随时可以训练，不发放奖励、不参与家长任务。账户只管冒险游戏与学习任务。</p>'))
 }
 function login(u){me=u;selected='';tab='首页';render()}
 function loginForm(){
- setPage(`<div class="login"><section class="hero"><small>ENGLISH ADVENTURE　 /　V30</small><h1>英语创世大陆</h1>今日任务、训练营与冒险，使用同一个账户。</section>`+card('登录家庭空间',
+ setPage(`<div class="login"><section class="hero"><small>ENGLISH ADVENTURE　 /　V30</small><h1>英语创世大陆</h1>冒险游戏与家长任务使用账户登录；训练营无需登录，随时可以进入。</section>`+card('登录家庭空间',
  form(field('账户名称','name','','text','required autocomplete="username"')+field('密码','pw','','password','required autocomplete="current-password"'),'登录',async f=>{
   const u=db.users.find(u=>u.name===f.name.trim())
   requireOk(u&&!u.disabled&&(await password(f.pw,u.pass.salt)).hash===u.pass.hash,'账户、密码不正确或已停用')
   login(u)
- },'login')+'<p class="dim">学生忘记密码请联系家长；家长请联系开发者。没有通用密码。</p>')+'</div>')
+ },'login')+'<p class="dim">学生忘记密码请联系家长；家长请联系开发者。没有通用密码。</p>')+
+ card('免登录 · 训练营',button('📚 直接进入训练营',()=>launch('study',null,null,true),'gold')+'<p class="dim">游客模式随时可以训练，进度保存在本机游客档案；不发放奖励、不参与家长任务。三级账户只管冒险游戏与学习任务。</p>')+'</div>')
 }
 function navigate(t){tab=t;render()}
 function render(){
@@ -123,7 +128,7 @@ function render(){
 }
 function bank(){
  const rows=new Map(clients.bank.map(x=>[x.id,x]))
- for(const [id,x] of Object.entries(db.edits))rows.set(id,x)
+ if(db?.edits)for(const [id,x] of Object.entries(db.edits))rows.set(id,x)
  return [...rows.values()]
 }
 const enabled=()=>bank().filter(x=>!x.disabled)
@@ -470,10 +475,11 @@ function giveItem(s,i){
  else g.collection[i]=(g.collection[i]||0)+1
  return true
 }
-function launch(mode,source,task){
- const preview=me!==source,sandbox=mode==='sandbox',playing=mode==='game'||sandbox
- requireOk(!session&&(!preview||canManage(source))&&(!sandbox||isDev()))
- const s=preview?copy(source):source
+function launch(mode,source,task,guest=false){
+ const sandbox=mode==='sandbox',playing=mode==='game'||sandbox
+ const preview=guest||me!==source
+ requireOk(!session&&(!preview||guest||canManage(source))&&(!sandbox||isDev()))
+ const s=guest?{...makeStudent(),name:'游客',study:guestStudy()}:preview?copy(source):source
  if(playing&&!preview)requireOk(!blockReason(s),blockReason(s))
  if(task)requireOk(s.tasks.includes(task)&&activeTask(task)&&!taskStatus(task).done&&s.policy.terms.includes(task.term),'此任务已结束或学期受限')
  if(sandbox){
@@ -482,27 +488,30 @@ function launch(mode,source,task){
  }
  const frame=document.createElement('iframe')
  frame.title=playing?'英语创世大陆':'英语训练营'
- const state=session={s,frame,preview,playing,last:performance.now(),flush:0,visible:!document.hidden,day:dateKey(),grace:0}
+ const state=session={s,frame,preview,playing,guest,last:performance.now(),flush:0,visible:!document.hidden,day:dateKey(),grace:0}
  const live=()=>state===session
  const bankRows=enabled(),policy=copy(s.policy)
  const commit=(msg='')=>{if(!preview&&live())persist(msg,s.id)}
+ const saveStudyNow=data=>{if(guest)guestSave(data);else commit()}
  const hub=window.v30={
   bank:copy(bankRows),study:copy(s.study),game:copy(s.game),policy,terms:policy.terms,locks:sandbox?[]:policy.locks,
-  rules:copy(db.rules),prices:copy(db.prices),sandbox,level:level(s),title:title(s),live,
+  rules:copy(db?.rules||defaults),prices:copy(db?.prices||clients.catalog.map(c=>c[2])),sandbox,level:level(s),title:title(s),live,
   assignment:task?{id:task.id,term:task.term,topic:task.topic,count:task.count,solved:[...taskStatus(task).solved]}:null,
-  saveStudy(data){if(live()&&!playing){s.study=copy(data);commit()}},
+  saveStudy(data){if(live()&&!playing){s.study=copy(data);saveStudyNow(s.study)}},
   saveGame(data){if(live()&&playing){s.game=copy(data);commit()}},
   completed(data,result){
    if(!live()||playing)return
    const x=bankRows.find(x=>x.id===result.id)
    requireOk(x&&policy.terms.includes(x.g))
-   s.study=copy(data);progress(s,x,copy(result));commit()
+   s.study=copy(data);progress(s,x,copy(result))
+   if(guest)guestSave(s.study);else commit()
   },
   novaAllowed:()=>live()&&(sandbox||today(s).nova<policy.nova),
   novaUsed(){if(live()&&playing){today(s).nova++;commit()}},
   adventureAnswer(){if(live()&&playing)today(s).adventure++},
-  canSpend:price=>live()&&today(s).spent+price<=policy.spend,
+  canSpend:price=>!guest&&live()&&today(s).spent+price<=policy.spend,
   buy(data,i,badge,price){
+   if(guest){toast('游客模式不发放奖励，请用学生账户登录');return false}
    requireOk(live()&&!playing&&clients.catalog[i]&&price===(badge==null?db.prices[i]:0)&&price<=s.study.points&&hub.canSpend(price))
    if(!giveItem(s,i)){toast('当前角色已拥有该物品');return false}
    today(s).spent+=price;data.points-=price
@@ -513,7 +522,7 @@ function launch(mode,source,task){
   },
   home:()=>{if(live())closeClient()}
  }
- $('who').textContent=`${s.name} · ${sandbox?'开发者测试 · 不保存':preview?'预览 · 不保存':playing?'冒险':'训练营'}`
+ $('who').textContent=`${s.name} · ${sandbox?'开发者测试 · 不保存':guest?'游客 · 自由训练':preview?'预览 · 不保存':playing?'冒险':'训练营'}`
  $('stage').hidden=false
  $('tools').hidden=!sandbox
  $('tools').onclick=()=>{if(live()&&sandbox)frame.contentWindow.v30tools()}
@@ -559,6 +568,7 @@ function closeClient(note){
  recordElapsed()
  if(r.playing)r.frame.contentWindow.v30save?.()
  if(!r.preview)persist()
+ else if(r.guest)guestSave(r.s.study)
  session=null
  delete window.v30
  window.speechSynthesis?.cancel()
