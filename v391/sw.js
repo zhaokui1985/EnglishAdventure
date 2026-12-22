@@ -20,7 +20,7 @@ async function online(){
  if(!res.ok)throw Error('无法获取版本清单')
  const m=await res.json()
  if(!/^V[\d.]+$/.test(m.version)||!m.files.some(f=>f.name==='index.html')||
-    !m.files.every(f=>/^[\w\u4e00-\u9fff.-]+\.(html|webmanifest|png|wav|pdf)$/.test(f.name)&&/^[a-f0-9]{64}$/.test(f.hash)&&f.size>0))throw Error('资源清单有误')
+    !m.files.every(f=>/^[\w\u4e00-\u9fff.-]+\.(html|webmanifest|png|wav)$/.test(f.name)&&/^[a-f0-9]{64}$/.test(f.hash)&&f.size>0))throw Error('资源清单有误')
  return m
 }
 async function verified(res,f){
@@ -85,9 +85,8 @@ async function sync(action,version){
  const store=await db
  const have=new Set((await store.keys()).map(r=>r.url))
  const failed=[]
- const list=m.files.filter(f=>action==='repair'||!have.has(key(f)))
- // Keep peak memory low on iPad. Cache the game and audio before textbooks.
- list.sort((a,b)=>Number(a.name.endsWith('.pdf'))-Number(b.name.endsWith('.pdf')))
+ // Don't retry missing legacy originals while waiting for a parent to update.
+ const list=m.files.filter(f=>!f.name.endsWith('.pdf')&&(action==='repair'||!have.has(key(f))))
  for(const f of list){
   await send(m,'working',{name:f.name,action})
   try{await getFile(f,legacy,action==='repair')}

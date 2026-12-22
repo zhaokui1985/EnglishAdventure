@@ -10,7 +10,8 @@ root=Path(__file__).resolve().parents[1]
 def read(ver):
     with ZipFile(root/f'EnglishAdventure-V{ver}-Mobile.zip') as z:
         return {k:z.read(k) for k in z.namelist()}
-old,new=read('39'),read('39.1')
+old,new=read('39'),read('39.2')
+assert not any(k.lower().endswith('.pdf') for k in new)
 requests=[]
 broken=set()
 class Handler(BaseHTTPRequestHandler):
@@ -60,9 +61,9 @@ with ThreadingHTTPServer(('127.0.0.1',0),Handler) as server,sync_playwright() as
     page.reload()
     wait('可离线使用')
     assert not any(k.endswith(('.pdf','.wav')) for k in requests),requests
-    print('PASS upgrade: reused all V39 textbooks and audio')
+    print('PASS upgrade: no PDFs, reused audio')
     page.close()
-    broken.add('五下.pdf')
+    broken.add('left.wav')
     page=open_app()
     wait('需修复')
     page.locator('#localOpen').click()
@@ -71,7 +72,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),Handler) as server,sync_playwright() as
     broken.clear()
     page.locator('#localRepair').click()
     wait('可离线使用')
-    assert [k for k in requests if k in new and k!='sw.js']==['五下.pdf'],requests
+    assert [k for k in requests if k in new and k!='sw.js']==['left.wav'],requests
     print('PASS interrupted install and single-file repair')
     page.locator('#localClose').click()
     for k,v in [('devpw','dev-pass1'),('parentpw','parent-pw2'),('studentpw','2345')]:page.locator(f'[name="{k}"]').fill(v)
@@ -88,7 +89,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),Handler) as server,sync_playwright() as
     assets=dict(new)
     assets[changed]+=b'<!-- update -->'
     m=json.loads(assets['offline.json'])
-    m['version']='V39.2'
+    m['version']='V39.3'
     next(x for x in m['files'] if x['name']==changed).update(size=len(assets[changed]),hash=hashlib.sha256(assets[changed]).hexdigest())
     assets['offline.json']=json.dumps(m).encode()
     requests.clear()
@@ -110,7 +111,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),Handler) as server,sync_playwright() as
     page.goto(base+'index.html?offline=1')
     wait('可离线使用')
     assert page.locator('#login').count()==1
-    assert page.evaluate("fetch('五下.pdf').then(r=>r.arrayBuffer()).then(b=>b.byteLength)")==len(new['五下.pdf'])
+    assert page.evaluate("fetch('left.wav').then(r=>r.arrayBuffer()).then(b=>b.byteLength)")==len(new['left.wav'])
     assert page.evaluate("fetch('find.wav',{headers:{Range:'bytes=2-17'}}).then(async r=>[r.status,(await r.arrayBuffer()).byteLength])")==[206,16]
     assert page.evaluate("fetch('职业与换装图鉴.html').then(r=>r.arrayBuffer()).then(b=>b.byteLength)")==len(assets[changed])
     page.locator('[name=name]').first.fill('学生')
@@ -122,9 +123,31 @@ with ThreadingHTTPServer(('127.0.0.1',0),Handler) as server,sync_playwright() as
     page.get_by_role('button',name='⚔ 进入冒险',exact=True).click()
     page.locator('iframe').wait_for()
     page.frames[1].wait_for_function("typeof v30save==='function'")
+    assert page.frames[1].evaluate("""()=>{
+     closePanel();embark(6,320);closePanel()
+     const a=voyage,b=a.battle
+     for(const job of [1,2]){
+      saved.job=job;saved.starReady=true;saved.starEnergy=100
+      const target={...b.pack[0],hunt:true,elite:true,dead:false,x:a.x+110,y:a.y,hp:90}
+      b.pack=[target];b.foes=[];b.shots=[];b.time=0;b.delay=0
+      if(!castStarfall(a))return false
+      const wind=b.starfall.wind
+      if(wind){
+       b.time=wind/2;drawStarfall(a)
+       if(target.hp!==90)return false
+       tickSkyCombat(a,wind/2+.001)
+      }
+      for(const dt of [.03,.25,.54,.9]){b.time=wind+dt;drawStarfall(a)}
+      if(target.hp!==1||saved.starReady||!b.starfall)return false
+      b.time=wind+2;drawStarfall(a)
+      if(b.starfall)return false
+     }
+     return campBank.length===876
+    }"""
+    )
     page.locator('#back').click()
     assert not [k for k in requests if k in new and k!='sw.js'],requests
     assert not errors,errors
-    print('PASS offline launch, login, shop, adventure, PDF and audio byte ranges')
+    print('PASS offline launch, login, shop, adventure and audio byte ranges')
     browser.close()
     server.shutdown()

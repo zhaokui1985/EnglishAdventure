@@ -1,6 +1,7 @@
 .env*
 *.log
 *.zip
+*.[pP][dD][fF]
 *.exe
 *.pem
 *.key

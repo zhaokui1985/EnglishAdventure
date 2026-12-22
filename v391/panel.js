@@ -19,9 +19,9 @@ function offlineState(data){
   $('localProgress').value=percent
   $('localVersion').textContent=`${version} · 本地 ${mb(total(ready))} / ${mb(total(files))} · ${ready.length}/${files.length} 个文件`
   $('localFiles').replaceChildren()
-  const groups=['游戏主体','教材 PDF','英语音频','图鉴及其他']
+  const groups=['游戏与题库','英语音频','图鉴及其他']
   groups.forEach((label,i)=>{
-   const part=files.filter(f=>(f.name==='index.html'?0:f.name.endsWith('.pdf')?1:f.name.endsWith('.wav')?2:3)===i)
+   const part=files.filter(f=>(f.name==='index.html'?0:f.name.endsWith('.wav')?1:2)===i)
    const row=document.createElement('div'),title=document.createElement('span'),flag=document.createElement('small')
    title.textContent=label+' · '+mb(total(part))
    flag.textContent=part.every(f=>f.ready)?'✓ 已安装':part.filter(f=>f.ready).length+'/'+part.length+' 已保存'

@@ -720,14 +720,15 @@ function verify(){
    check(saved.starReady&&!target.dead,'skill does not use nova')
    const oldJob=saved.job
    saved.job=1
-   $('skyNova').click()
+    $('skyNova').click()
+    if(b.starfall?.wind)tickSkyCombat(voyage,b.starfall.wind+.001)
    check(!saved.starReady&&target.dead&&b.grace===3&&b.shots.length===1&&b.shots[0]===distant,'starfall clears nearby shots only')
    check(!b.pack[2].dead&&!b.pack[6].dead&&boss.hp===boss.segment*boss.phases,'starfall respects horizontal and vertical distance')
    check(boss.hp>=20&&!huntDue(huntLog()),'starfall preserves shield and quota')
    islandFrame(.02)
-   check(b.starfall.bolts.length>0,'lightning visible')
+    check(b.starfall.bolts.length>0,'fireball visible')
    lesson(6,0)
-   check($('panel').textContent.includes('星陨天罚')&&!/年级|专题|第\d+题/.test($('panel').textContent),'skill replaces question number')
+    check($('panel').textContent.includes('滚焰爆星')&&!/年级|专题|第\d+题/.test($('panel').textContent),'skill replaces question number')
     click(lessons[6][0][2])
     check(!saved.starReady,'wrong answer does not charge')
     check([...$('panel').querySelectorAll('.redClue')].map(n=>n.textContent).join(' ')==='old people','context words')
@@ -742,13 +743,17 @@ function verify(){
      testBattle.time=.16;drawStarfall(testMap)
      if(testBattle.starfall.wind){
       check(testTarget.hp===90,'sword descends before hit')
-      tickSkyCombat(testMap,.2)
+      tickSkyCombat(testMap,testBattle.starfall.wind)
      }
      check(testTarget.hp===1&&!saved.starReady,'nova impact '+jobId)
      if(jobId===5)check(testBattle.skill===2&&testBattle.cd.join()==='0,1,2,3','mechanical recharge')
      if(jobId===0)check(testTarget.rest===3.5,'warrior stagger')
-     testBattle.time=.5;drawStarfall(testMap)
-     testBattle.time=1.3;drawStarfall(testMap)
+     testBattle.time=.65;drawStarfall(testMap)
+     if(jobId===1){
+      testBattle.time=1.6;drawStarfall(testMap)
+      check(testBattle.starfall&&testTarget.hp===1,'fire trail persists without extra damage')
+     }
+     testBattle.time=2.5;drawStarfall(testMap)
      check(!testBattle.starfall,'nova expires')
     }
     saved.job=oldJob

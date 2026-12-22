@@ -167,10 +167,10 @@ function castStarfall(a){
  const targets=[...b.pack,...b.foes].filter(m=>!m.dead&&nearby(m)&&(m.hunt||m.vault||!cooldown(m.i)))
  if(!targets.some(m=>m.hunt?(!m.elite||m.hp>1):m.hp>(m.phases-m.phase-1)*m.segment+21))return false
  const job=saved.job,sword=job===0||job===5
- const wind=novaMotion.matches?0:sword?.34:job===2?.25:0
+ const wind=novaWind(job)
  const bolts=targets.map(m=>({x:m.x,y:522-m.y})).sort((u,v)=>Math.abs(u.x-a.x)-Math.abs(v.x-a.x))
  const shots=new Set(b.shots.filter(nearby))
- b.starfall={job,at:b.time,bolts,wind}
+ b.starfall={job,at:b.time,bolts,wind,originX:a.x,originY:545-a.y,dir:a.dir||1}
  b.delay=.55;b.held=false
  if(wind){
   b.starfall.strike=strike
@@ -213,26 +213,9 @@ function drawStarfall(a){
   }
  }
  if(!b.starfall)return
- const age=b.time-b.starfall.at,p=(age-b.starfall.wind)/.82
- if(p>=1){delete b.starfall;return}
- if(b.starfall.job!==1)return drawNovaEffect(b.starfall,age)
- c.save()
- c.globalAlpha=Math.min(1,(1-p)*2)
- for(const {x,y} of b.starfall.bolts){
-  const bolt=new Path2D()
-  bolt.moveTo(x+73,0)
-  for(let j=1;j<=8;j++)bolt.lineTo(x+(8-j)*9+(j===8?0:j%2?24:-24),y*j/8)
-  c.lineJoin='round'
-  for(const [width,color] of [[32,'#8046fa77'],[14,'#ffe365'],[6,'#fffef0']]){
-   c.strokeStyle=color;c.lineWidth=width*(1-p);c.stroke(bolt)
-  }
-  oval(x,y,16+85*p,9+14*p,'#ffdc5855')
-  for(let j=0;j<8;j++){
-   const angle=j*Math.PI/4
-   text('✦',x+Math.cos(angle)*92*p,y+Math.sin(angle)*54*p-45*p,27*(1-p)+6,'#fff8aa')
-  }
- }
- c.restore()
+ const f=b.starfall,age=b.time-f.at
+ if(age>=f.wind+novaAfterglow(f.job)){delete b.starfall;return}
+ drawNovaEffect(f,age)
 }
 function skyAttack(skill){
  const a=voyage,b=a?.battle

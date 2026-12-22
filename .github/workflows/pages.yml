@@ -36,8 +36,9 @@ jobs:
       - run: python3 v391/build.py
       - run: |
           mkdir -p _site/mobile
-          python3 -m zipfile -e EnglishAdventure-V39.1-Mobile.zip _site/mobile/
+          python3 -m zipfile -e EnglishAdventure-V39.2-Mobile.zip _site/mobile/
           cp -r index.html balance.txt assets src LICENSE _site/
+          if find _site -iname '*.pdf' | grep -q .; then exit 1; fi
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site

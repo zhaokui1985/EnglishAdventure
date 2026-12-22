@@ -5,7 +5,7 @@ import json, re, zipfile
 base=Path(__file__).resolve().parent
 root=base.parent
 camp=root/'英语训练营'
-for cand in (root.parent/'英语训练营',root/'EnglishAcademy',root.parent/'EnglishAcademy'):
+for cand in (root/'EnglishAcademy',root.parent/'EnglishAcademy',root.parent/'英语训练营'):
     if not camp.exists() and cand.exists(): camp=cand
 read=lambda p:p.read_text(encoding='utf-8')
 def js(x):
@@ -169,7 +169,7 @@ with zipfile.ZipFile(root/'EnglishAdventure-V30-Family.zip','w',zipfile.ZIP_DEFL
     z.write(out,out.name)
     for sound in ['find','build','cross','left','thanks','bridge','blue','yellow']:
         z.write(root/f'phone/{sound}.wav',sound+'.wav')
-    for name in ['五上.pdf','五下.pdf','六上3.pdf','六上7.pdf','职业与换装图鉴.html']:
+    for name in ['职业与换装图鉴.html']:
         z.write(camp/name,name)
     z.write(base/'README.md','使用说明.md')
     for name in ['LICENSE','assets/Kenney-License.txt']:
@@ -189,11 +189,11 @@ if(location.protocol!=='file:'&&isSecureContext&&'serviceWorker' in navigator)
         if name!=out.name:z.writestr(name,src.read(name))
     import hashlib
     version=hashlib.sha256(mobile.encode()).hexdigest()[:12]
-    assets=[name for name in z.namelist() if name.endswith(('.html','.png','.webmanifest','.wav','.pdf'))]
+    assets=[name for name in z.namelist() if name.endswith(('.html','.png','.webmanifest','.wav'))]
     z.writestr('sw.js',f"const cache='family30-{version}',assets={js(assets)}\n"+read(base/'sw.js'))
 with zipfile.ZipFile(root/'EnglishAdventure-V30-Source.zip','w',zipfile.ZIP_DEFLATED) as z:
     files=[base/name for name in ['build.py','app.js','index.html','test.py','test_mobile.py','sw.js','README.md']]
-    files.extend(camp/name for name in ['开始训练.html','冒险联动版.html','职业与换装图鉴.html','五上.pdf','五下.pdf','六上3.pdf','六上7.pdf'])
+    files.extend(camp/name for name in ['开始训练.html','冒险联动版.html','职业与换装图鉴.html'])
     files.extend(root/'phone'/f'{name}.wav' for name in ['find','build','cross','left','thanks','bridge','blue','yellow'])
     files.extend([root/'phone/icon.png',catalog_path])
     license_file=root/'LICENSE'
