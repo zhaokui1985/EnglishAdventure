@@ -144,8 +144,8 @@ function monsterBook(){
   return `<h3>${title} · ${done}/${ids.length} ${book.rewards[key]?'✅ 已领取':''}</h3>`+ids.map(id=>{
    const t=skyTypes[id],g=offset===200?(id<29?5:6):offset===100&&!patrolPools[6].includes(id)?5:6
    const i=offset===200?(id-17)%12:offset===100?0:skyTypeIndexForBook(id)
-   const pic=t.mask!=null?creatureImage(t).toDataURL():art[t.sprite].src
-   return `<button data-monster="${offset+id}" data-grade="${g}" data-site="${i}"><img style="height:30px;image-rendering:pixelated" src="${pic}"> <b>${counts[id]?'★':'◇'} ${t.name}</b><br>${g}年级 · ${districts[g][i]} · ${counts[id]} 次<br>${relicSets[t.idx??id].name}套装</button>`
+   const pic=t.mask!=null?creaturePortrait(t):art[t.sprite].src
+   return `<button data-monster="${offset+id}" data-grade="${g}" data-site="${i}"><img style="display:block;height:48px;margin:auto;image-rendering:auto" src="${pic}"> <b>${counts[id]?'★':'◇'} ${t.name}</b><br>${g}年级 · ${districts[g][i]} · ${counts[id]} 次<br>${relicSets[t.idx??id].name}套装</button>`
   }).join('')
  }
  const body=section('巡逻怪 +300 金币',patrolIds,book.patrol,100,'patrol')+section('稀有怪 +5 水晶',rareIds,book.counts,200,'rare')+section('天空守卫 +10 星尘',bossIds,book.boss,0,'boss')

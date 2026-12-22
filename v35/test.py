@@ -10,7 +10,7 @@ checks=r"""
         try{Math.random=()=>.01;startHunt(a)}finally{Math.random=random}
         const rare=a.battle.pack[24],id=17+(g-5)*12+i
         check(rare.rare&&rare.type.bookId===id&&rare.shield===2,'station rare')
-        check(creatureImage(rare.type).width>8,'pixel art')
+        check(creatureImage(rare.type).width===300&&creaturePortrait(rare.type).startsWith('data:image/png'),'HD art')
         monsterBook()
         check($('panel').querySelectorAll('[data-monster]').length===46,'collection')
         const btn=$('panel').querySelector(`[data-monster="${200+id}"]`)
