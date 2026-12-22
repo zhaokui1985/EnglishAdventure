@@ -509,6 +509,21 @@ function launch(mode,source,task){
   novaUsed(){if(live()&&playing){today(s).nova++;commit()}},
   adventureAnswer(){if(live()&&playing)today(s).adventure++},
   canSpend:price=>live()&&today(s).spent+price<=policy.spend,
+  supplies:[0,1,2,3,4,5,6,7,8,9,10,11,12,13],
+  buySupply(game,i,cost){
+   if(!live()||!playing||!Number.isInteger(i)||i<0||i>13||cost!==db.prices[i]||
+      cost>s.study.points||!hub.canSpend(cost))return false
+   const next=copy(game)
+   s.game=next
+   if(!giveItem(s,i))return false
+   for(const key of ['gold','gems','dust','collection'])if(key in next)game[key]=copy(next[key])
+   today(s).spent+=cost
+   s.study.points-=cost
+   hub.study.points=s.study.points
+   s.study.codes.push({i,time:Date.now(),badge:null,direct:true,cost})
+   commit(`冒险购买 ${clients.catalog[i][1]} · ${cost} 分`)
+   return true
+  },
   buy(data,i,badge,price){
    requireOk(live()&&!playing&&clients.catalog[i]&&price===(badge==null?db.prices[i]:0)&&price<=s.study.points&&hub.canSpend(price))
    if(!giveItem(s,i)){toast('当前角色已拥有该物品');return false}

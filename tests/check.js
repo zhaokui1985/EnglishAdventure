@@ -694,6 +694,10 @@ function verify(){
    click('离开');guardianQuiz(trial)
    check(huntLog().pending[0].id===mixed&&sky.mixes[0].count===2,'mixed retry keeps slot')
    click(skyRow(mixed)[1])
+  guardianQuiz(trial)
+  const unitChoice=choiceRows(6).find(x=>x.id===huntLog().pending[0].campId)
+  check(unitChoice?.o.includes(unitChoice.a),'unit hunt alternates training choices')
+  click(unitChoice.a)
   practice.recent=[0,0,0,0,0]
   saved.starEnergy=0;saved.starReady=false;huntLog().chain=0
   guardianQuiz(trial)

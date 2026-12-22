@@ -10,7 +10,7 @@ root=Path(__file__).resolve().parents[1]
 def read(ver):
     with ZipFile(root/f'EnglishAdventure-V{ver}-Mobile.zip') as z:
         return {k:z.read(k) for k in z.namelist()}
-old,new=read('39'),read('39.5')
+old,new=read('39'),read('39.6')
 assert b'apple-touch-icon' in new['index.html']
 for icon,size in [('hero-180.png',180),('hero-192.png',192),('icon.png',512)]:
     assert new[icon][16:24]==size.to_bytes(4,'big')*2
@@ -100,7 +100,7 @@ with LocalServer(('127.0.0.1',0),Handler) as server,sync_playwright() as p:
     assets=dict(new)
     assets[changed]+=b'<!-- update -->'
     m=json.loads(assets['offline.json'])
-    m['version']='V39.6'
+    m['version']='V39.7'
     next(x for x in m['files'] if x['name']==changed).update(size=len(assets[changed]),hash=hashlib.sha256(assets[changed]).hexdigest())
     assets['offline.json']=json.dumps(m).encode()
     requests.clear()
@@ -146,6 +146,13 @@ with LocalServer(('127.0.0.1',0),Handler) as server,sync_playwright() as p:
     page.locator('iframe').wait_for()
     page.frames[1].wait_for_function("typeof v30save==='function'")
     f=page.frames[1]
+    assert f.evaluate("choiceRows(5).length===74&&choiceRows(6).length===326")
+    f.evaluate("closePanel();gearShop()")
+    f.locator('#gearTabs button').filter(has_text='学习积分商店').tap()
+    f.locator('#panel button').filter(has_text='小药水').first.tap()
+    f.get_by_role('button',name='确认购买',exact=True).tap()
+    assert f.evaluate("saved.collection[8]===1&&hub.study.points===5&&!hub.buySupply(saved,8,20)")
+    print('PASS 400 choices, direct supply purchase and insufficient balance')
     f.evaluate("closePanel();embark(6,320);closePanel();hub.policy.hints=false;lesson(6,12,true)")
     f.locator('.adventureHint').wait_for()
     assert f.locator('.adventureHint').bounding_box()['y']<400
@@ -214,6 +221,10 @@ with LocalServer(('127.0.0.1',0),Handler) as server,sync_playwright() as p:
      return campBank.length===876
     }"""
     )
+    page.locator('#back').click()
+    page.get_by_role('button',name='⚔ 进入冒险',exact=True).click()
+    page.frames[1].wait_for_function("typeof v30save==='function'")
+    assert page.frames[1].evaluate("saved.collection[8]===1&&hub.study.points===5")
     page.locator('#back').click()
     assert not [k for k in requests if k in new and k!='sw.js'],requests
     assert not errors,errors

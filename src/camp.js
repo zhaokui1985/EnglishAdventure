@@ -24,20 +24,24 @@ async function redeemNova(){
  Object.assign(saved,next)
  alert(`已领取，剩余 ${ticketCount()} 次。`)
 }
+function choiceRows(g){
+ return campRows(g).filter(x=>x.o?.length>=2&&(typeof hub==='undefined'||hub.terms.includes(x.g)))
+}
 function campPage(g){
  const rows=campRows(g),log=islandLog(g)
  const count=rows.filter(x=>log.campDone?.[x.id]).length
  modal('训练营同步题',`<p>${g} 年级 · 已答对 ${count} / ${rows.length} 题</p>
-  <p>普通猎场挑战穿插同年级练习。专项单元、错题怪和首领保留原题。训练营积分只在「开始训练」中发放。</p>
+  <p>普通猎场轮流出现原题和同年级选择题，错题怪和首领保留原题。学习积分只在训练营发放。</p>
   <p>⚡ 天罚券 × ${ticketCount()} · 在冰雪岛、天空岛按 U 或点职业大招。满能量优先，能量不足自动用券，不扣现有能量。</p>`,
-  [...[...new Set(rows.map(x=>x.g))].map(term=>[term+' · '+rows.filter(x=>x.g===term).length+' 题',()=>campPractice(g,term)]),
+  [...(choiceRows(g).length?[[`选择题专练 · ${choiceRows(g).length} 题`,()=>campPractice(g,'choice')]]:[]),
+   ...[...new Set(rows.map(x=>x.g))].map(term=>[term+' · '+rows.filter(x=>x.g===term).length+' 题',()=>campPractice(g,term)]),
    ['兑换天罚券',async()=>{await redeemNova();campPage(g)}],['返回路线',()=>routePage(g)]])
 }
 function pickCamp(g,term){
- const log=islandLog(g),rows=campRows(g).filter(x=>!term||x.g===term)
+ const log=islandLog(g),rows=term==='choice'?choiceRows(g):campRows(g).filter(x=>!term||x.g===term)
  const due=rows.filter(x=>log.campMiss?.[x.id]&&x.id!==log.campLast)
  const fresh=rows.filter(x=>!log.campDone?.[x.id]&&x.id!==log.campLast)
- const pool=due.length?due:fresh.length?fresh:rows.filter(x=>x.id!==log.campLast)
+ const pool=term==='choice'&&fresh.length?fresh:due.length?due:fresh.length?fresh:rows.filter(x=>x.id!==log.campLast)
  return pool[Math.floor(Math.random()*pool.length)]||rows[0]
 }
 function campPractice(g,term){campQuiz(g,pickCamp(g,term),null,term)}

@@ -140,10 +140,13 @@ function guardianQuiz(enemy){
  if(!enemy.hunt&&cooldown(i))return routePage(g)
  const guard=log.guards[i]??={}
   const holder=enemy.hunt?(log.hunt.pending[i]??={}):guard
- if(enemy.hunt&&!enemy.elite&&holder.id==null&&!holder.word&&(holder.campId||log.campNext&&(g===5||studyLog().unit==null))){
-  const x=campRows(g).find(row=>row.id===holder.campId)||pickCamp(g)
-  holder.campId=x.id;save()
-  return campQuiz(g,x,enemy)
+ if(enemy.hunt&&!enemy.elite&&holder.id==null&&!holder.word&&(holder.campId||log.campNext)){
+  const x=choiceRows(g).find(row=>row.id===holder.campId)||pickCamp(g,'choice')
+  if(x){
+   holder.campId=x.id;save()
+   return campQuiz(g,x,enemy)
+  }
+  delete holder.campId
  }
  if(g===6&&holder.id==null&&!holder.word){
   const mixed=drawBridge(log,i,[guard.id,log.hunt.pending[i]?.id,log.mixes?.[i]?.dock])

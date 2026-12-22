@@ -14,6 +14,14 @@ def upgrade_clients(bundle,root):
     g=data['game'].replace('\r\n','\n')
     s=data['study'].replace('\r\n','\n')
     clues=source('clues.js')
+    for module,a,b in [('camp.js','function campPage(','function campCard('),
+                       ('islands.js',' if(enemy.hunt&&!enemy.elite&&holder.id==null',' if(g===6&&holder.id==null')]:
+        src=source(module)
+        g=edit(g,section(g,a,b),section(src,'function choiceRows(' if module=='camp.js' else a,b))
+    g=edit(g,'function gearShop(',(root/'v391/supplies.js').read_text(encoding='utf8')+'\nfunction gearShop(')
+    g=edit(g,"if(selected==null)for(const p","button('gearTabs','⭐ 学习积分商店 · '+hub.study.points+' 分',()=>suppliesShop())\n if(selected==null)for(const p")
+    g=edit(g,"['补给店',equipment]","['补给店',equipment],['⭐ 学习积分商店',()=>suppliesShop()]")
+    g=edit(g,"['装备店',()=>gearShop()],['星光衣橱'", "['装备店',()=>gearShop()],['⭐ 学习积分商店',()=>suppliesShop()],['星光衣橱'")
     start='function paintClues(root)' if 'function paintClues(root)' in g else 'function firstMiss(root'
     g=edit(g,section(g,start,'</script>'),clues+'\n')
     pad=("const pad=$('stick')","addEventListener('blur',stop)")

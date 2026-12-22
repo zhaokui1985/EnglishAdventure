@@ -13,7 +13,7 @@ with ZipFile(root/'EnglishAdventure-V39-Mobile.zip') as source:
 html=files['index.html'].decode().replace('\r\n','\n')
 first=html.index('const clients=')
 last=html.index('const user=id=>',first)
-version='V39.5'
+version='V39.6'
 html=html[:first].replace('V39',version)+upgrade_clients(html[first:last],root)+html[last:].replace('V39',version)
 html=html.replace('V37 / '+version,'V37 / V39 / V39.1 / V39.2 / V39.3 / V39.4 / '+version)
 assert '打开原卷' not in html and 'function novaFireball(' in html and 'function novaRain(' in html
