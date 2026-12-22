@@ -1,6 +1,6 @@
 # 英语创世大陆 · 英语学习冒险 RPG
 
-**[直接试玩（免登录）](https://zhaokui1985.github.io/EnglishAdventure/)** · [V39.3 家庭版（含训练营和学习商城）](https://zhaokui1985.github.io/EnglishAdventure/mobile/)
+**[直接试玩（免登录）](https://zhaokui1985.github.io/EnglishAdventure/)** · [V39.4 家庭版（含训练营和学习商城）](https://zhaokui1985.github.io/EnglishAdventure/mobile/)
 
 V39.3：六年级题目提前标出线索，优化触屏摇杆。iPad 用户请保留原主屏幕图标，登录家长账户后进入「本地资源 → 检查更新」，避免删除本机存档。
 

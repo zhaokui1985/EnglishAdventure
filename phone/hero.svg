@@ -1,0 +1,98 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+ <title>星剑小勇士</title>
+ <defs>
+  <radialGradient id="sky" cx=".34" cy=".46" r=".78">
+   <stop stop-color="#bafff7"/><stop offset=".39" stop-color="#21e8fc"/><stop offset=".71" stop-color="#1277ed"/><stop offset="1" stop-color="#292591"/>
+  </radialGradient>
+  <linearGradient id="gold" x2=".2" y2="1">
+   <stop stop-color="#fffee2"/><stop offset=".32" stop-color="#ffe454"/><stop offset=".7" stop-color="#ffad17"/><stop offset="1" stop-color="#e86519"/>
+  </linearGradient>
+  <linearGradient id="hair" x2=".35" y2="1">
+   <stop stop-color="#ffb336"/><stop offset=".31" stop-color="#e86121"/><stop offset=".58" stop-color="#983322"/><stop offset="1" stop-color="#461929"/>
+  </linearGradient>
+  <linearGradient id="blue" x2=".2" y2="1">
+   <stop stop-color="#8bfcff"/><stop offset=".34" stop-color="#169dec"/><stop offset="1" stop-color="#233195"/>
+  </linearGradient>
+  <linearGradient id="red" x2=".1" y2="1">
+   <stop stop-color="#ff9372"/><stop offset=".28" stop-color="#ff4435"/><stop offset=".75" stop-color="#ce0c33"/><stop offset="1" stop-color="#6a1239"/>
+  </linearGradient>
+  <radialGradient id="skin" cy=".65" r=".61">
+   <stop stop-color="#ffefc2"/><stop offset=".75" stop-color="#ffcc88"/><stop offset="1" stop-color="#ed854a"/>
+  </radialGradient>
+  <linearGradient id="eye" x2="0" y2="1">
+   <stop stop-color="#100d2d"/><stop offset=".57" stop-color="#173161"/><stop offset="1" stop-color="#00d6ff"/>
+  </linearGradient>
+  <filter id="glow" x="-.8" y="-.5" width="2.6" height="2">
+   <feGaussianBlur stdDeviation="11"/>
+  </filter>
+  <path id="spark" d="M0-28 5-6 22 0 5 5 0 28-5 5-22 0-5-6Z"/>
+  <g id="iris">
+   <ellipse rx="28" ry="36" fill="#fff"/>
+   <ellipse cx="-5" rx="22" ry="35" fill="url(#eye)" stroke="#201733" stroke-width="4"/>
+   <ellipse cx="-7" cy="-6" rx="13" ry="23" fill="#13112e"/>
+   <circle cx="-13" cy="-18" r="9" fill="white"/>
+   <circle cx="4" cy="10" r="4" fill="#bdfaff"/>
+   <path d="M-32 1Q-32-49 6-42L36-49 24-35Q34-21 29-4Q17-50-20-24Z" fill="#211329"/>
+  </g>
+ </defs>
+ <path fill="url(#sky)" d="M0 0H512V512H0Z"/>
+ <path fill="#b7ffff" opacity=".34" d="M0 120 227 344 0 208ZM0 316 256 374 0 411ZM63 512 216 385 144 512ZM88 0 225 258 149 0ZM512 58 396 168 512 118Z"/>
+ <g fill="#fff7a7"><use href="#spark" x="140" y="93"/><use href="#spark" x="49" y="268"/><use href="#spark" x="471" y="50"/><use href="#spark" x="52" y="451"/></g>
+ <g stroke="#20142f" stroke-width="10" stroke-linejoin="round" stroke-linecap="round">
+  <!-- Scarf tails and shoulder plates -->
+  <path fill="url(#red)" d="M338 402Q397 380 436 334Q496 264 552 292L508 343 542 364Q479 369 420 424L542 428 537 535 319 527Z"/>
+  <path fill="#ff8d57" stroke="none" d="M421 381Q469 307 528 309Q460 336 421 381"/>
+  <path fill="url(#blue)" d="M95 532Q110 377 291 379Q438 360 482 532Z"/>
+  <path fill="url(#gold)" d="M310 395 376 391 317 531 223 531 164 396 243 420 274 480Z"/>
+  <path fill="#233274" d="M325 534 354 415 430 408 497 536Z"/>
+  <path fill="url(#gold)" d="M354 487Q364 400 421 394Q492 391 516 476L495 501Q421 464 354 487Z"/>
+  <path fill="url(#blue)" stroke-width="6" d="M374 466Q390 395 441 412Q479 425 490 474Q432 449 374 466Z"/>
+  <path fill="#99fbff" stroke="none" d="M388 449Q410 395 457 438Q423 421 388 449"/>
+  <path fill="url(#red)" d="M177 354Q162 379 190 410Q238 460 308 442Q382 434 427 369L402 333Z"/>
+  <path fill="#8d122e" stroke="none" d="M210 381Q267 427 365 392Q301 446 210 381"/>
+  <path fill="#ff9877" stroke="none" d="M189 368Q208 413 267 427Q192 420 189 368"/>
+  <!-- Hair silhouette -->
+  <path fill="url(#hair)" d="M193 321Q134 295 131 227L155 233Q113 196 128 130L156 144Q134 84 197 42L191 81Q229 30 306 26L275 52Q341 4 415 39L380 53Q459 44 483 129L453 113Q510 167 490 220L477 207Q496 277 447 330L406 342 187 335Z"/>
+  <path fill="url(#skin)" d="M398 256Q444 204 462 249Q476 292 416 309L387 298Z"/>
+  <path stroke="#b65539" stroke-width="7" fill="none" d="M419 281Q446 237 447 265"/>
+  <path fill="url(#skin)" d="M175 194Q200 111 325 117Q418 131 422 227L412 291Q403 353 315 383Q220 408 176 325Q158 294 175 194Z"/>
+  <path fill="#da623a" opacity=".42" stroke="none" d="M182 217 195 182 384 152 409 217 356 197 367 218 315 197 248 224 256 201Z"/>
+  <!-- Headband -->
+  <path fill="url(#blue)" d="M149 155Q254 98 430 137L432 219Q305 171 160 225Z"/>
+  <path fill="#75faff" stroke="none" d="M164 197Q267 140 421 187L420 195Q302 157 166 210Z"/>
+  <path fill="url(#hair)" d="M153 151Q161 74 252 54L231 76Q303 27 391 55Q459 73 469 165L442 147Q462 197 432 223L427 196Q425 250 391 273L390 226Q373 165 331 137L343 168Q308 148 289 123Q249 161 203 165L221 138Q183 164 153 151Z"/>
+  <path fill="#ffb043" stroke="none" d="M180 120Q198 83 273 68L239 92Q289 63 351 69Q285 79 236 115L243 98ZM369 76Q418 83 436 126Q403 104 369 76Z"/>
+  <path fill="#7b2720" stroke="none" d="M259 138Q320 75 354 103Q322 99 316 112L328 145 288 117Z"/>
+  <path fill="url(#gold)" stroke-width="6" d="M273 126 286 150 313 153 294 174 300 200 274 187 249 201 253 173 233 155 261 150Z"/>
+  <path fill="#fff9ad" stroke="none" d="M273 137 275 169 247 159 265 157Z"/>
+  <!-- Face -->
+  <g stroke="none">
+   <use href="#iris" transform="translate(218 264) scale(.85 .94)"/>
+   <use href="#iris" transform="translate(335 258) scale(1.08 1.04)"/>
+   <ellipse fill="#ff8b68" cx="202" cy="309" rx="18" ry="9"/>
+   <ellipse fill="#ff8b68" cx="360" cy="303" rx="23" ry="10"/>
+   <path fill="#d06e3e" d="M267 282 256 294 271 296Z"/>
+  </g>
+  <path stroke="#49202a" stroke-width="8" fill="none" d="M190 211 237 229M310 223 369 201"/>
+  <path fill="#671e2e" stroke-width="7" d="M241 322Q277 330 318 311Q309 357 278 358Q253 358 241 322Z"/>
+  <path fill="white" stroke="none" d="M248 327Q274 334 311 319L305 329Q273 340 253 334Z"/>
+  <path fill="#ff7984" stroke="none" d="M261 347Q277 337 295 347Q280 361 261 347Z"/>
+  <!-- Luminous blade, guard and leather gauntlet -->
+  <g transform="translate(158 382) rotate(-20)">
+   <path fill="#48303e" d="M-17 0H17V130H-17Z"/>
+   <path fill="#51ffff" stroke="#77ffff" stroke-width="32" filter="url(#glow)" d="M0-336 33-271 28-32-28-32-33-271Z"/>
+   <path fill="#eaffff" stroke="#0868bd" stroke-width="7" d="M0-336 34-268 30-21-30-21-34-268Z"/>
+   <path fill="#24d5ff" stroke="none" d="M0-321 26-265 21-35 0-55Z"/>
+   <path fill="#91ffff" stroke="none" d="M0-317-25-267-21-35 0-56Z"/>
+   <path fill="white" stroke="none" d="M0-324 5-126 0-54-8-171Z"/>
+   <path fill="#1362b9" stroke="none" d="M0-117 11-85 0-63-11-85Z"/>
+   <path fill="url(#gold)" d="M-18-48-49-44-81-65-78-29-58-6-20-3 0 23 20-3 58-6 78-29 81-65 49-44 18-48 0-72Z"/>
+   <path fill="url(#blue)" stroke-width="6" d="M0-50 23-24 0 4-23-24Z"/>
+   <path fill="white" stroke="none" d="M0-42 1-23-14-24Z"/>
+   <path fill="#924426" d="M-37 16Q-48 27-39 40Q-57 58-40 72Q-45 98 1 102Q59 105 64 55Q67 24 34 12Q5 2-37 16Z"/>
+   <path fill="#dc8040" stroke-width="7" d="M-8 26Q11 2 40 14Q63 26 57 54Q33 42 22 49Q-12 62-8 26Z"/>
+   <path stroke-width="6" fill="none" d="M-39 40-16 43M-40 72-7 72"/>
+  </g>
+ </g>
+ <g fill="#fff"><use href="#spark" transform="translate(86 151) scale(1.55)"/><use href="#spark" x="139" y="291"/><use href="#spark" x="440" y="412"/></g>
+</svg>

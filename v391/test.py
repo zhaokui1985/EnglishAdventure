@@ -10,7 +10,10 @@ root=Path(__file__).resolve().parents[1]
 def read(ver):
     with ZipFile(root/f'EnglishAdventure-V{ver}-Mobile.zip') as z:
         return {k:z.read(k) for k in z.namelist()}
-old,new=read('39'),read('39.3')
+old,new=read('39'),read('39.4')
+assert b'apple-touch-icon' in new['index.html']
+for icon,size in [('hero-180.png',180),('hero-192.png',192),('icon.png',512)]:
+    assert new[icon][16:24]==size.to_bytes(4,'big')*2
 assert not any(k.lower().endswith('.pdf') for k in new)
 requests=[]
 broken=set()
@@ -27,7 +30,11 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(assets[k])
 
-with ThreadingHTTPServer(('127.0.0.1',0),Handler) as server,sync_playwright() as p:
+class LocalServer(ThreadingHTTPServer):
+    # The old service worker fetches the entire asset list concurrently.
+    request_queue_size=32
+
+with LocalServer(('127.0.0.1',0),Handler) as server,sync_playwright() as p:
     Thread(target=server.serve_forever,daemon=True).start()
     base=f'http://127.0.0.1:{server.server_port}/mobile/'
     browser=p.webkit.launch() if '--webkit' in sys.argv else p.chromium.launch(executable_path=r'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe')
@@ -89,7 +96,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),Handler) as server,sync_playwright() as
     assets=dict(new)
     assets[changed]+=b'<!-- update -->'
     m=json.loads(assets['offline.json'])
-    m['version']='V39.4'
+    m['version']='V39.5'
     next(x for x in m['files'] if x['name']==changed).update(size=len(assets[changed]),hash=hashlib.sha256(assets[changed]).hexdigest())
     assets['offline.json']=json.dumps(m).encode()
     requests.clear()
