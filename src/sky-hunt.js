@@ -5,17 +5,13 @@ const huntDue=log=>log.kills>=log.target
 const huntBuff=key=>huntLog().bonus[key]>Date.now()
 const huntXP=n=>gain(n*(huntBuff('xp')?2:1))
 function huntGuide(){
- modal('云海猎场',`<p>每站右侧有 8 只小怪。靠近梯子或绳索，用 ↑↓、W/S 或摇杆攀爬。按住 J 攻击至多 3 只，K 最多 8 只。</p>
+ modal('云海猎场',`<p>每站有多层巡逻怪与高空精英。靠近梯子或绳索，用 ↑↓、W/S 或摇杆攀爬。按住 J 攻击至多 3 只，K 最多 8 只。</p>
   <p>⚡ 普通题 +25、精英 +40、守卫 +50，战斗连对额外 +5。满 100 按 U 或点「${novaName()}」，攻击身边 ${starfallRadius} 范围内的敌人、清除附近飞弹、护体 3 秒。精英和守卫仍须答题破盾。</p>
   <small>小地图：青色是自己，红色是敌人，金色是精英或星星，紫色是星门。点击打开传送路线。</small>
   <p>每轮击败 3～5 只普通怪挑战一题。金色精英答对必掉装备，守卫需用英语魔法破盾。暗影骑士 3 层，天空巨龙 5 层。</p>
   <p>每连对一题暴击率 +2 个百分点，上限 +10。单元营地可切换小怪题库、复习到期错题。</p>
  <p>连对 1 题回血，3 题攻击 +20%，5 题双倍经验，8 题装备掉率翻倍，10 题全屏魔法，20 题宝箱。限时效果持续 60 秒。</p>
   <small>靠近拾取，孵化后的宠物可扩大拾取范围。每只普通怪 5～10 秒重生。左侧传送门回主城，右侧传送门去下一站。靠近后按 E。</small>`,[['星门线索',vaultClue],['返回路线',()=>routePage(6),true]])
-}
-function skyClimbs(i){
- const [[x,h],[u,v]]=skyTrail(voyage?.g||6,i)
- return [{x:x-169,lo:0,hi:h},{x:Math.round((x+u)/2)+19,lo:h,hi:v}]
 }
 function climbSky(a,dt){
  a.grab=Math.max(0,(a.grab||0)-dt)
@@ -31,58 +27,6 @@ function climbSky(a,dt){
  if(a.y===r.lo||a.y===r.hi)a.climb=null
  return true
 }
-function drawHuntDecks(i,t){
- const snow=voyage?.g===5
- const rope=snow?'#5f9fd6':'#73436b',rung=snow?'#ffffff':'#ffcd85'
- for(const r of skyClimbs(i)){
-  const top=545-r.hi,bottom=545-r.lo
-  if(!r.lo){
-   for(const side of [-16,16])line(rope,7,r.x+side,top,r.x+side,bottom)
-   for(let y=top+6;y<bottom;y+=19)line(rung,6,r.x-17,y,r.x+17,y)
-  }else{
-   line(rope,9,r.x,top,r.x,bottom)
-   for(let y=top+5;y<bottom;y+=14)line(rung,5,r.x-3,y,r.x+4,y+6)
-  }
- }
- const decks=skyTrail(voyage?.g||6,i)
- for(const [x,h] of decks){
-  if(snow){
-   box(x-212,545-h,424,23,9,'#bfe4f7')
-   box(x-213,542-h,426,12,6,'#ffffff')
-   for(let k=-180;k<=180;k+=60)oval(x+k,561-h,3,3,'#cfe9ff')
-  }else{
-   box(x-212,545-h,424,23,9,'#533b79')
-   box(x-213,542-h,426,12,6,'#b1f2ff')
-   for(let k=-180;k<=180;k+=60)oval(x+k,561-h,3,3,'#fac67b')
-  }
- }
- if(i<11&&!islandLog(voyage?.g||6).stars.includes(i)){
-  const [x,h]=decks[1]
-  text('⭐',x,437-h+Math.sin(t*3)*5,31)
- }
-}
-// Scattered ledges with crystals, pines and flowers, styled per grade.
-function drawFieldDecor(a,cam,w,t){
- const snow=a.g===5
- for(const [ox,h] of decorDecks){
-  const x=dock(a.i)+ox
-  if(x<cam-240||x>cam+w+240)continue
-  if(snow){
-   box(x-150,545-h,300,22,10,'#bfe4f7')
-   box(x-152,542-h,304,11,5,'#ffffff')
-  }else{
-   box(x-150,545-h,300,22,10,'#3f2f66')
-   box(x-152,542-h,304,11,5,'#b1f2ff')
-  }
-  const d=Math.abs(Math.floor((ox+h)/131))%3
-  if(d===0)crystal(x-60,h+4,.38)
-  else if(d===1){
-   if(snow)at(x+30,545-h+2,.3,()=>{path('M-20 0 L0 -64 L20 0Z','#4f8f72','#357055',3);path('M-11 -20 L0 -64 L11 -20 L6 -33 L0 -26 L-6 -33Z','#ffffff')})
-   else groveTree(x+30,545-h+2,.3,false)
-  }else flower(x+70,545-h+4,.4,snow?'#ffffff':'#ffcf40')
-  for(let k=-110;k<=110;k+=110)oval(x+k,561-h,3,3,snow?'#cfe9ff':'#fac67b')
- }
-}
 const patrolBase=[[238,0],[375,0],[510,0]]
 const patrolDeck=[[235,135],[352,135],[485,135],[405,270],[650,270],[940,235],[1640,115],[2320,270],[3020,155],[3760,225]]
 const patrolSlots=[
@@ -93,7 +37,7 @@ const patrolSlots=[
 const decorDecks=[[-420,185],[940,235],[1640,115],[2320,270],[3020,155],[3760,225],[4360,135]]
 function spawnScout(i,k,elite=false){
  const g=voyage?.g||6
- const [offset,layer]=patrolSlots[k]
+ const [offset,layer]=scoutPlace(i,k)
  const type=skyTypes[(i+k)%5],max=(14+i+type.armor*2)*(elite?3:1)
  return {i,k,base:layer,x:dock(i,g)+offset,home:dock(i,g)+offset,y:layer,type,elite,hunt:true,max,hp:max,dir:k%2?-1:1,
   dead:0,wind:0,rest:1.4,flash:0}

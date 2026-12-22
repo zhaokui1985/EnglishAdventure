@@ -140,15 +140,15 @@ $('skyRadar').onclick=()=>routePage(voyage.g)
 function drawRadar(a){
  const r=$('radarCanvas').getContext('2d'),b=a.battle
  const dx=x=>14+(x-dock(a.i)+1075)*(372/6025)
- const dy=y=>111-y*.29
+ const dy=y=>99-y*.137
  function point(x,y,size,color){
   r.fillStyle=color;r.beginPath();r.arc(dx(x),dy(y),size,0,Math.PI*2);r.fill()
  }
  r.clearRect(0,0,400,132)
- r.fillStyle='#adc1da';r.fillRect(10,113,380,6)
+ r.fillStyle='#adc1da';r.fillRect(10,100,380,4)
  if(!a.vault){
   for(const [x,h] of fieldDecks(a.i))r.fillRect(dx(x)-13,dy(h),26,5)
-  for(const l of skyClimbs(a.i))r.fillRect(dx(l.x),dy(l.hi),4,(l.hi-l.lo)*.29)
+  for(const l of skyClimbs(a.i))r.fillRect(dx(l.x),dy(l.hi),4,(l.hi-l.lo)*.137)
   for(const f of b.pack)if(!f.dead)point(f.x,f.y+18,6,f.elite?'#ffb32e':'#ff7886')
   const [x,h]=fieldDecks(a.i)[1]
   if(a.i<11&&!islandLog(a.g).stars.includes(a.i))point(x,h+40,7,'#ffdf4b')
@@ -490,7 +490,7 @@ function drawSkyStatus(a){
  $('hpFill').style.width=100*life/hp+'%'
  $('xpFill').style.width=100*xp/30+'%'
  $('skyVitals').classList.toggle('danger',life*3<=hp)
- set('skyPlace',a.vault?`星门秘境 ${a.vault.stage+1}/${vaultBosses.length}`:`${districts[g][a.i]} · ★ ${log.stars.length}/11`)
+ set('skyPlace',a.vault?`星门秘境 ${a.vault.stage+1}/${vaultBosses.length}`:`${districts[g][a.i]} · ${worldPercent(a)}%`)
  set('skyProgress',`连对 ${hunt.chain}  ·  ${a.vault?'幻影试炼':`击怪 ${hunt.kills}/${hunt.target}`}`)
  set('skyWallet',`🪙 ${saved.gold}   💎 ${saved.gems}`)
  set('skyDifficulty',adaptiveLabel())

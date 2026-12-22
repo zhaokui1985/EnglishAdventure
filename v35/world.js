@@ -141,7 +141,7 @@ function worldAction(a,activate){
   if(!others.length)others=answer===en?[en.slice(1)+en[0],en+'e']:[1,2].map(j=>atlas35[(r.n+j)%24][4])
   modal(p.name,`<p>${q}</p><p id="feedback35"></p>`,[...[answer,...others].sort(()=>Math.random()-.5).map(v=>[v,()=>{
    if(v!==answer){$('feedback35').textContent='再想一想，试试别的选项。';return}
-   hub.adventureAnswer();done();if(id==='door')go('return')
+   window.v30?.adventureAnswer?.();done();if(id==='door')go('return')
   }]),['稍后',closePanel]],3)
  }
  return p.name

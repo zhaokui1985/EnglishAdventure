@@ -13,7 +13,7 @@ const skyFields=[
  ['#232567','#7c8ad5',290,115,466,243],
  ['#171332','#b55a86',403,142,548,287],
 ]
-function fieldDecks(i){
+function originalDecks(i){
  const [,,x,h,u,v]=skyFields[i],left=dock(i)
  return [[left+x,h],[left+u,v]]
 }
@@ -87,7 +87,7 @@ function drawFieldGates(a,t){
   else text('✧',u+163,510-v,25+4*Math.sin(t*2),'#fffdc4')
  }
 }
-function skyInteraction(a,activate){
+function skyInteraction(a,activate){if(!a.vault){const hit=worldAction(a,activate);if(hit)return hit}
  const g=a.g,[u,v]=fieldDecks(a.i)[1],x=a.x-dock(a.i)
  let label,action
  if(a.vault){

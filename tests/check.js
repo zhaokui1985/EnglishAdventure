@@ -150,7 +150,18 @@ function verify(){
  for(let g=1;g<=6;g++){
   embark(g);const gems=saved.gems
   for(let j=0;j<11;j++){
-   for(const [x,h] of skyTrail(g,j)){
+   if(g>=5)embark(g,dock(j,g))
+   stop();voyage.climb=null
+   const decks=skyTrail(g,j),lifts=g>=5?new Set(region(voyage).lifts):new Set()
+   for(const deck of decks){
+    if(lifts.has(deck)){
+     const [x,y]=deck
+     voyage.x=x;voyage.y=y;voyage.speed=0
+     trailStep(voyage,.02)
+     check(voyage.y===deck[1],'ride')
+     continue
+    }
+    const [x,h]=deck
     voyage.x=x;voyage.y=h+1;voyage.speed=-100;trailStep(voyage,.02)
     check(voyage.y===h,'platform')
    }
@@ -369,13 +380,14 @@ function verify(){
   check(b.pack.length===25&&b.foes.length===1&&newSkyEnemy(10).phases===3&&newSkyEnemy(11).phases===5,'hunt layout')
   routePage(6);click('猎场指南');click('返回路线');closePanel()
   for(const r of skyClimbs(0)){
-   voyage.x=r.x;keys.ArrowUp=true
+   voyage.x=r.x;voyage.climb=null;keys.ArrowUp=true
    for(let j=0;j<36;j++)trailStep(voyage,.02)
    check(voyage.y===r.hi,'climb')
   }
-  keys.ArrowUp=false;keys.ArrowDown=true
+  const midRope=skyClimbs(0).find(r=>r.lo>0)
+  voyage.x=midRope.x;voyage.y=midRope.hi;voyage.climb=null;keys.ArrowUp=false;keys.ArrowDown=true
   for(let j=0;j<36;j++)trailStep(voyage,.02)
-  check(voyage.y===135,'descend')
+  check(voyage.y===midRope.lo,'descend')
   stop()
   hunt.kills=0;hunt.target=3;hunt.chain=0;hunt.drops=[]
   const group=b.pack.slice(0,5),priorJob=saved.job

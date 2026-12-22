@@ -292,7 +292,7 @@ $('visit').onclick=visitPort
   const a=voyage
   if(!a||a.g<5||e.target.tagName!=='MAIN'||!$('shade').hidden)return
   if(a.g===5&&Math.abs(e.clientX/scale+fieldCamera(a,W/scale)-dock(a.i,5)+175)<55&&e.clientY/scale>=405&&e.clientY/scale<=550)return pipQuest(a.i)
-  const x=a.x-fieldCamera(a,W/scale),y=545-a.y
+  const x=a.x-fieldCamera(a,W/scale),y=545-a.y+(a.vault?0:a.rise||0)
   if(Math.abs(e.clientX/scale-x)<50&&e.clientY/scale>y-144&&e.clientY/scale<y)equippedView()
  })
  $('skyVitals').onclick=characterSheet
@@ -304,7 +304,7 @@ $('visit').onclick=visitPort
   modal('冒险菜单',`<p>${ports[voyage.g]} · ${districts[voyage.g][voyage.i]}</p><div class="skyGrid"></div>
   <small>方向键或 WASD 移动攀爬 · 空格跳跃 · E 互动<br>按住 J 连击 · 1-4 技能 · U ${novaName()} · 数字键答题 · Esc 返回</small>`,
   [['继续冒险',closePanel,true]])
-  const entries=[['角色 C',characterSheet],['装备 I',equippedView],['工坊',()=>workshop()],['宠物',petMenu],['图鉴 N',monsterBook],['传送 R',()=>routePage(6)],['星门',vaultClue],['家长报告',studyReport],['猎场指南',huntGuide]]
+  const entries=[...(voyage.g>=5&&!voyage.vault?[['探索手册',worldBook]]:[]),['角色 C',characterSheet],['装备 I',equippedView],['工坊',()=>workshop()],['宠物',petMenu],['图鉴 N',monsterBook],['传送 R',()=>routePage(6)],['星门',vaultClue],['家长报告',studyReport],['猎场指南',huntGuide]]
   entries.push(['学习难度',adaptiveReport],['家园',homeMenu],['关卡管理',()=>parentGate()],['存档备份',()=>backupMenu()],['切换角色',profiles])
    if(voyage.g!==6)entries[5]=['传送 R',()=>voyage.g?routePage(voyage.g):seaChart()]
    if(voyage.g===5){
@@ -324,7 +324,7 @@ function skyTrail(g,i){
  const h=88+((g+i)%3)*13
  return [[dock(i)+155,h],[dock(i)+318,h+96]]
 }
-function trailStep(a,dt){
+function trailStep(a,dt){if(a.g>=5&&!a.vault)return worldStep(a,dt)
  if(a.g>=5&&!a.vault&&climbSky(a,dt))return
  const from=a.y
  a.speed-=1700*dt
@@ -438,6 +438,8 @@ function islandFrame(dt){
   oval(x,500,165,115+95*Math.sin(j*7),`hsla(${hue},48%,48%,.38)`)
   oval(x+25+15*Math.sin(t*.25),155+45*Math.sin(j),86,19,'#ffffff99')
  }
+  const rise=g>=5&&!a.vault?a.rise||0:0
+ c.save();c.translate(0,rise)
   box(0,465,w,295,0,g>=5?(g===6?'#c5b5ed':'#dff1ff'):'#48b8ca')
   if(g===5)snowLandscape(w,cam,t)
  if(g>=5)for(let j=0;j<w/110+2;j++)oval(j*110-cam*.15%110,490,95,51+14*Math.sin(j),'#fff7ed')
@@ -476,8 +478,7 @@ function islandFrame(dt){
   else if(g===6)skyLandmark(x-112,i,t)
   else if(g)text(emblems[g],x+164,485+9*Math.sin(t+i),94,milk)
   if(g&&g<5&&i%3===0)cottage(x-153,545,.62,false)
-  if(g>=5)drawHuntDecks(i,t)
-  if(g>=5)drawFieldDecor(a,cam,w,t)
+  if(g>=5){}
   else if(g&&i<11){
    const trail=skyTrail(g,i)
    for(const [sx,h] of trail){
@@ -498,7 +499,7 @@ function islandFrame(dt){
    if(!done&&g!==5)questBadge(x+65,400,t)
  })
   if(!g)drawMarket(t)
- if(g>=5){drawFieldGates(a,t);drawHunt(a,cam,w);drawSkyEnemies(a,cam,w)}
+ if(g>=5){if(!a.vault)drawWorld(a,cam,w,t);drawFieldGates(a,t);drawHunt(a,cam,w);drawSkyEnemies(a,cam,w)}
  const old=[px,py,moving,grounded,facing]
  px=a.x;py=a.y;moving=!!dir;grounded=!a.speed;facing=a.dir
  courier(t)
@@ -510,7 +511,7 @@ function islandFrame(dt){
  if(g>=5)drawSkyAttack(a)
  ;[px,py,moving,grounded,facing]=old
  c.restore()
- drawPlayerHits(a.x-cam,545-a.y-(g===6&&islandLog(6).expedition?.title?52:0))
+ c.restore();drawPlayerHits(a.x-cam,545+rise-a.y-(g===6&&islandLog(6).expedition?.title?52:0))
   if(g>=5)return drawSkyStatus(a)
  const bw=Math.min(390,w*.65)
  c.save()
