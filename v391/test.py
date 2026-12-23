@@ -10,7 +10,7 @@ root=Path(__file__).resolve().parents[1]
 def read(ver):
     with ZipFile(root/f'EnglishAdventure-V{ver}-Mobile.zip') as z:
         return {k:z.read(k) for k in z.namelist()}
-old,new=read('39'),read('42')
+old,new=read('39'),read('43')
 assert b'apple-touch-icon' in new['index.html']
 for icon,size in [('hero-180.png',180),('hero-192.png',192),('icon.png',512)]:
     assert new[icon][16:24]==size.to_bytes(4,'big')*2
@@ -52,8 +52,8 @@ with LocalServer(('127.0.0.1',0),Handler) as server,sync_playwright() as p:
             print(page.title(),errors,requests,page.evaluate("async()=>[document.querySelector('#localStatus')?.innerText,await caches.keys(),location.href]"),flush=True)
             server.shutdown()
             raise
-    if '--from41' in sys.argv:
-        assets=read('41')
+    if '--from41' in sys.argv or '--from42' in sys.argv:
+        assets=read('42' if '--from42' in sys.argv else '41')
         page=open_app()
         wait('可离线使用')
         for k,v in [('devpw','dev-pass1'),('parentpw','parent-pw2'),('studentpw','2345')]:
@@ -69,14 +69,14 @@ with LocalServer(('127.0.0.1',0),Handler) as server,sync_playwright() as p:
         page.context.set_offline(True)
         page.goto(base+'index.html')
         page.locator('#login').wait_for()
-        assert 'V42' in page.title() and before==page.evaluate("localStorage['english.family.v30']")
+        assert 'V43' in page.title() and before==page.evaluate("localStorage['english.family.v30']")
         page.locator('#login [name=name]').fill('家长')
         page.locator('#login [name=pw]').fill('parent-pw2')
         page.get_by_role('button',name='登录',exact=True).click()
         page.get_by_role('button',name='去备份').click()
         page.locator('#export42').wait_for()
         assert not errors,errors
-        print('PASS V41 to V42 offline restart with unchanged family and original password')
+        print('PASS V43 offline restart with unchanged family and original password')
         browser.close()
         server.shutdown()
         sys.exit(0)
@@ -128,7 +128,7 @@ with LocalServer(('127.0.0.1',0),Handler) as server,sync_playwright() as p:
     assets=dict(new)
     assets[changed]+=b'<!-- update -->'
     m=json.loads(assets['offline.json'])
-    m['version']='V42.1'
+    m['version']='V43.1'
     next(x for x in m['files'] if x['name']==changed).update(size=len(assets[changed]),hash=hashlib.sha256(assets[changed]).hexdigest())
     assets['offline.json']=json.dumps(m).encode()
     requests.clear()

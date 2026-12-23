@@ -3,7 +3,7 @@ from playwright.sync_api import sync_playwright
 import json,sys
 
 root=Path(__file__).resolve().parents[1]
-url=(root/'Adventure-V42.html').as_uri()
+url=(root/'Adventure-V43.html').as_uri()
 key='english.family.v30'
 with sync_playwright() as p:
     browser=p.webkit.launch() if '--webkit' in sys.argv else p.chromium.launch(executable_path=r'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe')

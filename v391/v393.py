@@ -1,5 +1,6 @@
 """Share input handling and early hints with the standalone adventure."""
 import json
+from bank43 import compile_cards
 
 def upgrade_clients(bundle,root):
     def source(name):return (root/'src'/name).read_text(encoding='utf8')
@@ -99,5 +100,51 @@ def upgrade_clients(bundle,root):
     g=g.replace('天空巨龙','天空龙皇')
     modules='\n'.join((root/'v391'/f).read_text(encoding='utf8') for f in ['battle41.js','forge41.js'])
     g=edit(g,'function gearShop(',modules+'\nfunction gearShop(')
+    maps=(root/'v391/maps43.js').read_text(encoding='utf8').replace('__BANK43__',compile_cards())
+    g=edit(g,'function gearShop(',maps+'\nfunction gearShop(')
+    g=edit(g,section(g,' if(enemy.hunt&&!enemy.elite&&holder.id==null','\n}\nfunction embark(g,'),"""
+ if(holder.slot43!=null)return mapBattle43(g,i,enemy,holder)
+ if(holder.id!=null)return lesson(g,holder.id,false,enemy)
+ if(g===6&&enemy.hunt&&(holder.word||studyLog().unit!=null&&!holder.campId)){
+  holder.word??=nextWord(studyLog().unit)
+  save()
+  return wordBattle(holder.word,enemy)
+ }
+ if(enemy.hunt&&!enemy.elite&&(holder.campId||log.campNext)){
+  const x=choiceRows(g).find(row=>row.id===holder.campId)||pickCamp(g,'choice')
+  if(x){holder.campId=x.id;save();return campQuiz(g,x,enemy)}
+  delete holder.campId
+ }
+ if(g===6&&enemy.hunt&&!enemy.elite){
+  const bridge=drawBridge(log,i,[log.mixes?.[i]?.dock])
+  if(bridge!=null){holder.id=bridge;save();return lesson(g,bridge,false,enemy)}
+ }
+ return mapBattle43(g,i,enemy,holder,enemy.hunt?guard:log.hunt.pending[i])""")
+    g=edit(g,'delete state.id\n if(m.i===11)','delete state.id;delete state.slot43\n if(m.i===11)')
+    g=edit(g,'if(ok)chargeNova(chargeKey,enemy)',"""legacyRecord43(g,id,ok,$('panel').querySelector('.spell b'))
+   if(ok)chargeNova(chargeKey,enemy)""")
+    g=edit(g,'function studyTopic(k){',"""function studyTopic(k){
+ if(k.startsWith('map6:'))return skyTopics[Number(k.split(':')[1])]""")
+    g=edit(g,"recordStudy(k,ok,started);save()", """if(k[0]==='q')legacyRecord43(6,Number(k.slice(1)),ok,$('panel').querySelector('.spell b'))
+   recordStudy(k,ok,started);save()""")
+    g=edit(g,"const card=studyCard(k),spell=k[0]==='s',listen=", """const card=studyCard(k)
+ if(enemy&&k[0]==='s')card.others=shuffledStudy([...new Set(unitWords[Number(k[1])].map(row=>row[0]))].filter(word=>word!==card.answer)).slice(0,2)
+ const spell=k[0]==='s'&&!enemy,listen=""")
+    g=edit(g,'function showMeaning(word){\n if(hub.policy.adventureLookup===false)return',"""function showMeaning(word){
+ if(hub.policy.adventureLookup===false)return
+ const mapPrompt=$('panel').querySelector('.spell b')
+ if(mapPrompt)mapPrompt.dataset.lookup43='1'""")
+    g=edit(g,'const schoolWords=new Map(Object.entries(schoolGlossary))',"""const schoolWords=new Map(Object.entries(schoolGlossary))
+ for(const list of extra43[6])for(const [kind,q,a] of list)if(kind==='词义'){
+  const word=q.split('：')[1].toLowerCase()
+  if(!schoolWords.has(word))schoolWords.set(word,a)
+ }""")
+    g=edit(g,"...(g>=5?[['训练营同步题", """...(g>=5?[['地图进度与练习',()=>mapDetails43(g,voyage?.g===g?voyage.i:0),true],['训练营同步题""")
+    g=edit(g,"${snowTopics[i]} ${log.mastered.filter(id=>id%12===i).length}/${snowSets[i].length}","${snowTopics[i]} ${mapStats43(5,i).passed}/100")
+    g=edit(g,'const count=log.mastered.filter(id=>id<bridgeStart&&id%12===i).length','const count=mapStats43(6,i).passed')
+    g=edit(g,'${skyTopics[i]} ${count}/${skySets[i].length}','${skyTopics[i]} ${count}/100')
+    g=edit(g,'六上专项 ${log.mastered.filter(id=>id<bridgeStart).length}/${bridgeStart}', '地图答对 ${skyTopics.reduce((n,_,i)=>n+mapStats43(6,i).passed,0)}/1200')
+    g=edit(g,'冰雪猎场 · 已答对 ${log.mastered.length}/${snowSets.flat().length}', '冰雪猎场 · 地图答对 ${snowTopics.reduce((n,_,i)=>n+mapStats43(5,i).passed,0)}/1200')
+    g=g.replace('每 10 题穿插 1 题','猎场专项中穿插').replace('本站下一题（','经典题下一题（')
     data.update(game=g,study=s)
     return prefix+json.dumps(data,ensure_ascii=False,separators=(',',':')).replace('<','\\u003c')+bundle[end:]

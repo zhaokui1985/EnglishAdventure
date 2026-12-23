@@ -1,0 +1,61 @@
+# Each story: setting | question one | question two | three people and two different details per person.
+At the school festival, each child made a gift.|What did {0} make?|When did {0} finish?|Amy,a lantern,on Friday|Leo,a card,on Saturday|Sue,a kite,on Sunday
+Our class is planning a birthday calendar.|When is {0}'s birthday?|What does {0} want?|Ben,in May,a bike|Eva,in June,a watch|Tim,in July,a football
+Three families celebrate different holidays.|Which festival does {0} like best?|What does {0} do then?|Li,the Spring Festival,eat dumplings|Mei,the Lantern Festival,carry a lantern|Bo,the Dragon Boat Festival,watch races
+We will meet at different times on New Year's Day.|Where will {0} go?|When will {0} arrive?|Jack,the park,at eight|Mia,the lake,at nine|Roy,the hill,at ten
+Here is the plan for our winter fair.|What will {0} sell?|Which stall will {0} use?|Kim,cakes,stall one|Ann,toys,stall two|Ted,books,stall three
+Our class collected things for a sale.|What did {0} bring?|How many did {0} bring?|Jo,boxes,two|Tina,watches,three|Ed,scarves,four
+We counted the animals on a farm.|What did {0} count?|How many did {0} see?|May,geese,six|Ken,sheep,nine|Zoe,mice,three
+The children are sorting their toys.|What does {0} have?|Where are they?|Tom,buses,in a box|Amy,dolls,on a bed|Ben,cars,on a shelf
+Three people bought fruit for a party.|What did {0} buy?|How many did {0} buy?|Lily,peaches,five|Pete,apples,seven|Kate,oranges,ten
+We found lost things in the classroom.|What did {0} find?|Where were they?|Sam,keys,under a chair|Jo,glasses,on a desk|Sue,pencils,in a bag
+Three friends left phone messages.|Who called {0}?|What was the message about?|Lucy,Grandma,a party|Peter,Dad,a match|Eva,Mum,a trip
+We are asking for help at school.|What does {0} need?|Who can help {0}?|Tom,a ruler,Lily|Ben,a dictionary,Grace|Kim,an umbrella,Mark
+The club is welcoming new students.|Who will {0} meet?|Where will they meet?|Ann,Mr Li,the gate|Dan,Miss Wu,the hall|Mia,Mr Green,the library
+The children are sending thank-you cards.|Who will get a card from {0}?|What did the person give {0}?|Ben,his aunt,a book|Amy,her dad,a camera|Leo,his uncle,a kite
+Here are three requests at a cafe.|What drink does {0} want?|What food does {0} want?|Tim,milk,bread|Zoe,tea,rice|May,juice,noodles
+Yesterday our class went out in small groups.|Where did {0} go?|How did {0} travel?|Mia,the zoo,by bus|Andy,the lake,by bike|Eva,the park,on foot
+The children helped at home last Sunday.|What did {0} do?|When did {0} help?|Jo,clean the kitchen,in the morning|Roy,wash clothes,at noon|Lucy,cook dinner,in the evening
+We visited the library yesterday.|What did {0} borrow?|When did {0} leave?|Ann,a storybook,at two|Tom,a map,at three|Ben,a comic,at four
+Our team played games after school yesterday.|What did {0} play?|Who played with {0}?|Lily,chess,Sam|Bill,tennis,Mary|Joy,football,Jack
+Last week our school held a show.|What did {0} do?|Which day was it?|Alex,dance,Monday|Rose,sing,Tuesday|Ted,act,Wednesday
+We went shopping last weekend.|What did {0} buy?|How much was it?|Jim,a hat,ten yuan|May,a bag,thirty yuan|Kim,a coat,fifty yuan
+Three pupils wrote letters last night.|Who did {0} write to?|What did {0} write about?|Sam,his teacher,school|Tina,her sister,animals|Bob,his friend,sports
+We took photos on a farm yesterday.|What did {0} photograph?|Where was it?|Emma,a horse,by a tree|Tim,a duck,in the lake|Mia,a goat,on a hill
+Our team ran three races yesterday.|How far did {0} run?|Where did {0} finish?|Leo,100 metres,first|Joy,200 metres,second|Ben,400 metres,third
+We ate lunch outside last Saturday.|What did {0} eat?|What did {0} drink?|Sue,a sandwich,milk|Roy,some rice,water|Kate,a cake,tea
+Our friends will travel next month.|Where will {0} go?|How will {0} get there?|May,Beijing,by train|Sam,Tokyo,by plane|Jo,Shanghai,by ship
+We are going to have a picnic tomorrow.|What will {0} bring?|When will {0} come?|Mia,bread,at nine|Jack,water,at ten|Lily,fruit,at eleven
+The class will visit three places next week.|Where will {0} go?|On which day will {0} go?|Bo,the farm,Monday|Kim,the museum,Thursday|Ted,the zoo,Friday
+We are planning a weekend together.|What will {0} do?|Who will join {0}?|Jim,go fishing,Dad|Eva,go shopping,Mum|Lucy,go cycling,Grandpa
+Here are three summer plans.|What will {0} learn?|Where will {0} study?|Andy,cooking,at home|Lily,art,at school|Tim,music,at a club
+The visitors told us about their jobs.|What is {0}'s job?|Where does {0} work?|Mr Li,a doctor,a hospital|Ms Wu,a teacher,a school|Mr Hu,a farmer,a farm
+Three children gave talks about countries.|Which country did {0} choose?|Which city did {0} talk about?|Eva,China,Beijing|Harry,France,Paris|Lily,Japan,Tokyo
+Our class is preparing an art show.|What will {0} show?|Where will it be?|Ming,a painting,in the hall|Ben,a photo,in the library|Ann,a paper cut,in the classroom
+We interviewed three musicians.|What does {0} play?|When does {0} practise?|Jay,the piano,after lunch|Sue,the violin,before school|Sam,the guitar,after dinner
+The children read about famous people.|Who did {0} read about?|What was the main topic?|Tom,Li Bai,poetry|Zoe,Confucius,teaching|Kim,Cai Lun,paper
+We joined school clubs this term.|Which club did {0} join?|When does it meet?|Dan,the chess club,on Tuesday|Eva,the art club,on Friday|Tom,the music club,on Sunday
+The pupils look after animals.|Which animal does {0} feed?|What food does {0} use?|Jo,a rabbit,grass|Ann,a cat,fish|Roy,a monkey,bananas
+Three friends enjoy playing sports.|What does {0} play?|Where does {0} play?|Ben,tennis,at the club|May,football,in the park|Tim,basketball,at school
+Our family is getting ready for a trip.|What will {0} take?|What will {0} wear?|Dad,a map,a hat|Mum,a bag,a blue coat|Ben,a camera,a red shirt
+Our classmates listen to different things.|What does {0} listen to?|When does {0} listen?|Mia,music,in the morning|Jack,stories,at night|Sue,the news,at noon
+Three classes cleaned the park.|What did {0} collect?|How much did they collect?|Class One,paper,two bags|Class Two,bottles,four bags|Class Three,cans,five bags
+The children are saving resources.|What does {0} save?|How does {0} do it?|Jo,water,turn off taps|Ben,electricity,switch off lights|Mia,paper,write on both sides
+We planted trees on Sunday.|Where did {0} plant trees?|How many did {0} plant?|Li,near the river,three|Ann,by the gate,five|Ted,behind the school,six
+We reuse old things in art class.|What did {0} reuse?|What did {0} make?|Sam,a bottle,a vase|May,a box,a toy house|Dan,a shirt,a bag
+Our class tried greener ways to travel.|How did {0} travel?|Where did {0} go?|Joy,on foot,the shops|Ben,by bike,the park|Sue,by bus,the cinema
+Our friends shared what surprised them.|What did {0} see?|Which word did {0} use?|Mia,a tower,tall|Sam,a train,fast|Kate,a lake,beautiful
+We tasted three dishes at the fair.|What did {0} try?|How did it taste to {0}?|Leo,soup,salty|Joy,cake,sweet|Amy,a lemon,sour
+We saw a wonderful show.|What did {0} watch?|What did {0} think of it?|Jo,a clown,funny|Ben,a race,exciting|Eva,a dance,lovely
+We visited an animal park.|Which animal did {0} see?|How did {0} describe it?|Sam,a lion,strong|Ann,a monkey,clever|Ted,a rabbit,cute
+The weather changed during our trip.|Where was {0}?|What was the weather like there?|Ken,at the beach,hot|Zoe,on the mountain,cold|Lucy,by the lake,windy
+We tried some new machines.|What did {0} use?|What did {0} do?|Lily,a camera,take pictures|John,a printer,print a map|May,a robot,clean the floor
+The pupils wrote emails yesterday.|Who got an email from {0}?|What was it about?|Ben,Mr Wu,homework|Eva,Miss Li,music|Sam,Mrs Green,football
+Our team built three robots.|What colour is {0}'s robot?|What can it do?|Sue,red,dance|Leo,blue,sing|Joy,green,swim
+Three pupils had online lessons.|Which subject did {0} study?|What time did {0} start?|Tom,maths,at eight|Lily,English,at nine|May,science,at ten
+We helped fix things at home.|What did {0} fix?|Who helped {0}?|Jo,a keyboard,Dad|Eva,a phone,Mum|Sam,a clock,Grandpa
+We met at a sports day.|Which sport did {0} choose?|What colour was {0}'s shirt?|Ben,running,blue|Eva,swimming,white|Leo,jumping,yellow
+The children had different holidays.|Where did {0} go?|What did {0} do?|Mia,the beach,build sandcastles|Sam,the farm,ride a horse|Joy,the lake,go fishing
+Our classmates have different breakfast habits.|What does {0} eat?|What does {0} drink?|Ming,bread,tea|Amy,rice,milk|Ken,eggs,juice
+We bought gifts for our friends.|What did {0} buy?|Who was the gift for?|Rose,a cap,John|Sam,a pen,Jack|Lily,a kite,Jo
+We made plans for a rainy afternoon.|What will {0} do?|Where will {0} stay?|Leo,read books,in the library|Zoe,draw pictures,at home|Tim,play chess,at the club

@@ -1,8 +1,9 @@
 from pathlib import Path
+import sys
 from playwright.sync_api import sync_playwright
 root=Path(__file__).resolve().parents[1]
 with sync_playwright() as p:
-    b=p.chromium.launch(executable_path=r'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe')
+    b=p.webkit.launch() if '--webkit' in sys.argv else p.chromium.launch(executable_path=r'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe')
     page=b.new_page(viewport={'width':1024,'height':768})
     page.set_default_timeout(5500)
     errors=[]
@@ -18,12 +19,16 @@ with sync_playwright() as p:
         page.locator('iframe').wait_for()
         return page.frames[1]
     def back():page.locator('#back').click()
-    page.goto((root/'Adventure-V42.html').as_uri())
+    page.goto((root/'Adventure-V43.html').as_uri())
     for k,v in [('devpw','dev-pass1'),('parentpw','parent-pw2'),('studentpw','2345')]:
         page.locator(f'[name="{k}"]').fill(v)
     click('创建家庭并登录家长端')
     click('账户与备份')
-    for _ in range(6):click('立即保存快照')
+    def take_snapshot():
+        page.evaluate("document.querySelector('#notice').hidden=true")
+        click('立即保存快照')
+        page.locator('#notice:text-is("快照已保存")').wait_for()
+    for _ in range(6):take_snapshot()
     click('本机快照 · 最近五份')
     page.get_by_text('恢复此档').first.wait_for()
     assert page.get_by_text('恢复此档').count()==5
@@ -40,6 +45,8 @@ with sync_playwright() as p:
     click('⚔ 进入冒险')
     f=frame()
     f.wait_for_function('typeof v30save==="function"')
+    f.evaluate((root/'v391/test43.js').read_text(encoding='utf8'))
+    print('PASS 24 x 100 map cards, old progress, no premature repeats, choice-only battle, boss phases, review and mastery')
     ids=f.evaluate("""()=>{
      const seen=new Set()
      for(let n=0;n<19;n++){
@@ -159,7 +166,7 @@ with sync_playwright() as p:
     click('学习报告')
     page.get_by_text('上周 ·',exact=False).first.wait_for()
     click('账户与备份')
-    click('立即保存快照')
+    take_snapshot()
     click('本机快照 · 最近五份')
     page.get_by_text('恢复此档').first.click()
     page.get_by_text('导入到当前学生',exact=True).wait_for()

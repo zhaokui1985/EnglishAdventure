@@ -1,0 +1,192 @@
+# 节日与日期
+festival|节日|The Lantern Festival is a traditional Chinese ___.
+calendar|日历|We mark important dates on a ___.
+lantern|灯笼|We put a light inside a paper ___.
+January|一月|The first month of the year is ___.
+December|十二月|The last month of the year is ___.
+February|二月|Only ___ can have 28 or 29 days.
+autumn|秋天|The season after summer is ___.
+spring|春天|The season after winter is ___.
+midnight|午夜|The new year starts at ___, twelve at night.
+candle|蜡烛|I blew out the last ___ on my cake.
+celebrate|庆祝|We often ___ birthdays with a cake.
+invite|邀请|Please ___ your friends to my party.
+moon|月亮|At Mid-Autumn Festival we look at the full ___.
+date|日期|What is the ___ today? It is May 2.
+weekend|周末|Saturday and Sunday make up the ___.
+# 名词与词形
+children|孩子们|Two young ___ are playing with toys.
+teeth|牙齿（复数）|I brush my ___ after breakfast.
+feet|脚（复数）|I wear socks on my ___.
+mice|老鼠（复数）|The cat is chasing two little ___.
+leaves|叶子（复数）|The tree loses its ___ in winter.
+knives|刀（复数）|These sharp ___ can cut meat.
+boxes|盒子（复数）|Put the toys into these cardboard ___.
+potatoes|土豆（复数）|We make chips from ___.
+sheep|绵羊|The farmer gets wool from his ___.
+geese|鹅（复数）|One goose and another goose make two ___.
+women|成年女子（复数）|My mother and aunt are both ___.
+people|人们|Many ___ live in this city.
+stories|故事（复数）|Dad tells us bedtime ___.
+shelves|架子（复数）|The books are on the wooden ___.
+babies|婴儿（复数）|Both ___ are only two months old.
+# 日常交际
+welcome|欢迎|___ to our school! Come in, please.
+sorry|抱歉的|I am ___ for breaking your cup.
+please|请|May I have some water, ___?
+thanks|谢谢|Many ___ for your help!
+goodbye|再见|We say ___ before we leave.
+excuse|原谅|___ me, where is the bus stop?
+address|地址|What is your home ___? I want to send a letter.
+message|口信|May I leave a ___ for Ben?
+repeat|重复|I did not hear you. Could you ___ that?
+borrow|借入|May I ___ your pencil for a minute?
+lend|借出|Could you ___ me your ruler?
+answer|回答|Please ___ my question.
+question|问题|May I ask a ___?
+introduce|介绍|Let me ___ my friend to you.
+agree|同意|I think so too. I ___ with you.
+# 一般过去时
+yesterday|昨天|Today is Tuesday. Monday was ___.
+ago|以前|It is ten now. Nine was one hour ___.
+last|上一个的|This year is 2026. We moved here ___ year, in 2025.
+visited|拜访了|We ___ our grandparents on Sunday.
+played|玩了|I ___ chess with Dad last night.
+washed|洗了|My hands were dirty, so I ___ them.
+watched|观看了|We ___ a film on TV yesterday.
+walked|步行了|We did not take a bus. We ___ home.
+opened|打开了|The door was shut. I ___ it to go in.
+closed|关上了|The window was open. I ___ it to keep warm.
+helped|帮助了|Tom could not carry the box alone, so I ___ him.
+arrived|到达了|The train ___ at the station at noon.
+stayed|停留了|It rained, so we ___ indoors all day.
+cleaned|打扫了|Our room was dirty. We ___ it together.
+called|打电话了|I picked up the phone and ___ my mum.
+# 过去式练习
+went|去了|We ___ to the zoo last week.
+ate|吃了|I was hungry and ___ a sandwich.
+drank|喝了|I was thirsty and ___ some milk.
+bought|买了|I paid ten yuan and ___ a new hat.
+brought|带来了|Mia ___ her own lunch from home.
+wrote|写了|He ___ his name with a pen.
+ran|跑了|The runner ___ a race yesterday.
+swam|游泳了|The fish ___ across the pond.
+flew|飞了|The bird ___ high above the trees.
+rode|骑了|I ___ a horse on the farm.
+took|拍摄了|She ___ a photo with her camera.
+gave|给了|He ___ me a birthday present.
+found|找到了|I lost my key but later ___ it under the bed.
+slept|睡了|I was tired and ___ for nine hours.
+sang|唱了|The choir ___ a song at the show.
+# 将来与计划
+tomorrow|明天|Today is Friday. Saturday is ___.
+future|未来|What will cars look like in the ___?
+plan|计划|Let us make a ___ for the trip.
+ticket|票|Show your train ___ before you get on.
+journey|旅程|The long ___ by train will take six hours.
+airport|机场|We will catch a plane at the ___.
+suitcase|手提箱|I will pack my clothes in a ___.
+hotel|旅馆|We booked a room in a ___.
+passport|护照|I need my ___ to travel abroad.
+picnic|野餐|We will have a ___ on the grass.
+meet|会面|Let us ___ at the gate at nine.
+prepare|准备|We need to ___ for the exam.
+leave|离开|Our train will ___ the station at eight.
+return|返回|We will go out at six and ___ home at ten.
+soon|不久|The bus is coming very ___.
+# 人物与文化
+writer|作家|A person who writes novels is a ___.
+artist|艺术家|An ___ can paint a portrait.
+scientist|科学家|A ___ does experiments in a lab.
+farmer|农民|A ___ grows food in the fields.
+doctor|医生|A ___ treats sick people.
+pilot|飞行员|A ___ flies a plane.
+poet|诗人|A ___ writes poems.
+musician|音乐家|A ___ plays or writes music.
+museum|博物馆|We saw ancient tools in a history ___.
+library|图书馆|We borrow books from a ___.
+language|语言|English is a ___.
+country|国家|China is a large ___ in Asia.
+capital|首都|Beijing is the ___ of China.
+history|历史|We learn about the past in ___ class.
+opera|歌剧或戏曲|Peking ___ is a traditional Chinese art.
+# 动词搭配
+listen|听|Please ___ to the music.
+look|看|___ at the blackboard, please.
+wait|等候|Please ___ for me at the gate.
+take|搭乘|I usually ___ a bus to school.
+make|制作|Let us ___ a paper boat.
+do|做|I must ___ my homework.
+play|演奏|Can you ___ the piano?
+ride|骑|Can you ___ a horse?
+wear|穿戴|We ___ uniforms at school.
+catch|接住|Try to ___ the ball with both hands.
+feed|喂养|Please ___ the rabbits some grass.
+turn|转向|___ left at the traffic lights.
+ask|询问|May I ___ you a question?
+tell|讲述|Can you ___ us a story?
+join|加入|I want to ___ the swimming club.
+# 绿色生活
+recycle|回收利用|We can ___ old bottles to make new ones.
+reuse|再次使用|Wash the bag and ___ it for shopping.
+save|节省|Turn off the tap to ___ water.
+waste|浪费|Do not ___ food. Finish your meal.
+plastic|塑料|This bottle is made of ___, not glass.
+paper|纸|Write on both sides of the ___.
+forest|森林|Thousands of trees grow in this ___.
+river|河流|The ___ flows into the sea.
+earth|地球|The ___ goes around the sun.
+energy|能源|Wind and sunlight can give us clean ___.
+pollution|污染|Dirty smoke causes air ___.
+rubbish|垃圾|Put the ___ in the bin.
+plant|种植|Let us ___ a tree on the hill.
+protect|保护|We should ___ wild animals from danger.
+cloth|布料|My shopping bag is made of cotton ___.
+# 感叹句
+beautiful|美丽的|What a ___ rainbow! I love its colours.
+delicious|美味的|How ___ the soup tastes!
+heavy|沉重的|What a ___ box! I cannot lift it.
+bright|明亮的|How ___ the sun is! I need sunglasses.
+cold|寒冷的|How ___ it is! The lake is frozen.
+fast|快速地|How ___ the train goes! It passes in a second.
+tall|高的|What a ___ tree! It reaches my fifth-floor window.
+quiet|安静的|How ___ it is! I cannot hear a sound.
+noisy|吵闹的|What a ___ street! I can hardly hear you.
+clever|聪明的|What a ___ child! She solved the puzzle in seconds.
+funny|滑稽的|How ___ the clown is! We all laugh.
+expensive|昂贵的|What an ___ watch! It costs a million yuan.
+sweet|甜的|How ___ the tea is! Who added so much sugar?
+soft|柔软的|What a ___ pillow! It feels like a cloud.
+exciting|令人兴奋的|What an ___ match! We jumped up and cheered.
+# 生活与科技
+computer|电脑|I use a desktop ___ to write reports.
+keyboard|键盘|I type letters on the ___.
+mouse|鼠标|Click the left button on the ___.
+screen|屏幕|The picture appears on the ___.
+robot|机器人|This ___ can walk and carry boxes by itself.
+camera|照相机|I use a digital ___ to take photos.
+printer|打印机|The ___ puts words from a computer onto paper.
+internet|互联网|We go online using the ___.
+email|电子邮件|I sent an ___ to my teacher.
+password|密码|Keep your secret ___ safe when you log in.
+battery|电池|My phone is dead. I must charge the ___.
+electricity|电力|The lights went out because there was no ___.
+download|下载|I will ___ the file from the website to my phone.
+online|在线的|We use the Internet for ___ classes.
+machine|机器|A washing ___ cleans our clothes.
+# 综合运用
+weather|天气|What is the ___ like today? It is sunny.
+umbrella|雨伞|Take an ___ to keep the rain off.
+breakfast|早餐|My first meal of the day is ___.
+station|车站|We waited for the train at the ___.
+hospital|医院|The ambulance took him to the ___.
+market|市场|We bought fish at the street ___.
+playground|操场|We run and play games on the school ___.
+homework|家庭作业|Our teacher gave us some ___ to finish at home.
+exercise|锻炼|Running is good ___ for the body.
+holiday|假期|We have no school during the summer ___.
+present|礼物|I got a birthday ___ from Dad.
+letter|信件|I put a stamp on my ___ and posted it.
+mountain|山|We climbed to the top of the ___.
+beach|海滩|We built sandcastles on the ___.
+healthy|健康的|Fruit and sleep help us stay ___.
