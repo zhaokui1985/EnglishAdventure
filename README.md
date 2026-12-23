@@ -1,6 +1,6 @@
 # 英语创世大陆 · 英语学习冒险 RPG
 
-**[直接试玩（免登录）](https://zhaokui1985.github.io/EnglishAdventure/)** · [V43 家庭版（含训练营和学习商城）](https://zhaokui1985.github.io/EnglishAdventure/mobile/)
+**[直接试玩（免登录）](https://zhaokui1985.github.io/EnglishAdventure/)** · [V44.2 家庭版（含训练营和学习商城）](https://zhaokui1985.github.io/EnglishAdventure/mobile/)
 
 ### V43 · 地图选择题
 

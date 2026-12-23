@@ -146,5 +146,6 @@ def upgrade_clients(bundle,root):
     g=edit(g,'六上专项 ${log.mastered.filter(id=>id<bridgeStart).length}/${bridgeStart}', '地图答对 ${skyTopics.reduce((n,_,i)=>n+mapStats43(6,i).passed,0)}/1200')
     g=edit(g,'冰雪猎场 · 已答对 ${log.mastered.length}/${snowSets.flat().length}', '冰雪猎场 · 地图答对 ${snowTopics.reduce((n,_,i)=>n+mapStats43(5,i).passed,0)}/1200')
     g=g.replace('每 10 题穿插 1 题','猎场专项中穿插').replace('本站下一题（','经典题下一题（')
-    data.update(game=g,study=s)
+    from interface44 import upgrade
+    data.update(game=upgrade(g,edit,section,root),study=s)
     return prefix+json.dumps(data,ensure_ascii=False,separators=(',',':')).replace('<','\\u003c')+bundle[end:]
