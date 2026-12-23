@@ -1,4 +1,5 @@
-const stage39=evolution39(hub.mastered)
+const growth41=()=>saved.pets41?.[saved.studio?.wear?.pal]||0
+const stage41=()=>evolution39(growth41())
 const item39=i=>hub.extras[i-43]
 function pace39(){return saved.studio?.wear.ride?1.12:1}
 function drawStudio39(t){
@@ -14,7 +15,7 @@ function drawStudio39(t){
   if(!item)continue
   const flip=k==='banner'&&facing<0
   if(flip)c.scale(-1,1)
-  layer39(c,item,t,stage39,k==='trace'?moving:k!=='strike'||swing>0||voyage?.battle?.delay>0)
+  layer39(c,item,t,stage41(),k==='trace'?moving:k!=='strike'||swing>0||voyage?.battle?.delay>0)
   if(flip)c.scale(-1,1)
  }
  c.restore()
@@ -24,14 +25,15 @@ function studio39(filter='全部'){
  const room=saved.studio??={owned:[],wear:{},tiles:{}}
  const ids=room.owned.filter(i=>item39(i)?.[4]!=='decor')
  const tabs=['全部',...new Set(ids.map(i=>item39(i)[3]))]
- const next=goals39[stage39+1]
- modal('星光衣橱',`<div style="font-size:15px;line-height:1.6">伙伴 · ${forms39[stage39]}期　已掌握 ${hub.mastered} 题
- <br>${next?`再掌握 ${next-hub.mastered} 题进化，扩大五六年级拾取范围`:'已达星冠期'} · 坐骑加速 12%<br>
+ const next=goals39[stage41()+1]
+ modal('星光衣橱',`<div style="font-size:15px;line-height:1.6">出战伙伴 · ${forms39[stage41()]}期　成长 ${growth41()} · 训练独立答对每题每天 +1
+ <br>${next?`再获 ${next-growth41()} 点进化，扩大五六年级拾取范围`:'已达星冠期'} · 坐骑加速 12%<br>
  ${tabs.map((v,i)=>`<button data-tab="${i}" style="opacity:${v===filter?1:.7}">${v}</button>`).join('')}
  <div id="closet39" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(136px,1fr));gap:6px;margin:10px 0">
  ${ids.filter(i=>filter==='全部'||item39(i)[3]===filter).map(i=>{
   const [icon,name,,,k]=item39(i),on=room.wear[k]===i
-  return `<button data-wear="${i}" style="margin:0;${on?'background:#ffdf90;color:#422d14':''}">${icon} ${name}<br>${on?'✓ 卸下':'装备'}</button>`
+  const xp=saved.pets41?.[i]||0
+  return `<button data-wear="${i}" style="margin:0;${on?'background:#ffdf90;color:#422d14':''}">${icon} ${name}<br>${k==='pal'?forms39[evolution39(xp)]+'期 · '+xp+' ':''}${on?'✓ 卸下':'装备'}</button>`
  }).join('')||'在学习商城兑换新品，首次兑换自动穿戴。'}</div></div>`,
  [['布置庭院',()=>garden39(),true],['经典收藏',academyCloset],['返回冒险',closePanel]])
  for(const el of $('panel').querySelectorAll('[data-tab]'))el.onclick=()=>studio39(tabs[+el.dataset.tab])

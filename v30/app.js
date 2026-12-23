@@ -166,7 +166,12 @@ const prizeInfo=g=>[['gold','金币'],['gems','宝石'],['novaTickets','天罚�
 function progress(s,x,e){
  const d=today(s),fresh=e.first&&!d.correct.includes(e.id)
  if(fresh){
-  d.correct.push(e.id);s.xp++
+   d.correct.push(e.id);s.xp++
+   const id=s.game.studio?.wear?.pal
+   if(id!=null&&clients.catalog[id]?.[4]==='pal'){
+    const pets=s.game.pets41??={}
+    pets[id]=(pets[id]||0)+1
+   }
  }
  if(e.first&&e.reviewing&&!d.review.includes(e.id))d.review.push(e.id)
  const result={...e,at:Date.now(),term:x.g,topic:x.t,answer:x.a,question:x.q}
@@ -269,6 +274,22 @@ function policyPage(s){
   rerender('已保存学习与冒险权限',s)
  },'policy'))
 }
+function week41(s,offset){
+ const monday=new Date()
+ monday.setDate(monday.getDate()-(monday.getDay()+6)%7-7*offset)
+ const dates=Array.from({length:7},(_,i)=>dateKey(new Date(monday.getFullYear(),monday.getMonth(),monday.getDate()+i)))
+ const rows=s.history.filter(e=>dates.includes(dateKey(e.at))),topics=new Map()
+ for(const e of rows){
+  const k=e.term+' · '+e.topic,a=topics.get(k)||[0,0]
+  a[0]+=Number(!!e.first);a[1]++;topics.set(k,a)
+ }
+ const weak=[...topics].filter(([,a])=>a[0]<a[1]).sort(([,a],[,b])=>a[0]/a[1]-b[0]/b[1]).slice(0,3)
+ const ok=rows.filter(e=>e.first).length
+ return `<h3>${offset?'上周':'本周'} · ${dates[0]} 至 ${dates[6]}</h3>
+ 训练 ${new Set(rows.map(e=>dateKey(e.at))).size} 天 · ${duration(dates.reduce((n,k)=>n+(s.days[k]?.learn||0),0))} · 独立答对 ${ok}/${rows.length} ${rows.length?rate(ok,rows.length)+'%':''}
+ <p>独立订正 ${new Set(rows.filter(e=>e.reviewing&&e.first).map(e=>e.id)).size} 道错题</p>
+ ${weak.map(([k,[n,total]])=>`<p>${esc(k)} · ${n}/${total}　建议下次练习 5 题</p>`).join('')}`
+}
 function reportPage(s){
  const last=Array.from({length:7},(_,i)=>{const d=new Date();d.setDate(d.getDate()-i);return dateKey(d)})
  const history=s.history.filter(e=>last.includes(dateKey(e.at)))
@@ -279,7 +300,7 @@ function reportPage(s){
   r.n++;if(e.first)r.ok++;stats.set(key,r)
  }
  const errors=s.history.filter(e=>!e.first)
- return `<section class="hero"><small>近 7 天 · ${esc(s.name)}</small><h1>${history.length} 道训练　·　独立正确率 ${history.length?rate(history.filter(e=>e.first).length,history.length)+'%':'—'}</h1>
+ return card('学习周报 · '+esc(s.name),week41(s,0)+week41(s,1)+'<small>训练明细取最近 1000 条记录，冒险答题另计。</small>'+button('打印报告 / PDF',()=>window.print()))+`<section class="hero"><small>近 7 天 · ${esc(s.name)}</small><h1>${history.length} 道训练　·　独立正确率 ${history.length?rate(history.filter(e=>e.first).length,history.length)+'%':'—'}</h1>
  学习 ${duration(totals.learn)}　冒险 ${duration(totals.play)}　使用提示或查词 ${history.filter(e=>e.help).length} 次　冒险充能答对 ${totals.adventure} 次</section>`+
  grid(card('每日记录',last.map(key=>{const d=s.days[key];return line(`${key}　${d?.correct.length||0} 题<br><small>训练 ${duration(d?.learn||0)}　冒险 ${duration(d?.play||0)}　大招 ${d?.nova||0} 次</small>`)}).join(''))+
  card('薄弱专项 · 按独立正确率排序',[...stats].sort((a,b)=>a[1].ok/a[1].n-b[1].ok/b[1].n).map(([t,r])=>line(`${esc(t)}　${r.ok}/${r.n}　${rate(r.ok,r.n)}%<progress max="${r.n}" value="${r.ok}"></progress>`)).join('')||'暂无本周记录'))+
@@ -321,12 +342,19 @@ function safeTree(value,depth=0){
 }
 const nonneg=n=>Number.isSafeInteger(n)&&n>=0
 function validateStudy(d){
+ if(d?.tower41!=null)requireOk(Object.values(d.tower41).every(nonneg),'塔层记录损坏')
+ if(d?.run?.floor41!=null)requireOk(nonneg(d.run.floor41)&&d.run.floor41<=10,'挑战进度损坏')
  requireOk(d&&terms.includes(d.g)&&[5,10,20].includes(d.goal)&&nonneg(d.points)&&d.log&&d.days&&d.v&&Array.isArray(d.codes),'训练档案格式错误')
  for(const c of d.codes)requireOk(nonneg(c.i)&&clients.catalog[c.i]&&(c.direct||/^[A-Z0-9]{16}$/.test(c.code)),'奖励记录损坏')
  for(const a of Object.values(d.days))requireOk(nonneg(a.earned)&&nonneg(a.first)&&nonneg(a.n),'每日记录损坏')
  if(d.run)requireOk(Array.isArray(d.run.ids)&&d.run.ids.length<=20&&nonneg(d.run.i)&&d.run.i<d.run.ids.length,'训练进度损坏')
 }
 function validateGame(x){
+ if(x?.pets41!=null)requireOk(typeof x.pets41==='object'&&Object.values(x.pets41).every(nonneg),'宠物成长数据损坏')
+ if(x?.forge41!=null){
+  const f=x.forge41
+  requireOk(nonneg(f.dry)&&nonneg(f.elite)&&f.stock&&f.sets&&Object.values(f.stock).every(nonneg)&&Object.values(f.sets).every(i=>nonneg(i)&&i<7),'材料数据损坏')
+ }
  requireOk(x&&typeof x==='object'&&!Array.isArray(x),'角色格式错误')
  for(const k of ['gold','gems','xp','novaTickets','dust'])requireOk(x[k]==null||nonneg(x[k]),'角色资源错误')
  if(x.job!=null)requireOk(nonneg(x.job)&&x.job<6&&Array.isArray(x.worn)&&Array.isArray(x.bag)&&Array.isArray(x.gearRecords)&&Array.isArray(x.points),'角色数据不完整')
@@ -548,6 +576,10 @@ function launch(mode,source,task){
  const live=()=>state===session
  const bankRows=enabled(),policy=copy(s.policy)
  const commit=(msg='')=>{if(!preview&&live())persist(msg,s.id)}
+ if(!s.game.pets41){
+  const legacy=Math.max(s.study.best39||0,Object.values(s.study.log).filter(v=>v.master).length)
+  s.game.pets41=Object.fromEntries((s.game.studio?.owned||[]).filter(i=>clients.catalog[i]?.[4]==='pal').map(i=>[i,legacy]))
+ }
  const hub=window.v30={
   bank:copy(bankRows),study:copy(s.study),game:copy(s.game),policy,terms:policy.terms,locks:sandbox?[]:policy.locks,
   rules:copy(db.rules),prices:copy(db.prices),sandbox,level:level(s),title:title(s),live,

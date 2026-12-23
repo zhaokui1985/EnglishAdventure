@@ -75,7 +75,7 @@ function shop(category=tab,retain=false){
 function preview39(i){
  const item=catalog[i],[icon,name,p,group,k,,cap,r]=item
  const locked=owned39.has(i)?'已收藏':limit(i)
- const count=Math.max(hub.mastered,d.best39||0)
+ const count=hub.game.pets41?.[i]||0
  const el=document.createElement('div')
  el.id='demo39'
  el.innerHTML=`<section role="dialog" aria-label="商品预览">

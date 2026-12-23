@@ -10,7 +10,7 @@ root=Path(__file__).resolve().parents[1]
 def read(ver):
     with ZipFile(root/f'EnglishAdventure-V{ver}-Mobile.zip') as z:
         return {k:z.read(k) for k in z.namelist()}
-old,new=read('39'),read('40')
+old,new=read('39'),read('41')
 assert b'apple-touch-icon' in new['index.html']
 for icon,size in [('hero-180.png',180),('hero-192.png',192),('icon.png',512)]:
     assert new[icon][16:24]==size.to_bytes(4,'big')*2
@@ -100,7 +100,7 @@ with LocalServer(('127.0.0.1',0),Handler) as server,sync_playwright() as p:
     assets=dict(new)
     assets[changed]+=b'<!-- update -->'
     m=json.loads(assets['offline.json'])
-    m['version']='V40.1'
+    m['version']='V41.1'
     next(x for x in m['files'] if x['name']==changed).update(size=len(assets[changed]),hash=hashlib.sha256(assets[changed]).hexdigest())
     assets['offline.json']=json.dumps(m).encode()
     requests.clear()

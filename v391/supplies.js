@@ -53,7 +53,7 @@ function previewOutfit40(canvas,id,draft=null){
    if(draft)saved.face40=draft
    for(const key of ['trace','ring','ride','pal','plume','strike','banner']){
     if(key==='plume'&&wear.ride)ctx.translate(0,-32+3*Math.sin(t*4))
-    if(wear[key])layer39(ctx,item39(wear[key]),t,stage39)
+     if(wear[key])layer39(ctx,item39(wear[key]),t,stage41())
    }
    const action=draft?.action||'走路'
    const cast=action==='攻击'?{start:performance.now()-ms%1200,skill:true}:null

@@ -18,7 +18,7 @@ with sync_playwright() as p:
         page.locator('iframe').wait_for()
         return page.frames[1]
     def back():page.locator('#back').click()
-    page.goto((root/'Adventure-V40.html').as_uri())
+    page.goto((root/'Adventure-V41.html').as_uri())
     for k,v in [('devpw','dev-pass1'),('parentpw','parent-pw2'),('studentpw','2345')]:
         page.locator(f'[name="{k}"]').fill(v)
     click('创建家庭并登录家长端')
@@ -66,6 +66,62 @@ with sync_playwright() as p:
     f.locator('#hair40').click()
     f.get_by_text('攻击',exact=True).click()
     f.get_by_text('保存造型',exact=True).click()
+    f.evaluate("""()=>{
+     const check=(x,msg)=>{if(!x)throw Error(msg)}
+     closePanel();embark(6);closePanel()
+     const a=voyage,b=a.battle,m=b.pack[0],job=saved.job
+     a.x=m.x-10;m.hp=100000;b.pack=[m]
+     for(let j=0;j<6;j++){
+      saved.job=j
+      for(let n=0;n<5;n++){
+       b.delay=0;b.time+=.5;m.x=a.x+10
+       skyAttack(false)
+       check(b.action?.step41===n,'chain '+j+':'+n)
+       b.time+=.08;drawSkyAttack(a);drawHero(j,1,false,false,{start:performance.now()-90})
+      }
+     }
+     saved.job=job
+     const dash={...m,type:skyTypes[8],flash:.1,x:a.x+20}
+     tactic41(a,dash);check(dash.x<a.x&&dash.evade41>b.time,'sidestep')
+     const bolt={...m,type:skyTypes[3],rest:0,wind:0,flash:0}
+     tactic41(a,bolt);check(bolt.wind===1&&bolt.target41===a.x,'warning')
+     const v=forgeLog41()
+     for(let i=0;i<21;i++){
+      const drop={}
+      loot41(m,drop);check((drop.gear!=null)===(i===20),'pity')
+     }
+     for(let i=0;i<6;i++){
+      const d={gear:makeRelic(0,2,2)}
+      loot41({...m,elite:true},d);check(items[d.gear].grade===(i===5?3:2),'elite pity')
+     }
+     for(const g of [5,6]){
+      embark(g,320+11*5400);closePanel()
+      const a=voyage,b=a.battle,m=b.foes[0]
+      check(m.i===11&&m.type.name===(g===5?'冰雪女王':'天空龙皇'),'boss')
+      a.x=m.x
+      for(const phase of [0,2,4]){
+       m.phase=phase;boss41(a,m);b.time+=1.1;boss41(a,m)
+       check(m.zone41.xs.length===phase/2+1,'zones')
+       drawSkyEnemies(a,a.x-320,640)
+      }
+      for(let i=0;i<5;i++)scatterHuntLoot(m,10,true)
+      drawHunt(a,a.x-320,640);collectHuntLoot(a);effects41(a)
+      m.phase=1;skyAnswer(m,1,true,'ok',false)
+      embark(g,320+11*5400);closePanel()
+      check(voyage.battle.foes[0].phase===2,'resume')
+     }
+     check(v.stock['冰雪之心']===10&&v.stock['龙皇鳞片']===10,'materials')
+     workshop41();recipe41('冰雪之心')
+     $('panel').querySelector('button').click()
+     check(v.stock['冰雪之心']===0,'forge')
+     const before=JSON.stringify(gearProfile())
+     skins41();$('panel').querySelector('[data-skin41]').click()
+     const weapon=makeRelic(3,2,4);put(weapon);saved.skins41[2]=weapon
+     drawHero(job,1,false,false,null)
+     check(JSON.stringify(gearProfile())===before,'skin stats')
+     closePanel();save()
+    }""")
+    print('PASS six combos, two pity counters, both three-stage bosses, pickups, crafting and cosmetic stats')
     back()
     click('⭐ 学习商城')
     f=frame()
@@ -81,9 +137,27 @@ with sync_playwright() as p:
     assert f.evaluate("r.i===1&&r.ids[1]!==r.ids[0]")
     f.evaluate("review();print40()")
     f.locator('.keys40').wait_for()
+    f.evaluate("""()=>{
+     const x=byId(r.ids[0])
+     tower41();$('#fight41').click()
+     answer(question().a.split(' / ')[0])
+     if(d.tower41[d.g]!==1||log(x).tower41)throw Error('tower')
+     const l=log(x)
+     for(let i=0;i<2;i++){l.day41--;record41(x,l,true)}
+     if(level41(l)!==4)throw Error('multi-day')
+     const y=current().find(y=>skill40(y)===skill40(x)&&y.q!==x.q)
+     record41(y,{},true)
+     if(level41(l)!==5)throw Error('variant')
+     l.day41-=30;record41(x,l,true)
+     if(level41(l)!==6)throw Error('long-term')
+     mastery41()
+    }""")
+    assert page.evaluate("Object.values(JSON.parse(localStorage['english.family.v30']).users[2].game.pets41).reduce((a,b)=>a+b,0)===1")
     back()
     click('退出登录')
     login('家长','parent-pw2')
+    click('学习报告')
+    page.get_by_text('上周 ·',exact=False).first.wait_for()
     click('账户与备份')
     click('立即保存快照')
     click('本机快照 · 最近五份')
