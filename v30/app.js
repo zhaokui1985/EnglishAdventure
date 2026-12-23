@@ -79,9 +79,10 @@ function rerender(event,s,msg=event){persist(event,s?.id);render();toast(msg)}
 function setup(){
  const names=[['dev','开发者'],['parent','家长'],['student','学生']]
  setPage(`<section class="hero"><small>ENGLISH ADVENTURE　 /　V30</small><h1>建立你的家庭学习空间</h1>请由成年人完成首次设置。密码仅在本机验证，开发者可以为其他账户重置密码，请妥善保管。</section>`+
- form(grid(names.map(([key,label])=>card(label,field('登录名',key,label,'text','required maxlength="20"')+pass(key+'pw',key==='student'?'学生密码（至少 4 位）':'管理密码（至少 8 位）',key==='student'?4:8))).join(''))+
+  restoreCard42()+form(grid(names.map(([key,label])=>card(label,field('登录名',key,label,'text','required maxlength="20"')+pass(key+'pw',key==='student'?'学生密码（至少 4 位）':'管理密码（至少 8 位）',key==='student'?4:8))).join(''))+
  '<p class="dim">三种密码请分别设置。每个浏览器、设备和本地文件路径的档案可能不同。请定期导出备份。</p>','创建家庭并登录家长端',async f=>{
   requireOk(new Set(names.map(([k])=>f[k])).size===3&&new Set(names.map(([k])=>f[k+'pw'])).size===3,'名称与密码均需分别设置')
+  if((await familyHistory42().catch(()=>[])).length&&!confirm('本机还有完整家庭快照。建议先选择恢复。仍要创建新家庭吗？'))return
   const dev=await account('dev',f.dev,f.devpw),parent=await account('parent',f.parent,f.parentpw)
   const child=await account('student',f.student,f.studentpw,parent.id)
   db={rev:0,version:30,users:[dev,parent,child],rules:{...defaults},prices:clients.catalog.map(c=>c[2]),edits:{},log:[]}
@@ -89,7 +90,8 @@ function setup(){
  },'setup'))
 }
 function login(u){
- me=u;selected='';tab='首页';render()
+  me=u;selected='';tab='首页';render()
+  familyHistory42('每日登录',true).catch(()=>toast('家庭快照不可用，请导出加密文件。'))
  for(const s of u.role==='student'?[u]:children())autoCheckpoint(s)
 }
 function loginForm(){
@@ -221,7 +223,7 @@ function rewardFields(){
 }
 function parentHome(s){
  const d=today(s),p=s.policy
- return `<section class="hero"><small>家庭学习看板　/　${dateKey()}</small><h1>${esc(s.name)} · ${title(s)}</h1>
+  return reminder42()+`<section class="hero"><small>家庭学习看板　/　${dateKey()}</small><h1>${esc(s.name)} · ${title(s)}</h1>
   <p>独立答对 ${d.correct.length} 道　·　学习 ${duration(d.learn)}　·　冒险 ${duration(d.play)}　·　${p.timed?'剩余 '+duration(remaining(s)):'不限时'}</p>
   ${row(button('布置任务',()=>navigate('任务'),'gold')+button('查看学习报告',()=>navigate('学习报告'))+button('管理时间',()=>navigate('时间与权限')))}</section>`+
   grid(card('任务进度',taskList(s,true))+card('发放鼓励奖励',form(rewardFields()+field('鼓励的话','note','今天也在认真进步！','text','maxlength=60'),'确认发放',f=>{
@@ -446,7 +448,7 @@ function accounts(s){
   db.users.push(u);if(role==='student')selected=u.id
   rerender('创建'+roles[role]+' '+u.name,u)
  }))
- return grid(add('student')+(isDev()?add('parent'):''))+
+  return familyCard42()+grid(add('student')+(isDev()?add('parent'):''))+
  card('账户管理',managed.map(u=>detail(`${u.name} · ${roles[u.role]}${u.owner?' / '+user(u.owner).name:''} · ${u.disabled?'已停用':'正常'}`,
    form(pass('pw','设置新密码',u.role==='student'?4:8),'重置密码',async f=>{
     requireOk(isDev()||canManage(u));requireOk(f.pw.trim().length>=(u.role==='student'?4:8),'密码过短')

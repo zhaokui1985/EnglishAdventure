@@ -18,7 +18,7 @@ with sync_playwright() as p:
         page.locator('iframe').wait_for()
         return page.frames[1]
     def back():page.locator('#back').click()
-    page.goto((root/'Adventure-V41.html').as_uri())
+    page.goto((root/'Adventure-V42.html').as_uri())
     for k,v in [('devpw','dev-pass1'),('parentpw','parent-pw2'),('studentpw','2345')]:
         page.locator(f'[name="{k}"]').fill(v)
     click('创建家庭并登录家长端')

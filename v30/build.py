@@ -162,7 +162,8 @@ game=game.replace("['切换角色',profiles],","").replace('家长报告','个�
 
 html=read(base/'index.html')
 data={'bank':bank,'catalog':catalog,'study':study,'game':game}
-html=html.replace('/*DATA*/', 'const clients='+js(data)).replace('/*APP*/',read(base/'app.js'))
+app=read(base/'family42.js')+'\n'+read(base/'app.js')
+html=html.replace('/*DATA*/', 'const clients='+js(data)).replace('/*APP*/',app)
 out=root/'Adventure-V30.html'
 out.write_text(html,encoding='utf8')
 with zipfile.ZipFile(root/'EnglishAdventure-V30-Family.zip','w',zipfile.ZIP_DEFLATED) as z:
@@ -192,7 +193,7 @@ if(location.protocol!=='file:'&&isSecureContext&&'serviceWorker' in navigator)
     assets=[name for name in z.namelist() if name.endswith(('.html','.png','.webmanifest','.wav'))]
     z.writestr('sw.js',f"const cache='family30-{version}',assets={js(assets)}\n"+read(base/'sw.js'))
 with zipfile.ZipFile(root/'EnglishAdventure-V30-Source.zip','w',zipfile.ZIP_DEFLATED) as z:
-    files=[base/name for name in ['build.py','app.js','index.html','test.py','test_mobile.py','sw.js','README.md']]
+    files=[base/name for name in ['build.py','app.js','family42.js','index.html','test.py','test_mobile.py','sw.js','README.md']]
     files.extend(camp/name for name in ['开始训练.html','冒险联动版.html','职业与换装图鉴.html'])
     files.extend(root/'phone'/f'{name}.wav' for name in ['find','build','cross','left','thanks','bridge','blue','yellow'])
     files.extend([root/'phone/icon.png',catalog_path])
