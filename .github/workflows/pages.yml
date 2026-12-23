@@ -36,7 +36,7 @@ jobs:
       - run: python3 v391/build.py
       - run: |
           mkdir -p _site/mobile
-          python3 -m zipfile -e EnglishAdventure-V44.2-Mobile.zip _site/mobile/
+          python3 -m zipfile -e EnglishAdventure-V51-Mobile.zip _site/mobile/
           cp -r index.html balance.txt assets src LICENSE _site/
           sed -i -E "s|(src/[a-z0-9-]+\.js)\"|\1?v=${GITHUB_SHA}\"|g" _site/index.html
           if find _site -iname '*.pdf' | grep -q .; then exit 1; fi

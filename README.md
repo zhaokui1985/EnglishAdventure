@@ -1,6 +1,14 @@
 # 英语创世大陆 · 英语学习冒险 RPG
 
-**[直接试玩（免登录）](https://zhaokui1985.github.io/EnglishAdventure/)** · [V44.2 家庭版（含训练营和学习商城）](https://zhaokui1985.github.io/EnglishAdventure/mobile/)
+**[直接试玩（免登录）](https://zhaokui1985.github.io/EnglishAdventure/)** · [家庭版（含训练营和学习商城）](https://zhaokui1985.github.io/EnglishAdventure/mobile/)
+
+### V51 · 装备管理与造型工坊
+
+- 在背包查看换装前后的属性，按战力推荐替换或只填空位。史诗及以上装备默认锁定。
+- 自动分解默认关闭。装备管理可撤销最近 5 批自动或批量分解，需退回相应星尘。
+- 造型工坊可预览发型、眼型、动作与光效。训练营和冒险共用小龙成长记录。
+- 家长可在「时间与权限」选择兴趣培养等预设，调整提示、复活题数、技能升级积分和战斗倍率。升级前建议导出完整家庭备份。
+- 生成 V39 移动包后运行 `python v391/build.py`，输出 `Adventure-V51.html` 和 `EnglishAdventure-V51-Mobile.zip`。Windows 安装 Playwright 和 Edge 后可运行 `python v391/test51.py`。
 
 ### V43 · 地图选择题
 
