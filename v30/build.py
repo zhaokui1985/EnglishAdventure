@@ -21,7 +21,7 @@ study=read(camp/'开始训练.html')
 game=read(camp/'冒险联动版.html')
 bank=json.JSONDecoder().raw_decode(study.split('const bank=',1)[1])[0]
 catalog_path=root/'academy/catalog.json'
-for cand in (root.parent/'academy/catalog.json',root/'EnglishAcademy/academy/catalog.json',root.parent/'EnglishAcademy/academy/catalog.json'):
+for cand in (camp/'academy/catalog.json',root.parent/'academy/catalog.json'):
     if not catalog_path.exists() and cand.exists(): catalog_path=cand
 catalog=json.loads(read(catalog_path))
 study=cut(study,'const bank=',',words=','const bank=hub.bank')

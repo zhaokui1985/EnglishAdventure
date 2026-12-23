@@ -13,9 +13,9 @@ with ZipFile(root/'EnglishAdventure-V39-Mobile.zip') as source:
 html=files['index.html'].decode().replace('\r\n','\n')
 first=html.index('const clients=')
 last=html.index('const user=id=>',first)
-version='V39.6'
+version='V40'
 html=html[:first].replace('V39',version)+upgrade_clients(html[first:last],root)+html[last:].replace('V39',version)
-html=html.replace('V37 / '+version,'V37 / V39 / V39.1 / V39.2 / V39.3 / V39.4 / '+version)
+html=html.replace('V37 / '+version,'V37 / V39 / V39.1–V39.6 / '+version)
 assert '打开原卷' not in html and 'function novaFireball(' in html and 'function novaRain(' in html
 start=html.index('\nrender()\n\n})()\nif(location.protocol')
 html=html[:start]+'\n'+read('panel.js')+'\nrender()\n})()\n</script></html>'
@@ -23,6 +23,7 @@ html=html.replace("function render(){","function render(){\n refreshOffline()")
 html=html.replace('<main id="app">',read('panel.html')+'<main id="app">')
 html=html.replace('<title>', '<link rel="apple-touch-icon" sizes="180x180" href="./hero-180.png"><link rel="icon" type="image/png" sizes="192x192" href="./hero-192.png"><title>',1)
 files['index.html']=html.encode()
+(root/'Adventure-V40.html').write_bytes(files['index.html'])
 for size in (180,192):
     name=f'hero-{size}.png'
     files[name]=(root/'assets'/name).read_bytes()

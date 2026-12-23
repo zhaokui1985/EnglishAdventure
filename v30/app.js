@@ -88,7 +88,10 @@ function setup(){
   persist('创建家庭');login(parent)
  },'setup'))
 }
-function login(u){me=u;selected='';tab='首页';render()}
+function login(u){
+ me=u;selected='';tab='首页';render()
+ for(const s of u.role==='student'?[u]:children())autoCheckpoint(s)
+}
 function loginForm(){
  setPage(`<div class="login"><section class="hero"><small>ENGLISH ADVENTURE　 /　V30</small><h1>英语创世大陆</h1>今日任务、训练营与冒险，使用同一个账户。训练营不限时长，随时可以进入。</section>`+card('登录家庭空间',
  form(field('账户名称','name','','text','required autocomplete="username"')+field('密码','pw','','password','required autocomplete="current-password"'),'登录',async f=>{
@@ -341,7 +344,45 @@ function snapshot(s){
  const data=Object.fromEntries(Object.keys(makeStudent()).map(k=>[k,s[k]]))
  return {format:'family-student-v30',name:s.name,time:Date.now(),data}
 }
-function importInto(s,file){
+// Keep large snapshots outside localStorage, isolated by student ID and site.
+async function checkpoints(s,reason='',daily=false){
+ const record=reason?{reason,file:copy(snapshot(s))}:null
+ const vault=await new Promise((resolve,reject)=>{
+  const req=indexedDB.open('english.family.snapshots',1)
+  req.onupgradeneeded=()=>req.result.createObjectStore('students')
+  req.onsuccess=()=>resolve(req.result)
+  req.onerror=()=>reject(req.error)
+ })
+ try{
+  return await new Promise((resolve,reject)=>{
+   const tx=vault.transaction('students',record?'readwrite':'readonly')
+   const table=tx.objectStore('students'),req=table.get(s.id)
+   let list=[]
+   req.onsuccess=()=>{
+    list=req.result||[]
+    if(!record||daily&&list.some(x=>x.reason===reason&&dateKey(x.file.time)===dateKey()))return
+    list=[record,...list].slice(0,5)
+    table.put(list,s.id)
+   }
+   tx.oncomplete=()=>resolve(list)
+   tx.onabort=()=>reject(tx.error)
+  })
+ }finally{vault.close()}
+}
+function autoCheckpoint(s){
+ checkpoints(s,'每日登录',true).catch(()=>toast('自动快照不可用，请家长手动导出学生备份。'))
+}
+async function listSnapshots(s){
+ requireOk(canManage(s))
+ const list=await checkpoints(s)
+ requireOk(canManage(s))
+ setPage(card('本机快照 · '+s.name,'<p>仅保留最近五份。清除网站数据后将丢失，换设备请导出学生备份。</p>'+
+  (list.map(({reason,file})=>row(`<span class="space">${stamp(file.time)} · ${reason} · ${file.data.study.points} 分</span>`+
+    button('恢复此档',()=>importInto(s,file))+
+    button('另存文件',()=>{requireOk(canManage(s));download(`${s.name}-${file.time}.json`,file)}))).join('')||'暂无快照')+
+  button('返回账户与备份',render)))
+}
+async function importInto(s,file){
  requireOk(canManage(s));safeTree(file)
  const x=file.data,patch={}
  if(file.format==='english-academy'){
@@ -356,7 +397,9 @@ function importInto(s,file){
   for(const k of Object.keys(makeStudent()))patch[k]=x[k]
  }
  if(!confirm(`将 ${file.format} 导入「${s.name}」？对应数据会被覆盖，并先下载当前学生备份。`))return
- exportStudent(s)
+  exportStudent(s)
+  try{await checkpoints(s,'恢复前')}catch{if(!confirm('自动快照失败。确认已保存下载的备份并继续？'))return}
+  requireOk(canManage(s))
  Object.assign(s,patch)
  rerender('已导入 '+file.format,s)
 }
@@ -387,9 +430,11 @@ function accounts(s){
    }):''))).join(''))+
  (s?card('迁移与备份 · '+s.name,`<p>支持 V25「开始训练 → 学习档案 → 导出」与「冒险联动版 → 存档迁移 → 导出当前角色」。两份 JSON 分开导入，各自保留另一部分。V30 学生备份包含任务、权限、积分和冒险，不含账户密码和全局配置。仅导入可信文件。</p>`+
   button('导出学生备份',()=>{exportStudent(s);persist('导出备份',s.id)})+
+  button('本机快照 · 最近五份',()=>listSnapshots(s))+
+  button('立即保存快照',async()=>{requireOk(canManage(s));await checkpoints(s,'手动保存');toast('快照已保存')})+
   form(field('选择 JSON 文件','file','','file','accept=".json" required'),'导入到当前学生',async f=>{
    requireOk(f.file.size<4500000,'文件过大')
-   importInto(s,JSON.parse(await f.file.text()))
+   await importInto(s,JSON.parse(await f.file.text()))
   },'import')+
   detail('同源旧档案检查','<p>仅当浏览器允许当前文件访问旧版数据时可用。</p>'+
    ['academy1','groveV5','groveV5_2','groveV5_3'].map((key,i)=>localStorage[key]?button(i?'旧角色 '+i:'旧训练档案',()=>importInto(s,{format:i?'english-adventure':'english-academy',data:JSON.parse(localStorage[key])})):'' ).join(''))):'')
@@ -477,6 +522,16 @@ function giveItem(s,i){
  else g.collection[i]=(g.collection[i]||0)+1
  return true
 }
+function purchaseLimit(s,i){
+ const row=clients.catalog[i]
+ if(!Number.isInteger(i)||!row)return '商品不存在'
+ const cap=row[6],receipts=s.study.codes
+ if(!cap)return s.game.collection?.[i]||s.game.studio?.owned.includes(i)||receipts.some(c=>c.i===i)?'已拥有':''
+ const start=new Date()
+ start.setHours(0,0,0,0)
+ if(cap<0)start.setDate(start.getDate()-(start.getDay()+6)%7)
+ return receipts.filter(c=>c.i===i&&c.time>=+start).length>=Math.abs(cap)?(cap<0?'本周已达限购':'今日已达限购'):''
+}
 function launch(mode,source,task){
  const preview=me!==source,sandbox=mode==='sandbox',playing=mode==='game'||sandbox
  requireOk(!session&&(!preview||canManage(source))&&(!sandbox||isDev()))
@@ -509,23 +564,28 @@ function launch(mode,source,task){
   novaUsed(){if(live()&&playing){today(s).nova++;commit()}},
   adventureAnswer(){if(live()&&playing)today(s).adventure++},
   canSpend:price=>live()&&today(s).spent+price<=policy.spend,
-  supplies:[0,1,2,3,4,5,6,7,8,9,10,11,12,13],
+  supplies:clients.catalog.map((_,i)=>i),
+  limit:i=>purchaseLimit(s,i),
   buySupply(game,i,cost){
-   if(!live()||!playing||!Number.isInteger(i)||i<0||i>13||cost!==db.prices[i]||
+   if(!live()||!playing||purchaseLimit(s,i)||!nonneg(cost)||cost!==db.prices[i]||
       cost>s.study.points||!hub.canSpend(cost))return false
    const next=copy(game)
+   if(!giveItem({...s,game:next},i))return false
    s.game=next
-   if(!giveItem(s,i))return false
-   for(const key of ['gold','gems','dust','collection'])if(key in next)game[key]=copy(next[key])
    today(s).spent+=cost
    s.study.points-=cost
-   hub.study.points=s.study.points
    s.study.codes.push({i,time:Date.now(),badge:null,direct:true,cost})
+   s.study.favs39=(s.study.favs39||[]).filter(id=>id!==i)
+   if(s.study.wish===i)s.study.wish=s.study.favs39[0]??null
    commit(`冒险购买 ${clients.catalog[i][1]} · ${cost} 分`)
+   for(const key of ['gold','gems','dust','collection','sigils','novaTickets','studio'])if(key in next)game[key]=copy(next[key])
+   hub.study=copy(s.study)
+   hub.game=copy(next)
    return true
   },
   buy(data,i,badge,price){
-   requireOk(live()&&!playing&&clients.catalog[i]&&price===(badge==null?db.prices[i]:0)&&price<=s.study.points&&hub.canSpend(price))
+    requireOk(live()&&!playing&&clients.catalog[i]&&price===(badge==null?db.prices[i]:0)&&price<=s.study.points&&hub.canSpend(price))
+    if(badge==null&&purchaseLimit(s,i)){toast(purchaseLimit(s,i));return false}
    if(!giveItem(s,i)){toast('当前角色已拥有该物品');return false}
    today(s).spent+=price;data.points-=price
    data.codes.push({i,time:Date.now(),badge,direct:true,cost:price})

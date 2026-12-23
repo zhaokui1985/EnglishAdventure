@@ -1,6 +1,12 @@
 # 英语创世大陆 · 英语学习冒险 RPG
 
-**[直接试玩（免登录）](https://zhaokui1985.github.io/EnglishAdventure/)** · [V39.6 家庭版（含训练营和学习商城）](https://zhaokui1985.github.io/EnglishAdventure/mobile/)
+**[直接试玩（免登录）](https://zhaokui1985.github.io/EnglishAdventure/)** · [V40 家庭版（含训练营和学习商城）](https://zhaokui1985.github.io/EnglishAdventure/mobile/)
+
+V40 家庭版：进入冒险 → 更多 → 学习积分商店，按分类查看全部 220 件商品。同一学生从训练营或冒险购买，共用余额、定价、消费限额和限购次数。每周一重置周限购。经典物品在「学习收藏」管理，新品在「星光衣橱」或「布置庭院」管理。星光衣橱 → 造型与动作，预览不同发型、眼型和职业动作。
+
+训练首页新增智能组题和到期复习。家长 → 账户与备份，可查看每位学生最近五份本机快照。每日首次登录、恢复前和从 V40 安装更新前会尝试保存快照。清除网站数据会删除快照；升级至 V40 前及跨设备迁移前，请手动导出学生备份。
+
+构建家庭版：在相邻目录放置 EnglishAcademy，依次运行 `python v35/build.py`、`python build-v37.py`、`python v39/build.py`、`python v391/build.py`。使用 Edge 和 Playwright 运行 `python v391/test.py` 和 `python v391/test40.py`。
 
 V39.6：普通猎场轮流抽取原题与同年级训练选择题。家庭版可在「训练营同步题 → 选择题专练」练习五年级 74 题、六年级 326 题。冒险内打开「学习积分商店」可直接购买资源与补给，沿用家长定价和每日积分限额。
 

@@ -63,8 +63,13 @@ function requestLocal(action){
 }
 $('localRepair').onclick=()=>requestLocal('repair')
 $('localCheck').onclick=()=>requestLocal('check')
-$('localApply').onclick=()=>{
- if(localState.next&&confirm('安装 '+localState.next+'？请保持应用打开。'))requestLocal('update')
+$('localApply').onclick=async()=>{
+ if(!localState.next||!confirm('安装 '+localState.next+'？将先保存学生快照，请保持应用打开。'))return
+ $('localApply').disabled=true
+ try{await Promise.all(db.users.filter(u=>u.role==='student').map(s=>checkpoints(s,'升级前')))}
+ catch{if(!confirm('快照保存失败，请先导出备份。仍要更新？'))return}
+ finally{refreshOffline()}
+ requestLocal('update')
 }
 async function startLocal(){
  if(!isSecureContext||!('serviceWorker' in navigator)||location.protocol==='file:')throw Error()
