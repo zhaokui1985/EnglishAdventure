@@ -2,13 +2,19 @@
 
 **[直接试玩（免登录）](https://zhaokui1985.github.io/EnglishAdventure/)** · [家庭版（含训练营和学习商城）](https://zhaokui1985.github.io/EnglishAdventure/mobile/)
 
+### V52 · 家长题库与多角色
+
+- 家长首页可添加多名学生，在「题库」中编辑、批量新增和停用题目。家长修改只对自己管理的学生生效。
+- 先选学生，搜索关键词或 `#题号`，可练全部结果、跨页勾选或练单题。启动后进入学生身份，成绩归该学生，回家长端需重新登录。未完成的选题训练可在学生首页继续。
+- 每个学生有 10 个角色位，原冒险存档保留在第一个位置。学习进度、积分、时间限额按学生共用，装备、金币和冒险进度按角色保存。切换角色后请核对当前角色再兑换物品。
+- 生成 V39 移动包后运行 `python v391/build.py`，输出 `Adventure-V52.html` 和 `EnglishAdventure-V52-Mobile.zip`。Windows 安装 Playwright 和 Edge 后可运行 `python v391/test52.py`。
+
 ### V51 · 装备管理与造型工坊
 
 - 在背包查看换装前后的属性，按战力推荐替换或只填空位。史诗及以上装备默认锁定。
 - 自动分解默认关闭。装备管理可撤销最近 5 批自动或批量分解，需退回相应星尘。
 - 造型工坊可预览发型、眼型、动作与光效。训练营和冒险共用小龙成长记录。
 - 家长可在「时间与权限」选择兴趣培养等预设，调整提示、复活题数、技能升级积分和战斗倍率。升级前建议导出完整家庭备份。
-- 生成 V39 移动包后运行 `python v391/build.py`，输出 `Adventure-V51.html` 和 `EnglishAdventure-V51-Mobile.zip`。Windows 安装 Playwright 和 Edge 后可运行 `python v391/test51.py`。
 
 ### V43 · 地图选择题
 
