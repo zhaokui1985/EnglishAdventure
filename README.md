@@ -2,6 +2,10 @@
 
 **[直接试玩（免登录）](https://zhaokui1985.github.io/EnglishAdventure/)** · [家庭版（含训练营和学习商城）](https://zhaokui1985.github.io/EnglishAdventure/mobile/)
 
+### [V77.2 · 在线家庭版（电脑和手机）](https://zhaokui1985.github.io/EnglishAdventure/mobile/)
+
+首次使用请由家长建立家庭账户。进入「时间与权限」可分别设置冒险与训练营学期、题型和全地图猎场模式。存档保存在当前浏览器，换设备前请导出备份。已安装离线版的用户可在「本地资源」中检查更新。
+
 ### V52 · 家长题库与多角色
 
 - 家长首页可添加多名学生，在「题库」中编辑、批量新增和停用题目。家长修改只对自己管理的学生生效。

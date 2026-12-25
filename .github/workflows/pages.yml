@@ -26,17 +26,21 @@ jobs:
       id-token: write
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/checkout@v5
-        with:
-          repository: zhaokui1985/EnglishAcademy
-          path: EnglishAcademy
-      - run: python3 v35/build.py
-      - run: python3 build-v37.py
-      - run: python3 v39/build.py
-      - run: python3 v391/build.py
+      - name: Verify family edition offline assets
+        run: |
+          python3 - <<'PY'
+          import hashlib, json, pathlib
+          root = pathlib.Path('mobile')
+          manifest = json.loads((root / 'offline.json').read_text())
+          for entry in manifest['files']:
+              data = (root / entry['name']).read_bytes()
+              assert len(data) == entry['size'], entry['name']
+              assert hashlib.sha256(data).hexdigest() == entry['hash'], entry['name']
+          print(manifest['version'])
+          PY
       - run: |
-          mkdir -p _site/mobile
-          python3 -m zipfile -e EnglishAdventure-V52-Mobile.zip _site/mobile/
+          mkdir -p _site
+          cp -r mobile _site/
           cp -r index.html balance.txt assets src LICENSE _site/
           sed -i -E "s|(src/[a-z0-9-]+\.js)\"|\1?v=${GITHUB_SHA}\"|g" _site/index.html
           if find _site -iname '*.pdf' | grep -q .; then exit 1; fi
